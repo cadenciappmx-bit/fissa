@@ -10,11 +10,14 @@ export function aplicaEstimulo(c: ZonaConsultorio): boolean {
   return c.zona !== "GENERAL" && c.avisoFronterizo;
 }
 
-/** null cuando el concepto no se puede facturar solo (va dentro del servicio) o falta elegir (16% o exento). */
-export function ivaEnConsultorio(iva: IvaMaestro, consultorio: ZonaConsultorio): TratamientoIva | null {
+/**
+ * null cuando el concepto no se puede facturar solo (va dentro del servicio) o falta elegir (16% o exento).
+ * `claveConEstimulo` es la marca del SAT en c_ClaveProdServ: con «no», la clave va al 16% aunque haya aviso.
+ */
+export function ivaEnConsultorio(iva: IvaMaestro, consultorio: ZonaConsultorio, claveConEstimulo = true): TratamientoIva | null {
   switch (iva) {
     case "TASA_16":
-      return aplicaEstimulo(consultorio) ? "TASA_8" : "TASA_16";
+      return aplicaEstimulo(consultorio) && claveConEstimulo ? "TASA_8" : "TASA_16";
     case "TASA_0":
       return "TASA_0";
     case "EXENTO":

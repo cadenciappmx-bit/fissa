@@ -28,6 +28,17 @@ export default async function InicioApp({ searchParams }: PageProps<"/app">) {
     include: { maestro: { select: { confianza: true, nota: true } } },
   });
   const nombreCorto = usuario.nombre.split(" ")[0];
+  const inicioMes = new Date();
+  inicioMes.setUTCDate(1);
+  inicioMes.setUTCHours(6, 0, 0, 0); // medianoche en el centro de México
+  const [timbradas, pendientes, ventas] = altaLista
+    ? await Promise.all([
+        db.factura.count({ where: { profesionalId: profesional.id, estado: "TIMBRADA", timbrada: { gte: inicioMes } } }),
+        db.factura.count({ where: { profesionalId: profesional.id, estado: "BORRADOR" } }),
+        db.factura.count({ where: { profesionalId: profesional.id, estado: "VENTA_PUBLICO", creado: { gte: inicioMes } } }),
+      ])
+    : [0, 0, 0];
+  const resumen = { timbradas, pendientes, ventas };
 
   return (
     <div className="space-y-6">
@@ -73,6 +84,25 @@ export default async function InicioApp({ searchParams }: PageProps<"/app">) {
         </Tarjeta>
       )}
 
+      {altaLista && puede(usuario.rol, "facturar") && (
+        <Tarjeta className="flex flex-wrap items-center justify-between gap-4">
+          <div>
+            <h2 className="text-lg font-semibold">Factura tu consulta en dos clics</h2>
+            <p className="text-sm text-gris">
+              Este mes: {resumen.timbradas} {resumen.timbradas === 1 ? "factura timbrada" : "facturas timbradas"}
+              {resumen.pendientes > 0 && ` · ${resumen.pendientes} esperando datos del paciente`}
+              {resumen.ventas > 0 && ` · ${resumen.ventas} ${resumen.ventas === 1 ? "venta" : "ventas"} al público`}
+            </p>
+          </div>
+          <div className="flex gap-2">
+            <BotonLink href="/app/facturas" variante="secundario">
+              Ver facturas
+            </BotonLink>
+            <BotonLink href="/app/facturar">Facturar</BotonLink>
+          </div>
+        </Tarjeta>
+      )}
+
       <Tarjeta>
         <div className="flex flex-wrap items-start justify-between gap-2">
           <div>
@@ -82,8 +112,8 @@ export default async function InicioApp({ searchParams }: PageProps<"/app">) {
             </p>
           </div>
           {altaLista && puedeConfigurar && (
-            <BotonLink href="/app/alta/profesion" variante="secundario">
-              Ajustar precios
+            <BotonLink href="/app/catalogo" variante="secundario">
+              Editar catálogo
             </BotonLink>
           )}
         </div>

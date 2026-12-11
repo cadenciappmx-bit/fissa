@@ -23,7 +23,7 @@ Cuentas de ejemplo después de sembrar:
 
 | Correo | Contraseña | Rol |
 | --- | --- | --- |
-| demo@fissa.local | fissa1234 | Podóloga, dueña de la cuenta |
+| demo@fissa.local | fissa1234 | Podóloga, dueña de la cuenta, lista para facturar (dos consultorios, sellos de prueba y tres pacientes) |
 | recepcion@fissa.local | fissa1234 | Recepción de la misma podóloga |
 | admin@fissa.local | la imprime `db:sembrar` (o fija `ADMIN_PASSWORD`) | Administración de Fissa |
 
@@ -57,7 +57,7 @@ python3 scripts/sat/generar_catalogos.py catCFDI_V_4_AAAAMMDD.xls
 | Comando | Qué hace |
 | --- | --- |
 | `npm run dev` | App en modo desarrollo |
-| `npm test` | Pruebas unitarias (catálogo, sesión, RFC, códigos postales, IVA, sellos, pacientes, constancia) |
+| `npm test` | Pruebas unitarias (catálogo, sesión, RFC, códigos postales, IVA, sellos, pacientes, constancia, motor de reglas, comprobante) |
 | `npm run lint` | Revisión de estilo |
 | `npm run build` | Compilación de producción |
 | `npm run db:migrar` | Crea una migración tras cambiar `prisma/schema.prisma` |
@@ -66,14 +66,14 @@ python3 scripts/sat/generar_catalogos.py catCFDI_V_4_AAAAMMDD.xls
 
 ```
 data/catalogo-fiscal/   Copia de la hoja del catálogo fiscal + profesiones
-data/sat/               Catálogos oficiales del SAT (códigos postales, regímenes, usos)
+data/sat/               Catálogos oficiales del SAT (códigos postales, regímenes, usos, claves de producto, unidades)
 prisma/                 Modelo de datos (13 tablas) y migraciones
 scripts/                Importar catálogo, sembrar datos de prueba
 src/app/                Pantallas: inicio público, (cuenta) registro y entrar, app/ del profesional, admin/, datos/ (link del paciente)
-src/lib/fiscal/         Lectura del catálogo, precarga por profesión, IVA por consultorio
+src/lib/fiscal/         Lectura del catálogo, precarga por profesión, IVA por consultorio, motor de reglas al facturar
 src/lib/sat/            RFC, códigos postales, revisión de sellos, lectura de la constancia
 src/lib/pacientes/      Datos fiscales del paciente y links con vencimiento
-src/lib/facturacion/    Servicio de timbrado (simulador hasta el bloque 11)
+src/lib/facturacion/    Comprobante, revisión y servicio de timbrado (simulador hasta el bloque 11)
 src/lib/auth.ts         Sesión, usuario actual y permisos por rol
 tests/                  Pruebas unitarias y de punta a punta
 ```

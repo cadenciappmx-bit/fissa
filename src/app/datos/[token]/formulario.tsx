@@ -34,7 +34,12 @@ export function FormularioDelPaciente({
           ✓
         </p>
         <h2 className="text-xl font-semibold">¡Listo, gracias!</h2>
-        <p className="text-gris">{profesional} ya tiene tus datos para hacer tu factura. Ya puedes cerrar esta página.</p>
+        <p className="text-gris">
+          {confirmacion.facturasTimbradas
+            ? `Tu factura ya está hecha. ${profesional} te la hará llegar.`
+            : `${profesional} ya tiene tus datos para hacer tu factura.`}{" "}
+          Ya puedes cerrar esta página.
+        </p>
       </Tarjeta>
     );
   }

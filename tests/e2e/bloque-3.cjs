@@ -130,7 +130,7 @@ const ok = (c, m) => { if (!c) throw new Error('FALLÓ: ' + m); console.log('✓
   await r.fill('input[name=contrasena]', 'fissa1234');
   await r.click('button[type=submit]');
   await r.waitForURL(B + '/app');
-  ok(await r.getByText('La dueña o el dueño de la cuenta tiene que terminar estos pasos.').isVisible(), 'recepción ve el aviso, no el botón');
+  ok(!(await r.getByRole('link', { name: 'Editar catálogo' }).isVisible()), 'recepción no ve el botón para editar el catálogo');
   await r.goto(B + '/app/alta/consultorios');
   ok(r.url().includes('/app?sin-permiso=1'), 'recepción no entra al alta');
 

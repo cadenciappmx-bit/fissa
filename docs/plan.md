@@ -6,10 +6,10 @@ Once bloques, en orden; cada uno se termina antes de abrir el siguiente. Todo co
 | --- | --- | --- |
 | 1 | Base: Next.js, base de datos, marca, usuarios y roles | Hecho |
 | 2 | Catálogo maestro: importar las dos pestañas de la hoja | Hecho |
-| 3 | Alta: tres pasos, consultorios por código postal, zona fronteriza | Siguiente |
+| 3 | Alta: tres pasos, consultorios por código postal, zona fronteriza | Hecho |
 | 4 | Pacientes y link con vencimiento, lectura de la constancia | Hecho |
-| 5 | Facturar: motor de reglas con simulador de timbrado | Siguiente |
-| 6 | Entregar: PDF y XML de prueba, Mailpit, WhatsApp, descargas | Pendiente |
+| 5 | Facturar: motor de reglas con simulador de timbrado | Hecho |
+| 6 | Entregar: PDF y XML de prueba, Mailpit, WhatsApp, descargas | Siguiente |
 | 7 | Factura global, pagos pendientes con complemento, cancelaciones | Pendiente |
 | 8 | Resumen del mes y deducibles del paciente | Pendiente |
 | 9 | Ayuda, usuario de recepción, panel de administración, suscripciones | Pendiente |
@@ -88,9 +88,59 @@ Once bloques, en orden; cada uno se termina antes de abrir el siguiente. Todo co
 
 ### Pendiente de bloques posteriores
 
-- Ligar el link a una factura (el paciente llena sus datos y descarga su factura): bloque 6.
-- Regla 22 (impuesto cedular estatal): se mostrará como aviso al facturar, bloque 5.
+- Que el paciente descargue su factura desde el link: bloque 6 (en el bloque 5 el link ya la timbra sola).
 - Recordatorio de vencimiento de sellos y revisión anual del aviso fronterizo (bloque 9).
 
 - Límite de intentos al entrar y recuperación de contraseña (antes del lanzamiento).
 - PWA instalable (manifiesto e íconos) junto con el bloque 6.
+
+## Bloque 5: lo que quedó
+
+- **Facturar** (`/app/facturar`): consultorio, paciente (o «No quiere factura»), conceptos del catálogo con el
+  frecuente ya puesto, «¿Cómo te pagó?» y uso de la factura. A la derecha, la vista previa con subtotal, IVA,
+  retenciones, total, folio que tocará y los avisos; un solo botón. En el celular la vista previa queda al final.
+- **Motor de reglas** (`src/lib/fiscal/motor.ts`, funciones puras con 27 pruebas): decide el IVA de cada renglón por
+  profesión, concepto y consultorio; el 8% solo con región fronteriza, aviso confirmado **y** clave del SAT con
+  estímulo (el SAT excluye 343 claves). Pone uso, forma y método de pago, retenciones y avisos con tres niveles:
+  bloqueo (no deja timbrar), aviso e info. Reglas de la hoja cubiertas: 2 a 15, 17, 18 y 19 (la 21 es del alta,
+  la 20 va con cancelaciones en el bloque 7 y la 16, clínicas S.A. de C.V., queda fuera porque Fissa es para
+  personas físicas), más sellos vencidos, concepto sin clave y total en cero.
+- **Retenciones** cuando paga una empresa: régimen 612 retiene 10% de ISR en servicios y dos terceras partes del
+  IVA; RESICO (626) retiene 1.25% de ISR en todo y el IVA solo en servicios gravados; lo exento retiene ISR pero
+  no IVA. Una persona física no retiene.
+- **Comprobante** (`src/lib/facturacion/cfdi.ts`) en el formato de FacturAPI, para que el bloque 11 solo cambie el
+  proveedor. Exento va con factor «Exento» sin tasa; tasa 0% va con tasa 0. El simulador revisa RFC, régimen,
+  código postal, uso contra régimen, forma contra método, clave, unidad e importes antes de «timbrar».
+- **Borradores**: toda factura nace como borrador y se timbra después; mientras se timbra queda bloqueada para que
+  no salga dos veces, y si falla el folio se devuelve. Antes de timbrar se comprueba que el total del comprobante
+  coincida con el del motor.
+- **Paciente sin datos**: se guarda el borrador y se manda el link; cuando el paciente confirma sus datos, sus
+  borradores pendientes se timbran solos.
+- **Venta al público**: se guarda a nombre de «PUBLICO EN GENERAL» (uso S01) para la factura global del bloque 7.
+- **Facturas** (`/app/facturas`): listado con filtros (timbradas, por timbrar, ventas al público) y detalle con
+  renglones, impuestos, avisos y folio fiscal; un borrador se puede volver a intentar o descartar.
+- **Catálogo** (`/app/catalogo`): precios, clave del SAT con buscador (52,513 claves), unidad para productos y tasa
+  de los conceptos de IVA variable. El IVA no se cambia a mano. Recepción no lo edita.
+- La cuenta demo queda lista para facturar: dos consultorios (Roma y Tijuana con aviso fronterizo), sellos de
+  prueba y tres pacientes (persona física, empresa y uno sin datos).
+
+### Decisiones de implementación
+
+- Los importes de cada renglón se guardan con 6 decimales y solo los totales se redondean a centavos. Con 2
+  decimales por renglón, uno de cada siete precios cerrados al 16% no daba exacto lo que pagó el paciente.
+- Cada impuesto se suma y redondea por tasa y luego se juntan (como en el resumen del CFDI). Así el total del
+  motor y el del comprobante coinciden al centavo; una prueba lo revisa en unas 13 mil combinaciones.
+- El estímulo fronterizo se decide por clave del SAT además de por consultorio (columna del catálogo c_ClaveProdServ).
+
+### Por revisar
+
+- Regla 22 (impuesto cedular estatal sobre honorarios): está «Por verificar» en la hoja. Falta la lista
+  confirmada de estados que lo cobran y su tasa; con ella, el aviso sale por el estado del código postal fiscal.
+- Las retenciones siguen la ley (LISR art. 106 y 113-J, LIVA art. 1-A y RLIVA art. 3); conviene que un contador
+  las revise con dos o tres facturas reales antes del bloque 11.
+
+### Pendiente de bloques posteriores
+
+- Agregar productos propios al catálogo con ayuda de la búsqueda de claves.
+- PDF, XML, correo y WhatsApp de la factura: bloque 6.
+- Factura global de las ventas al público, complemento de pago de lo que quedó pendiente y cancelaciones: bloque 7.

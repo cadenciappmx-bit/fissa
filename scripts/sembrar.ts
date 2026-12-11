@@ -50,6 +50,75 @@ async function main() {
     });
     console.log(`Podóloga de ejemplo: ${demoEmail} / fissa1234 (${n} conceptos). Recepción: recepcion@fissa.local / fissa1234`);
   }
+  const demo = await db.usuario.findUniqueOrThrow({ where: { email: demoEmail } });
+  await prepararDemo(demo.profesionalId!);
+}
+
+/**
+ * Deja la cuenta de ejemplo lista para facturar: precios, dos consultorios (uno en Tijuana con aviso del
+ * estímulo), datos fiscales con el RFC de pruebas del SAT y sellos simulados, y tres pacientes.
+ */
+async function prepararDemo(profesionalId: string) {
+  const profesional = await db.profesional.findUniqueOrThrow({ where: { id: profesionalId } });
+  if (profesional.pasoAlta < 4) {
+    const precios: Record<string, number> = {
+      "Consulta podológica": 600,
+      "Quiropodia (uñas y callosidades)": 450,
+      "Tratamiento de uña encarnada": 900,
+      "Curación de pie diabético": 700,
+      "Crema hidratante o cosmética para pies": 250,
+      "Plantillas u órtesis": 1200,
+      "Medicina de patente vendida aparte (ej. antimicótico)": 180,
+    };
+    for (const [nombre, precio] of Object.entries(precios)) {
+      await db.concepto.updateMany({
+        where: { profesionalId, nombre },
+        data: { precio, frecuente: nombre === "Consulta podológica" || nombre === "Quiropodia (uñas y callosidades)" },
+      });
+    }
+    if ((await db.consultorio.count({ where: { profesionalId } })) === 0) {
+      await db.consultorio.createMany({
+        data: [
+          { profesionalId, nombre: "Consultorio Roma", codigoPostal: "06700", municipio: "Cuauhtémoc", estado: "CMX", zona: "GENERAL", serie: "A" },
+          {
+            profesionalId,
+            nombre: "Consultorio Tijuana",
+            codigoPostal: "22000",
+            municipio: "Tijuana",
+            estado: "BCN",
+            zona: "FRONTERIZA_NORTE",
+            avisoFronterizo: true,
+            serie: "B",
+          },
+        ],
+      });
+    }
+    await db.profesional.update({
+      where: { id: profesionalId },
+      data: {
+        rfc: "CACX7605101P8", // RFC de pruebas que publica el SAT
+        razonSocial: "XOCHILT CASAS CHAVEZ",
+        regimenFiscal: "612",
+        cpFiscal: "06300",
+        facturapiOrgId: "sim_org_demo",
+        noCertificado: "30001000000500003416",
+        sellosVencen: new Date("2030-12-31T23:59:59Z"),
+        pasoAlta: 4,
+      },
+    });
+    console.log("Cuenta de ejemplo lista para facturar (consultorios Roma y Tijuana, sellos simulados).");
+  }
+  if ((await db.paciente.count({ where: { profesionalId, nombre: "CECILIA MIRANDA SANCHEZ" } })) === 0) {
+    await db.paciente.createMany({
+      data: [
+        // RFC de pruebas del SAT
+        { profesionalId, nombre: "CECILIA MIRANDA SANCHEZ", rfc: "MISC491214B86", regimenFiscal: "605", codigoPostal: "06300", usoCfdi: "D01", telefono: "5512345678" },
+        { profesionalId, nombre: "ESCUELA KEMPER URGATE", rfc: "EKU9003173C9", regimenFiscal: "601", codigoPostal: "42501", usoCfdi: "G03" },
+        { profesionalId, nombre: "Pepe Sin Datos", telefono: "5587654321" },
+      ],
+    });
+    console.log("Pacientes de ejemplo: una persona, una empresa y uno sin datos fiscales.");
+  }
 }
 
 main()

@@ -2,6 +2,7 @@
 
 import type { ValoresFiscales } from "@/components/campos-fiscales";
 import { db } from "@/lib/db";
+import { timbrarBorrador } from "@/lib/facturacion/emitir";
 import { usoSugerido, validarPaciente } from "@/lib/pacientes/datos";
 import { buscarLink, type EstadoDelLink } from "@/lib/pacientes/links";
 import { leerConstancia, MENSAJE_CONSTANCIA } from "@/lib/sat/constancia";
@@ -16,7 +17,13 @@ export type EstadoLectura = {
   leido?: number; // cambia en cada lectura para volver a montar el formulario con lo leído
 };
 
-export type EstadoConfirmacion = { error?: string; campos?: Record<string, string>; valores?: ValoresFiscales; ok?: boolean };
+export type EstadoConfirmacion = {
+  error?: string;
+  campos?: Record<string, string>;
+  valores?: ValoresFiscales;
+  ok?: boolean;
+  facturasTimbradas?: number;
+};
 
 const MENSAJE_LINK: Record<Exclude<EstadoDelLink, "vigente">, string> = {
   usado: "Este link ya se usó: tus datos ya llegaron.",
@@ -103,5 +110,13 @@ export async function confirmarDatosDelPaciente(token: string, _: EstadoConfirma
     if (e instanceof Error && e.message === "link-usado") return { error: MENSAJE_LINK.usado };
     throw e;
   }
-  return { ok: true };
+
+  // Las facturas que esperaban sus datos se timbran ya (si algo falla, el profesional lo ve y reintenta).
+  const pendientes = await db.factura.findMany({
+    where: { pacienteId: link.pacienteId, estado: "BORRADOR", facturapiId: null },
+    select: { id: true },
+  });
+  let facturasTimbradas = 0;
+  for (const f of pendientes) if ((await timbrarBorrador(f.id)).ok) facturasTimbradas++;
+  return { ok: true, facturasTimbradas };
 }

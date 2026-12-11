@@ -25,6 +25,27 @@ export function nuevoToken() {
   return { token, hash: hashToken(token), cifrado: cifrar(token) };
 }
 
+/**
+ * Crea el link y vence los anteriores del mismo paciente: solo hay un link vigente por paciente.
+ * Con `facturaId`, al confirmar sus datos se timbra esa factura.
+ */
+export async function crearLinkPaciente(profesionalId: string, pacienteId: string, dias: number, facturaId?: string) {
+  const { hash, cifrado } = nuevoToken();
+  await db.$transaction([
+    db.linkPaciente.updateMany({ where: { pacienteId, estado: "PENDIENTE" }, data: { estado: "VENCIDO" } }),
+    db.linkPaciente.create({
+      data: {
+        token: hash,
+        tokenCifrado: cifrado,
+        profesionalId,
+        pacienteId,
+        facturaId: facturaId ?? null,
+        vence: new Date(Date.now() + dias * 86_400_000),
+      },
+    }),
+  ]);
+}
+
 /** Dirección pública de la app. En local sale de la petición; al publicar, de APP_URL. */
 export async function urlBase(): Promise<string> {
   if (process.env.APP_URL) return process.env.APP_URL.replace(/\/$/, "");

@@ -1,0 +1,141 @@
+"use server";
+
+import { redirect } from "next/navigation";
+import { refresh } from "next/cache";
+import { z } from "zod";
+import { requerirProfesional } from "@/lib/auth";
+import { db } from "@/lib/db";
+import { calcular, renglonDeConcepto, renglonesParaGuardar, timbrarBorrador, totalesParaGuardar } from "@/lib/facturacion/emitir";
+import type { Aviso, FormaDePago } from "@/lib/fiscal/motor";
+import { datosCompletos } from "@/lib/pacientes/datos";
+import { crearLinkPaciente, VIGENCIA_PREDETERMINADA } from "@/lib/pacientes/links";
+
+export type EstadoFacturar = { error?: string; avisos?: Aviso[] };
+
+const esquema = z.object({
+  accion: z.enum(["timbrar", "pedir-datos", "venta-publico"]),
+  consultorioId: z.string().min(1),
+  pacienteId: z.string().nullable(),
+  renglones: z
+    .array(
+      z.object({
+        conceptoId: z.string().min(1),
+        cantidad: z.number().positive().max(9999),
+        precio: z.number().nonnegative().max(9_999_999),
+        descripcion: z.string().trim().max(1000),
+      }),
+    )
+    .max(50),
+  pago: z.object({ forma: z.enum(["01", "02", "03", "04", "28", "29"]).nullable(), pendiente: z.boolean() }),
+  usoCfdi: z.string().max(4).nullable(),
+});
+
+export type DatosFacturar = z.infer<typeof esquema>;
+
+export async function facturar(_: EstadoFacturar, form: FormData): Promise<EstadoFacturar> {
+  const { usuario, profesional } = await requerirProfesional("facturar");
+  if (profesional.pasoAlta < 4) return { error: "Termina tu alta para poder facturar." };
+
+  let datos: DatosFacturar;
+  try {
+    datos = esquema.parse(JSON.parse(String(form.get("datos") ?? "")));
+  } catch {
+    return { error: "No entendimos la factura. Recarga la página e intenta de nuevo." };
+  }
+
+  const emisor = await db.profesional.findUniqueOrThrow({ where: { id: profesional.id } });
+  const consultorio = await db.consultorio.findFirst({ where: { id: datos.consultorioId, profesionalId: profesional.id, activo: true } });
+  if (!consultorio) return { error: "Elige uno de tus consultorios." };
+
+  const ventaPublico = datos.accion === "venta-publico";
+  const paciente = ventaPublico || !datos.pacienteId
+    ? null
+    : await db.paciente.findFirst({ where: { id: datos.pacienteId, profesionalId: profesional.id } });
+  if (!ventaPublico && !paciente) return { error: "Elige a quién le facturas." };
+  const completo = paciente ? datosCompletos(paciente) : false;
+  if (datos.accion === "timbrar" && !completo) return { error: "A este paciente le faltan sus datos fiscales: pídeselos por link." };
+
+  const conceptos = await db.concepto.findMany({
+    where: { id: { in: datos.renglones.map((r) => r.conceptoId) }, profesionalId: profesional.id, activo: true },
+    include: { maestro: { select: { confianza: true, nota: true } } },
+  });
+  const porId = new Map(conceptos.map((c) => [c.id, c]));
+  if (datos.renglones.some((r) => !porId.has(r.conceptoId))) return { error: "Uno de los conceptos ya no está en tu catálogo." };
+  const renglones = datos.renglones.map((r) => renglonDeConcepto(porId.get(r.conceptoId)!, r));
+
+  const pago = { forma: datos.pago.forma as FormaDePago | null, pendiente: datos.pago.pendiente };
+  const r = calcular({
+    profesional: emisor,
+    consultorio,
+    // Para pedir datos aún no hay receptor: se revisa todo lo demás como si fuera una persona que no deduce.
+    paciente:
+      datos.accion === "pedir-datos"
+        ? { rfc: "XEXX010101000", nombre: paciente!.nombre, regimenFiscal: "605", codigoPostal: consultorio.codigoPostal, usoCfdi: "S01" }
+        : paciente,
+    renglones,
+    pago,
+    usoCfdi: datos.accion === "pedir-datos" ? "S01" : datos.usoCfdi,
+  });
+  const bloqueos = r.avisos.filter((a) => a.nivel === "bloqueo");
+  if (bloqueos.length) return { error: bloqueos[0].texto, avisos: r.avisos };
+
+  const base = {
+    profesionalId: profesional.id,
+    consultorioId: consultorio.id,
+    creadoPorId: usuario.id,
+    formaPago: r.formaPago,
+    metodoPago: r.metodoPago,
+    lugarExpedicion: consultorio.codigoPostal,
+    avisos: r.avisos,
+    ...totalesParaGuardar(r),
+    renglones: { create: renglonesParaGuardar(r) },
+  };
+
+  if (ventaPublico) {
+    // Se guarda como venta al público: se timbra dentro de la factura global (bloque 7).
+    const venta = await db.factura.create({
+      data: {
+        ...base,
+        estado: "VENTA_PUBLICO",
+        usoCfdi: "S01",
+        receptorRfc: r.receptor.rfc,
+        receptorNombre: r.receptor.nombre,
+        receptorRegimen: r.receptor.regimen,
+        receptorCp: r.receptor.codigoPostal,
+      },
+    });
+    redirect(`/app/facturas/${venta.id}?nueva=1`);
+  }
+
+  const borrador = await db.factura.create({
+    data: { ...base, estado: "BORRADOR", pacienteId: paciente!.id, usoCfdi: datos.accion === "pedir-datos" ? "" : r.usoCfdi },
+  });
+
+  if (datos.accion === "pedir-datos") {
+    await crearLinkPaciente(profesional.id, paciente!.id, VIGENCIA_PREDETERMINADA, borrador.id);
+    redirect(`/app/facturas/${borrador.id}?link=nuevo`);
+  }
+
+  await timbrarBorrador(borrador.id);
+  redirect(`/app/facturas/${borrador.id}?nueva=1`);
+}
+
+/** Desde el detalle de un borrador: volver a intentar el timbrado. */
+export async function reintentarTimbrado(_: EstadoFacturar, form: FormData): Promise<EstadoFacturar> {
+  const { profesional } = await requerirProfesional("facturar");
+  const factura = await db.factura.findFirst({ where: { id: String(form.get("id") ?? ""), profesionalId: profesional.id, estado: "BORRADOR" } });
+  if (!factura) return { error: "Esa factura ya no está pendiente." };
+  const r = await timbrarBorrador(factura.id);
+  refresh();
+  return r.ok ? {} : { error: r.error };
+}
+
+/** Un borrador que no se timbró se puede descartar. */
+export async function descartarBorrador(_: EstadoFacturar, form: FormData): Promise<EstadoFacturar> {
+  const { profesional } = await requerirProfesional("facturar");
+  const borrado = await db.factura.deleteMany({
+    where: { id: String(form.get("id") ?? ""), profesionalId: profesional.id, estado: "BORRADOR", facturapiId: null },
+  });
+  if (borrado.count !== 1) return { error: "No se pudo descartar: puede que ya se esté timbrando." };
+  redirect("/app/facturas?descartada=1");
+}

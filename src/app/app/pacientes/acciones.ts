@@ -5,7 +5,7 @@ import { redirect } from "next/navigation";
 import { requerirProfesional } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { validarPaciente } from "@/lib/pacientes/datos";
-import { nuevoToken, VIGENCIA_PREDETERMINADA, VIGENCIAS } from "@/lib/pacientes/links";
+import { crearLinkPaciente, VIGENCIA_PREDETERMINADA, VIGENCIAS } from "@/lib/pacientes/links";
 
 export type Estado = {
   error?: string;
@@ -28,17 +28,6 @@ function vigencia(form: FormData): number {
 /** Busca el paciente del profesional en sesión; nunca el de otra cuenta. */
 async function pacienteDe(profesionalId: string, id: string) {
   return db.paciente.findFirst({ where: { id, profesionalId } });
-}
-
-/** Crea el link y vence los anteriores del mismo paciente: solo hay un link vigente por paciente. */
-async function crearLinkPara(profesionalId: string, pacienteId: string, dias: number) {
-  const { hash, cifrado } = nuevoToken();
-  await db.$transaction([
-    db.linkPaciente.updateMany({ where: { pacienteId, estado: "PENDIENTE" }, data: { estado: "VENCIDO" } }),
-    db.linkPaciente.create({
-      data: { token: hash, tokenCifrado: cifrado, profesionalId, pacienteId, vence: new Date(Date.now() + dias * 86_400_000) },
-    }),
-  ]);
 }
 
 export async function guardarPaciente(_: Estado, form: FormData): Promise<Estado> {
@@ -74,7 +63,7 @@ export async function pedirDatosPorLink(_: Estado, form: FormData): Promise<Esta
   const r = validarPaciente({ nombre: entrada.nombre, telefono: entrada.telefono, email: entrada.email }, { completo: false });
   if (!r.ok) return { campos: r.campos, valores: entrada };
   const paciente = await db.paciente.create({ data: { ...r.datos, profesionalId: profesional.id } });
-  await crearLinkPara(profesional.id, paciente.id, vigencia(form));
+  await crearLinkPaciente(profesional.id, paciente.id, vigencia(form));
   redirect(`/app/pacientes/${paciente.id}?link=nuevo`);
 }
 
@@ -82,7 +71,7 @@ export async function crearLink(_: Estado, form: FormData): Promise<Estado> {
   const { profesional } = await requerirProfesional("pacientes");
   const paciente = await pacienteDe(profesional.id, String(form.get("pacienteId") ?? ""));
   if (!paciente) return { error: "Ese paciente no existe." };
-  await crearLinkPara(profesional.id, paciente.id, vigencia(form));
+  await crearLinkPaciente(profesional.id, paciente.id, vigencia(form));
   refresh();
   return { ok: true };
 }

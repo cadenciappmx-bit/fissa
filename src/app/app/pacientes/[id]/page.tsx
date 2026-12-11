@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import QRCode from "qrcode";
-import { Aviso, Etiqueta, Tarjeta } from "@/components/ui";
+import { Aviso, BotonLink, Etiqueta, Tarjeta } from "@/components/ui";
 import { requerirProfesional } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { fechaConHora, fechaCorta } from "@/lib/fechas";
@@ -41,6 +41,9 @@ export default async function Paciente({ params, searchParams }: PageProps<"/app
         <div className="mt-1 flex flex-wrap items-center gap-3">
           <h1 className="text-2xl font-semibold">{paciente.nombre}</h1>
           {completo ? <Etiqueta tono="verde">Listo para facturar</Etiqueta> : <Etiqueta tono="ambar">Faltan datos</Etiqueta>}
+          <BotonLink href={`/app/facturar?paciente=${paciente.id}`} className="ml-auto">
+            Facturarle
+          </BotonLink>
         </div>
         {completo && (
           <p className="text-sm text-gris">
