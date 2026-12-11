@@ -140,7 +140,7 @@ Once bloques, en orden; cada uno se termina antes de abrir el siguiente. Todo co
 
 ### Pendiente de bloques posteriores
 
-- Agregar productos propios al catálogo con ayuda de la búsqueda de claves.
+- ~~Agregar productos propios al catálogo con ayuda de la búsqueda de claves.~~ Hecho después del bloque 6 (ver abajo).
 - Factura global de las ventas al público, complemento de pago de lo que quedó pendiente y cancelaciones: bloque 7.
 
 ## Bloque 6: lo que quedó
@@ -179,3 +179,35 @@ Once bloques, en orden; cada uno se termina antes de abrir el siguiente. Todo co
 
 - Logo del profesional en el PDF (la tabla ya tiene `logoUrl`): con Configuración, bloque 9.
 - Elegir proveedor de correo y dominio de envío (antes de lanzar).
+
+## Después del bloque 6: claves del SAT en palabras e Inicio como tablero
+
+A pedido de Uziel: que nadie se trabe por no saberse una clave del SAT, y que Inicio muestre datos en vez del catálogo.
+
+- **Nadie escribe claves.** Cuando el catálogo maestro dice «Según medicamento/artículo/estudio…», Fissa pregunta en
+  palabras ahí mismo en Facturar: «¿Qué medicina es?» (Clotrimazol, Ibuprofeno…), «¿Qué le vendes?» (Plantillas, Órtesis
+  para pie…), «¿Qué estudio es?» (Ultrasonido, Rayos X)… y si no está en la lista se escribe («ketoconazol»). Lo elegido
+  queda en el catálogo como producto propio (por ejemplo «Ketoconazol», con su clave, unidad e IVA) y la próxima vez sale
+  como botón. Las opciones están en `data/catalogo-fiscal/variantes.json`; una prueba revisa que cada clave exista en el
+  catálogo del SAT, que su unidad sea válida y que quede dentro de la familia del concepto.
+- **Producto nuevo por su nombre** («+ Otro producto» en Facturar y «Agregar un producto» en Catálogo): se escribe el
+  nombre, Fissa propone cómo lo registra el SAT (búsqueda en palabras con sinónimos: plátano → banano, rodillera →
+  abrazadera de rodilla, gel antibacterial → desinfectante de manos…), el tipo (medicina 0%, alimento sin preparar 0% u otro
+  16%) y la unidad en palabras (pieza, par, caja, paquete, kilo, tubo).
+- **El 0% no se regala:** solo se permite si el SAT registra el producto como medicina o alimento; los suplementos van al
+  16%. Dentro de un concepto general la búsqueda se limita a su familia (la medicina solo busca medicinas), para que el IVA
+  del concepto siga siendo el correcto. El servidor lo vuelve a revisar.
+- **Catálogo:** dice «Así lo registra el SAT: Plantillas para zapatos» (la clave va chica al lado) con «Cambiar», y las
+  unidades en palabras. Las notas «Por verificar» se muestran sin las frases con claves y unidades del SAT
+  (`src/lib/fiscal/notas.ts`).
+- **Inicio es un tablero:** botón grande de Facturar; facturado del mes con comparación contra el mes pasado al mismo día,
+  facturas timbradas, IVA cobrado y lo que falta por cobrar (pagos pendientes); gráfica de los últimos 6 meses (con globo
+  por mes y vista de tabla); pendientes (facturas que no se timbraron, que esperan datos, links por vencer, ventas al
+  público que esperan la global, sellos por vencer) y las últimas facturas. Recepción ve el tablero sin totales de dinero.
+- Prueba de punta a punta: `tests/e2e/claves-y-tablero.cjs`.
+
+### Decisiones de implementación
+
+- Elegir una opción o crear un producto lo puede hacer quien factura (también recepción): solo agrega productos al
+  catálogo, con clave e IVA que pone Fissa; los precios y lo demás del catálogo siguen siendo de dueña/profesional.
+- Las medicinas y alimentos nuevos se ligan a su concepto general del catálogo maestro para heredar sus avisos.

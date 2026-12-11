@@ -35,7 +35,7 @@ const ok = (c, m) => { if (!c) throw new Error('FALLÓ: ' + m); console.log('✓
 
   const p = await nueva({ viewport: { width: 1280, height: 900 }, deviceScaleFactor: 2 });
   await entrar(p, 'demo@fissa.local');
-  ok(await p.getByText('Factura tu consulta en dos clics').isVisible(), 'el inicio invita a facturar');
+  ok(await p.getByText('Últimas facturas').isVisible() && (await p.getByText('Pendientes', { exact: true }).isVisible()), 'el inicio es un tablero');
   await p.getByRole('link', { name: 'Facturar', exact: true }).last().click();
   await p.waitForURL(B + '/app/facturar');
 
@@ -84,34 +84,22 @@ const ok = (c, m) => { if (!c) throw new Error('FALLÓ: ' + m); console.log('✓
   await p.waitForURL(/\?nueva=1$/);
   ok(await p.getByText('¡Factura timbrada!').isVisible() && (await p.getByText('Retención de ISR').isVisible()), 'la factura timbrada guarda las retenciones');
 
-  // ── Concepto sin clave del SAT → catálogo ──
-  // (Para poder repetir la prueba, primero se le quita la clave a las plantillas.)
+  // ── Concepto «Según artículo»: se elige en palabras ahí mismo, sin ir al catálogo ──
   await p.goto(B + '/app/catalogo');
-  const sinClave = p.locator('section[id]', { has: p.locator('input[value="Plantillas u órtesis"]') });
-  await sinClave.getByLabel('Clave del SAT').fill('');
-  await sinClave.getByRole('button', { name: 'Guardar' }).click();
-  await sinClave.getByText('Guardado').waitFor();
-  await p.goto(B + '/app/facturar');
-  await p.getByRole('button', { name: /\+ Plantillas u órtesis/ }).click();
-  ok(await p.getByText('no tiene clave del SAT').isVisible(), 'un concepto sin clave bloquea el timbrado');
-  await p.getByRole('link', { name: 'Ir a mi catálogo' }).click();
-  await p.waitForURL(/\/app\/catalogo#/);
-  const tarjeta = p.locator('section[id]', { has: p.locator('input[value="Plantillas u órtesis"]') });
-  await tarjeta.getByLabel(/Buscar clave del SAT/).fill('plantillas zapatos');
-  await tarjeta.getByRole('button', { name: /46182208/ }).click();
-  ok(await tarjeta.getByText('Plantillas para zapatos').isVisible(), 'el catálogo busca la clave por palabra');
-  await tarjeta.getByLabel('Se vende por').selectOption('PR');
-  await tarjeta.getByRole('button', { name: 'Guardar' }).click();
-  await tarjeta.getByText('Guardado').waitFor();
-  ok(true, 'guarda la clave y la unidad del producto');
+  ok(await p.getByText('Es general: al facturarlo te preguntamos').first().isVisible(), 'el catálogo explica los conceptos generales');
   await p.evaluate(() => window.scrollTo(0, 0));
   await p.screenshot({ path: out + 'catalogo.png', fullPage: true });
 
   await p.goto(B + '/app/facturar');
   await p.getByRole('button', { name: /\+ Plantillas u órtesis/ }).click();
+  const pregunta = p.getByRole('group', { name: '¿Qué le vendes?' });
+  ok(await pregunta.isVisible(), 'un concepto general pregunta qué es, en palabras');
+  ok(await boton(p).isDisabled(), 'sin decir qué es no se puede timbrar');
+  await pregunta.getByRole('button', { name: /^Plantillas/ }).click();
+  await pregunta.waitFor({ state: 'detached' });
+  ok(await p.getByLabel('Descripción de Plantillas', { exact: true }).inputValue() === 'Plantillas', 'el renglón queda como «Plantillas»');
   await elegirPaciente(p, 'Cecilia');
   await p.getByRole('radio', { name: 'Todavía no me paga' }).click();
-  ok(!(await p.getByText('no tiene clave del SAT').isVisible()), 'con clave ya se puede facturar');
   ok(await p.getByText('complemento de pago').isVisible(), 'pago pendiente: avisa del complemento');
   ok(await total(p) === '$1,800.00', 'servicio y producto: $1,800.00');
   await boton(p).click();

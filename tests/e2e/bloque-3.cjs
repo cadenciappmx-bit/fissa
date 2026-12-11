@@ -112,8 +112,11 @@ const ok = (c, m) => { if (!c) throw new Error('FALLÓ: ' + m); console.log('✓
   await p.waitForURL(B + '/app?alta=lista');
   ok(await p.getByText('Tu cuenta está lista para facturar').isVisible(), 'alta terminada');
   ok(!(await p.getByText('Antes de tu primera factura').isVisible()), 'ya no muestra la lista de pasos');
-  ok(await p.getByText('$600.00').isVisible(), 'inicio muestra el precio guardado');
-  ok(!(await p.getByText('Material de curación vendido aparte').isVisible()), 'el concepto quitado no aparece');
+  ok(await p.getByText('Aún no has facturado').isVisible(), 'el inicio invita a su primera factura');
+  await p.goto(B + '/app/catalogo');
+  ok(await p.locator('main input[name=precio][value="600"]').first().isVisible(), 'el catálogo guarda el precio');
+  const quitado = p.locator('section[id]', { has: p.locator('input[value^="Material de curación"]') });
+  ok(await quitado.getByText('No lo ofreces').isVisible(), 'el concepto quitado queda como «No lo ofreces»');
 
   // Revisitar: se conserva todo
   await p.goto(B + '/app/alta/datos-fiscales');

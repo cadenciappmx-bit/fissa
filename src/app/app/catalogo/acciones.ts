@@ -3,7 +3,8 @@
 import { refresh } from "next/cache";
 import { requerirProfesional } from "@/lib/auth";
 import { db } from "@/lib/db";
-import { buscarClave, buscarClaves, UNIDADES, UNIDADES_PRODUCTO, type ClaveProducto } from "@/lib/sat/claves";
+import { buscarClave, UNIDADES, UNIDADES_PRODUCTO } from "@/lib/sat/claves";
+import { claveDentroDe, varianteDe } from "@/lib/sat/sugerencias";
 
 export type EstadoConcepto = { error?: string; campos?: Record<string, string>; ok?: boolean };
 
@@ -11,7 +12,7 @@ export async function guardarConcepto(_: EstadoConcepto, form: FormData): Promis
   const { profesional } = await requerirProfesional("catalogo");
   const concepto = await db.concepto.findFirst({
     where: { id: String(form.get("id") ?? ""), profesionalId: profesional.id },
-    include: { maestro: { select: { iva: true } } },
+    include: { maestro: { select: { iva: true, concepto: true } } },
   });
   if (!concepto) return { error: "Ese concepto ya no está en tu catálogo." };
 
@@ -24,7 +25,10 @@ export async function guardarConcepto(_: EstadoConcepto, form: FormData): Promis
   const precio = textoPrecio === "" ? 0 : Number(textoPrecio);
 
   const claveSat = String(form.get("claveSat") ?? "").trim() || null;
-  if (claveSat && !buscarClave(claveSat)) campos.claveSat = "Esa clave no está en el catálogo del SAT.";
+  if (claveSat && !buscarClave(claveSat)) campos.claveSat = "Esa opción no está en el catálogo del SAT.";
+  else if (claveSat && !claveDentroDe(claveSat, varianteDe(concepto.maestro?.concepto))) {
+    campos.claveSat = "Esa opción no corresponde a este concepto (cambiaría su IVA). Elige otra.";
+  }
 
   const unidad = concepto.tipo === "SERVICIO" ? "E48" : String(form.get("unidad") ?? "H87");
   if (concepto.tipo === "PRODUCTO" && !(UNIDADES_PRODUCTO as readonly string[]).includes(unidad)) campos.unidad = "Elige una unidad.";
@@ -53,10 +57,4 @@ export async function guardarConcepto(_: EstadoConcepto, form: FormData): Promis
   });
   refresh();
   return { ok: true };
-}
-
-/** Busca claves del SAT por palabra o por número (el catálogo completo no se manda al navegador). */
-export async function consultarClaves(texto: string): Promise<ClaveProducto[]> {
-  await requerirProfesional("catalogo");
-  return buscarClaves(String(texto).slice(0, 80), 10);
 }

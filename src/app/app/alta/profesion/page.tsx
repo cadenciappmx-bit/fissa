@@ -1,3 +1,4 @@
+import { notaParaProfesional } from "@/lib/fiscal/notas";
 import type { Metadata } from "next";
 import { requerirProfesional } from "@/lib/auth";
 import { db } from "@/lib/db";
@@ -36,7 +37,7 @@ export default async function PasoProfesion() {
           activo: c.activo,
           frecuente: c.frecuente,
           porVerificar: c.maestro?.confianza === "POR_VERIFICAR",
-          nota: c.maestro?.nota ?? null,
+          nota: notaParaProfesional(c.maestro?.nota),
         }))}
         partesDelServicio={partesDelServicio.map((p) => ({ concepto: p.concepto, nota: p.nota }))}
       />

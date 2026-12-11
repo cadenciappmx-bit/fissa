@@ -81,5 +81,5 @@ src/lib/sat/            RFC, códigos postales, revisión de sellos, lectura de 
 src/lib/pacientes/      Datos fiscales del paciente y links con vencimiento
 src/lib/facturacion/    Comprobante, XML, PDF, entrega y servicio de timbrado (simulador hasta el bloque 11)
 src/lib/auth.ts         Sesión, usuario actual y permisos por rol
-tests/                  Pruebas unitarias; tests/e2e/ las de punta a punta por bloque (node tests/e2e/bloque-6.cjs con la app corriendo)
+tests/                  Pruebas unitarias; tests/e2e/ las de punta a punta por bloque (node tests/e2e/bloque-6.cjs con la app corriendo; tests/e2e/claves-y-tablero.cjs para productos e Inicio)
 ```

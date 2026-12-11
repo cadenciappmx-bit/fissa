@@ -1,11 +1,15 @@
 import type { Metadata } from "next";
+import Link from "next/link";
+import { GraficaMeses } from "@/components/grafica-meses";
 import { Aviso, BotonLink, Etiqueta, Tarjeta } from "@/components/ui";
-import { pesos } from "@/lib/dinero";
-import { puede } from "@/lib/permisos";
 import { requerirProfesional } from "@/lib/auth";
 import { db } from "@/lib/db";
-import { ETIQUETA_IVA, ETIQUETA_TIPO, EXPLICACION_IVA } from "@/lib/fiscal/etiquetas";
+import { pesos } from "@/lib/dinero";
+import { fechaCorta } from "@/lib/fechas";
+import { puede } from "@/lib/permisos";
 import { profesionPorClave } from "@/lib/profesiones";
+import { cambioPorcentual, datosDelTablero, ultimosMeses } from "@/lib/tablero";
+import { ESTADO_FACTURA, folioDe } from "./facturas/etiquetas";
 
 export const metadata: Metadata = { title: "Inicio" };
 
@@ -15,37 +19,45 @@ const PASOS_ALTA = [
   { texto: "Captura tus datos fiscales y sube tus sellos digitales", href: "/app/alta/datos-fiscales" },
 ] as const;
 
+const DIA = 86_400_000;
+
+function enDias(dias: number): Date {
+  return new Date(Date.now() + dias * DIA);
+}
+
+function plural(n: number, uno: string, varios: string): string {
+  return `${n} ${n === 1 ? uno : varios}`;
+}
+
+type Pendiente = { texto: string; href: string; tono: "ambar" | "gris" };
+
 export default async function InicioApp({ searchParams }: PageProps<"/app">) {
-  const { usuario, profesional } = await requerirProfesional();
+  const { usuario, profesional: sesion } = await requerirProfesional();
   const parametros = await searchParams;
-  const sinPermiso = parametros["sin-permiso"];
+  const profesional = await db.profesional.findUniqueOrThrow({ where: { id: sesion.id } });
   const altaLista = profesional.pasoAlta > 3;
   const puedeConfigurar = puede(usuario.rol, "configuracion");
+  const puedeFacturar = puede(usuario.rol, "facturar");
+  const veDinero = puede(usuario.rol, "resumen");
   const profesion = profesionPorClave(profesional.profesion);
-  const conceptos = await db.concepto.findMany({
-    where: { profesionalId: profesional.id, activo: true },
-    orderBy: { orden: "asc" },
-    include: { maestro: { select: { confianza: true, nota: true } } },
-  });
   const nombreCorto = usuario.nombre.split(" ")[0];
-  const inicioMes = new Date();
-  inicioMes.setUTCDate(1);
-  inicioMes.setUTCHours(6, 0, 0, 0); // medianoche en el centro de México
-  const [timbradas, pendientes, ventas] = altaLista
-    ? await Promise.all([
-        db.factura.count({ where: { profesionalId: profesional.id, estado: "TIMBRADA", timbrada: { gte: inicioMes } } }),
-        db.factura.count({ where: { profesionalId: profesional.id, estado: "BORRADOR" } }),
-        db.factura.count({ where: { profesionalId: profesional.id, estado: "VENTA_PUBLICO", creado: { gte: inicioMes } } }),
-      ])
-    : [0, 0, 0];
-  const resumen = { timbradas, pendientes, ventas };
+  const [mesActual] = ultimosMeses(new Date(), 1);
 
   return (
     <div className="space-y-6">
-      {sinPermiso && <Aviso tipo="aviso">Tu usuario no tiene permiso para entrar a esa sección.</Aviso>}
-      <div>
-        <h1 className="text-2xl font-semibold">Hola, {nombreCorto}</h1>
-        <p className="text-gris">{profesion?.nombre ?? profesional.profesion} · así facturas con fissa.</p>
+      {parametros["sin-permiso"] && <Aviso tipo="aviso">Tu usuario no tiene permiso para entrar a esa sección.</Aviso>}
+      <div className="flex flex-wrap items-end justify-between gap-4">
+        <div>
+          <h1 className="text-2xl font-semibold">Hola, {nombreCorto}</h1>
+          <p className="text-gris">
+            {profesion?.nombre ?? profesional.profesion} · <span className="capitalize">{mesActual.largo}</span> {mesActual.anio}
+          </p>
+        </div>
+        {altaLista && puedeFacturar && (
+          <BotonLink href="/app/facturar" className="px-6 py-3 text-base">
+            Facturar
+          </BotonLink>
+        )}
       </div>
 
       {parametros.alta === "lista" && (
@@ -54,7 +66,7 @@ export default async function InicioApp({ searchParams }: PageProps<"/app">) {
         </Aviso>
       )}
 
-      {!altaLista && (
+      {!altaLista ? (
         <Tarjeta>
           <h2 className="text-lg font-semibold">Antes de tu primera factura</h2>
           <ol className="mt-3 space-y-2">
@@ -82,68 +94,171 @@ export default async function InicioApp({ searchParams }: PageProps<"/app">) {
             <p className="mt-4 text-sm text-gris">La dueña o el dueño de la cuenta tiene que terminar estos pasos.</p>
           )}
         </Tarjeta>
+      ) : (
+        <Tablero
+          profesionalId={profesional.id}
+          sellosVencen={profesional.sellosVencen}
+          veDinero={veDinero}
+          puedeConfigurar={puedeConfigurar}
+        />
       )}
+    </div>
+  );
+}
 
-      {altaLista && puede(usuario.rol, "facturar") && (
-        <Tarjeta className="flex flex-wrap items-center justify-between gap-4">
-          <div>
-            <h2 className="text-lg font-semibold">Factura tu consulta en dos clics</h2>
-            <p className="text-sm text-gris">
-              Este mes: {resumen.timbradas} {resumen.timbradas === 1 ? "factura timbrada" : "facturas timbradas"}
-              {resumen.pendientes > 0 && ` · ${resumen.pendientes} esperando datos del paciente`}
-              {resumen.ventas > 0 && ` · ${resumen.ventas} ${resumen.ventas === 1 ? "venta" : "ventas"} al público`}
-            </p>
-          </div>
-          <div className="flex gap-2">
-            <BotonLink href="/app/facturas" variante="secundario">
-              Ver facturas
-            </BotonLink>
-            <BotonLink href="/app/facturar">Facturar</BotonLink>
-          </div>
-        </Tarjeta>
-      )}
+async function Tablero({
+  profesionalId,
+  sellosVencen,
+  veDinero,
+  puedeConfigurar,
+}: {
+  profesionalId: string;
+  sellosVencen: Date | null;
+  veDinero: boolean;
+  puedeConfigurar: boolean;
+}) {
+  const [t, esperandoDatos, conError, linksPorVencer, ultimas] = await Promise.all([
+    datosDelTablero(profesionalId),
+    db.factura.count({ where: { profesionalId, estado: "BORRADOR", error: null } }),
+    db.factura.count({ where: { profesionalId, estado: "BORRADOR", error: { not: null } } }),
+    db.linkPaciente.count({ where: { profesionalId, estado: "PENDIENTE", vence: { gt: new Date(), lt: enDias(2) } } }),
+    db.factura.findMany({
+      where: { profesionalId },
+      orderBy: { creado: "desc" },
+      take: 5,
+      include: { paciente: { select: { nombre: true } } },
+    }),
+  ]);
+  const mes = t.meses[t.meses.length - 1];
+  const pasado = t.meses[t.meses.length - 2];
+  const cambio = cambioPorcentual(t.mes.facturado, t.mesPasado.mismoCorte);
 
-      <Tarjeta>
-        <div className="flex flex-wrap items-start justify-between gap-2">
-          <div>
-            <h2 className="text-lg font-semibold">Tu catálogo</h2>
-            <p className="mt-1 text-sm text-gris">
-              Viene del catálogo fiscal de fissa para {profesion?.nombre.toLowerCase() ?? "tu profesión"}.
-            </p>
-          </div>
-          {altaLista && puedeConfigurar && (
-            <BotonLink href="/app/catalogo" variante="secundario">
-              Editar catálogo
-            </BotonLink>
-          )}
-        </div>
-        {conceptos.length === 0 ? (
-          <p className="mt-4 text-sm text-gris">Aún no hay conceptos para tu profesión.</p>
+  const pendientes: Pendiente[] = [];
+  if (conError > 0)
+    pendientes.push({ texto: `${plural(conError, "factura no se pudo", "facturas no se pudieron")} timbrar: revísalas`, href: "/app/facturas?ver=pendientes", tono: "ambar" });
+  if (esperandoDatos > 0)
+    pendientes.push({ texto: `${plural(esperandoDatos, "factura espera", "facturas esperan")} los datos del paciente`, href: "/app/facturas?ver=pendientes", tono: "gris" });
+  if (linksPorVencer > 0)
+    pendientes.push({ texto: `${plural(linksPorVencer, "link para datos vence", "links para datos vencen")} en menos de 2 días`, href: "/app/pacientes", tono: "ambar" });
+  if (t.mes.ventasPublico > 0)
+    pendientes.push({
+      texto: `${plural(t.mes.ventasPublico, "venta al público espera", "ventas al público esperan")} su factura global${veDinero ? ` (${pesos(t.mes.montoVentasPublico)})` : ""}`,
+      href: "/app/facturas?ver=publico",
+      tono: "gris",
+    });
+  if (sellosVencen && sellosVencen < enDias(45))
+    pendientes.push({
+      texto: sellosVencen < new Date() ? "Tus sellos digitales vencieron: sin ellos no se puede timbrar" : `Tus sellos digitales vencen el ${fechaCorta(sellosVencen)}: tramita unos nuevos en el SAT`,
+      href: puedeConfigurar ? "/app/alta/datos-fiscales" : "/app",
+      tono: "ambar",
+    });
+
+  return (
+    <>
+      <section aria-label={`Números de ${mes.largo}`} className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+        {veDinero ? (
+          <>
+            <Dato
+              etiqueta={`Facturado en ${mes.largo}`}
+              valor={pesos(t.mes.facturado)}
+              nota={
+                cambio === null
+                  ? `En ${pasado.largo}: ${pesos(t.mesPasado.facturado)}`
+                  : `${cambio >= 0 ? "▲" : "▼"} ${Math.abs(cambio)}% contra ${pasado.largo} al mismo día`
+              }
+              tonoNota={cambio === null ? "gris" : cambio >= 0 ? "verde" : "gris"}
+            />
+            <Dato etiqueta="Facturas timbradas" valor={String(t.mes.facturas)} nota={`${pasado.largo}: ${t.mesPasado.facturas}`} />
+            <Dato etiqueta="IVA que cobraste" valor={pesos(t.mes.iva)} nota="Lo declaras el mes que entra" />
+            <Dato
+              etiqueta="Por cobrar"
+              valor={pesos(t.porCobrar.monto)}
+              nota={t.porCobrar.facturas ? plural(t.porCobrar.facturas, "factura con pago pendiente", "facturas con pago pendiente") : "Nada pendiente"}
+            />
+          </>
         ) : (
-          <ul className="mt-4 divide-y divide-linea">
-            {conceptos.map((c) => (
-              <li key={c.id} className="py-3">
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <div>
-                    <p className="font-medium">{c.nombre}</p>
-                    <p className="text-sm text-gris">
-                      {ETIQUETA_TIPO[c.tipo]} · {EXPLICACION_IVA[c.iva]}
-                    </p>
-                  </div>
-                  <div className="flex items-center gap-2">
-                    {Number(c.precio) > 0 && <span className="text-sm font-medium">{pesos(c.precio)}</span>}
-                    {c.maestro?.confianza === "POR_VERIFICAR" && <Etiqueta tono="ambar">Por verificar</Etiqueta>}
-                    <Etiqueta tono="verde">IVA {ETIQUETA_IVA[c.iva]}</Etiqueta>
-                  </div>
-                </div>
-                {c.maestro?.confianza === "POR_VERIFICAR" && c.maestro.nota && (
-                  <p className="mt-2 rounded-lg bg-ambar-claro px-3 py-2 text-sm">{c.maestro.nota}</p>
-                )}
-              </li>
-            ))}
+          <>
+            <Dato etiqueta={`Facturas en ${mes.largo}`} valor={String(t.mes.facturas)} nota={`${pasado.largo}: ${t.mesPasado.facturas}`} />
+            <Dato etiqueta="Ventas al público" valor={String(t.mes.ventasPublico)} nota="Esperan la factura global" />
+          </>
+        )}
+      </section>
+
+      <div className={`grid gap-4 ${veDinero ? "lg:grid-cols-[minmax(0,1fr)_22rem]" : ""}`}>
+        {veDinero && (
+          <Tarjeta>
+            <GraficaMeses
+              titulo="Lo que has facturado, últimos 6 meses"
+              datos={t.meses.map((m) => ({ clave: `${m.anio}-${m.mes}`, corto: m.corto, largo: `${m.largo} ${m.anio}`, valor: m.facturado, facturas: m.facturas }))}
+            />
+          </Tarjeta>
+        )}
+        <Tarjeta className="space-y-3">
+          <h2 className="font-semibold">Pendientes</h2>
+          {pendientes.length === 0 ? (
+            <p className="text-sm text-gris">Todo al día. Nada espera por ti.</p>
+          ) : (
+            <ul className="space-y-2">
+              {pendientes.map((p) => (
+                <li key={p.texto}>
+                  <Link
+                    href={p.href}
+                    className={`block rounded-xl border px-3 py-2.5 text-sm hover:border-verde ${p.tono === "ambar" ? "border-ambar bg-ambar-claro" : "border-linea bg-hueso"}`}
+                  >
+                    {p.texto} <span aria-hidden="true">→</span>
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          )}
+        </Tarjeta>
+      </div>
+
+      <Tarjeta className="space-y-3">
+        <div className="flex items-center justify-between gap-3">
+          <h2 className="font-semibold">Últimas facturas</h2>
+          <Link href="/app/facturas" className="text-sm font-semibold text-verde hover:underline">
+            Ver todas
+          </Link>
+        </div>
+        {ultimas.length === 0 ? (
+          <p className="text-sm text-gris">Aún no has facturado. Tu primera factura sale en dos clics desde «Facturar».</p>
+        ) : (
+          <ul className="divide-y divide-linea">
+            {ultimas.map((f) => {
+              const e = ESTADO_FACTURA[f.estado];
+              return (
+                <li key={f.id}>
+                  <Link href={`/app/facturas/${f.id}`} className="-mx-2 flex flex-wrap items-center justify-between gap-2 rounded-lg px-2 py-2.5 hover:bg-hueso">
+                    <span className="min-w-0">
+                      <span className="block truncate text-sm font-medium">
+                        {f.receptorNombre && f.estado !== "BORRADOR" ? f.receptorNombre : (f.paciente?.nombre ?? "Público en general")}
+                      </span>
+                      <span className="block text-xs text-gris">
+                        {folioDe(f)} · {fechaCorta(f.timbrada ?? f.creado)}
+                      </span>
+                    </span>
+                    <span className="flex items-center gap-3">
+                      <Etiqueta tono={e.tono}>{e.texto}</Etiqueta>
+                      <span className="text-sm font-semibold tabular-nums">{pesos(f.total)}</span>
+                    </span>
+                  </Link>
+                </li>
+              );
+            })}
           </ul>
         )}
       </Tarjeta>
+    </>
+  );
+}
+
+function Dato({ etiqueta, valor, nota, tonoNota = "gris" }: { etiqueta: string; valor: string; nota: string; tonoNota?: "verde" | "gris" }) {
+  return (
+    <div className="rounded-2xl border border-linea bg-white p-4">
+      <p className="text-sm text-gris first-letter:uppercase">{etiqueta}</p>
+      <p className="mt-1 font-marca text-2xl font-semibold tabular-nums">{valor}</p>
+      <p className={`mt-1 text-xs first-letter:uppercase ${tonoNota === "verde" ? "text-verde" : "text-gris"}`}>{nota}</p>
     </div>
   );
 }

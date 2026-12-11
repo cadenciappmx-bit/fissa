@@ -5,6 +5,7 @@ import { db } from "@/lib/db";
 import { calcularFactura, type EntradaMotor, type RenglonEntrada, type ResultadoMotor } from "@/lib/fiscal/motor";
 import { datosCompletos, personaDeRfc } from "@/lib/pacientes/datos";
 import { profesionPorClave } from "@/lib/profesiones";
+import { notaParaProfesional } from "@/lib/fiscal/notas";
 import { buscarClave } from "@/lib/sat/claves";
 import { construirCfdi, totalesDelCfdi } from "./cfdi";
 import { enviarFacturaPorCorreo } from "./entregar";
@@ -71,7 +72,7 @@ export function renglonDeConcepto(
     cantidad: captura.cantidad,
     precio: captura.precio,
     precioConIva: c.precioConIva,
-    porVerificar: c.maestro?.confianza === "POR_VERIFICAR" ? c.maestro.nota : null,
+    porVerificar: c.maestro?.confianza === "POR_VERIFICAR" ? notaParaProfesional(c.maestro.nota) : null,
   };
 }
 
@@ -172,7 +173,7 @@ export async function timbrarBorrador(facturaId: string): Promise<ResultadoTimbr
       cantidad: Number(x.cantidad),
       precio: Number(x.precioCapturado),
       precioConIva: x.precioConIva,
-      porVerificar: x.concepto?.maestro?.confianza === "POR_VERIFICAR" ? x.concepto.maestro.nota : null,
+      porVerificar: x.concepto?.maestro?.confianza === "POR_VERIFICAR" ? notaParaProfesional(x.concepto.maestro.nota) : null,
     };
   });
   const r = calcular({

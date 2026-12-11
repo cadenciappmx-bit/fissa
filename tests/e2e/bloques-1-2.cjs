@@ -37,12 +37,15 @@ const ok = (c, m) => { if (!c) { throw new Error('FALLÓ: ' + m); } console.log(
   await p.waitForURL(B + '/app/alta/profesion');
   await p.goto(B + '/app');
   ok(await p.getByText('Hola, Laura').isVisible(), 'registro entra a la app');
-  ok(await p.getByText('Consulta de nutrición', { exact: true }).isVisible(), 'catálogo de nutrición precargado');
-  ok(await p.getByText('Suplemento alimenticio').isVisible(), 'incluye productos de su profesión');
-  ok(await p.getByText('Medicina de patente vendida aparte (ej. antimicótico)').isVisible(), 'incluye filas de «Todas las profesiones»');
-  ok(!(await p.getByText('Consulta podológica').isVisible()), 'no incluye conceptos de otra profesión');
+  ok(await p.getByText('Antes de tu primera factura').isVisible(), 'el inicio le muestra sus pasos de alta');
+  await p.goto(B + '/app/catalogo');
+  const concepto = (nombre) => p.locator(`main input[name=nombre][value="${nombre}"]`);
+  ok(await concepto('Consulta de nutrición').isVisible(), 'catálogo de nutrición precargado');
+  ok(await concepto('Suplemento alimenticio').isVisible(), 'incluye productos de su profesión');
+  ok(await concepto('Medicina de patente vendida aparte (ej. antimicótico)').isVisible(), 'incluye filas de «Todas las profesiones»');
+  ok((await concepto('Consulta podológica').count()) === 0, 'no incluye conceptos de otra profesión');
   ok(await p.getByText('Por verificar').first().isVisible(), 'marca conceptos por verificar con su nota');
-  ok((await p.locator('main li p.font-medium').first().innerText()) === 'Consulta de nutrición', 'primero van los conceptos de su profesión');
+  ok((await p.locator('main input[name=nombre]').first().inputValue()) === 'Consulta de nutrición', 'primero van los conceptos de su profesión');
   await p.screenshot({ path: out + 'app-nutricion.png', fullPage: true });
   await p.goto(B + '/admin');
   ok(p.url() === B + '/app', 'un profesional no entra a /admin');
@@ -69,7 +72,7 @@ const ok = (c, m) => { if (!c) { throw new Error('FALLÓ: ' + m); } console.log(
   await p.waitForURL(B + '/app');
   const nav = await p.locator('nav[aria-label=Secciones]').innerText();
   ok(nav.includes('Facturar') && !nav.includes('Configuración') && !nav.includes('Resumen'), 'recepción ve solo sus secciones');
-  ok(await p.getByText('Consulta podológica', { exact: true }).isVisible(), 'recepción ve el catálogo de su profesional (podología)');
+  ok(await p.getByText(/^Podología ·/).isVisible() && (await p.getByText(/^Facturas en /).isVisible()), 'recepción entra al tablero de su profesional (podología), sin montos');
 
   // Admin
   p = await nueva({ deviceScaleFactor: 2 });

@@ -3,9 +3,10 @@ import catalogos from "../../../../data/sat/catalogos.json";
 import { Aviso, BotonLink } from "@/components/ui";
 import { requerirProfesional } from "@/lib/auth";
 import { db } from "@/lib/db";
-import { emisorParaMotor, renglonDeConcepto } from "@/lib/facturacion/emitir";
+import { conceptoParaPantalla, INCLUIR_MAESTRO } from "@/lib/facturacion/conceptos";
+import { emisorParaMotor } from "@/lib/facturacion/emitir";
 import { datosCompletos, personaDeRfc } from "@/lib/pacientes/datos";
-import { Facturar, type ConceptoUI, type PacienteUI } from "./facturar";
+import { Facturar, type PacienteUI } from "./facturar";
 
 export const metadata: Metadata = { title: "Facturar" };
 
@@ -31,15 +32,12 @@ export default async function PaginaFacturar({ searchParams }: PageProps<"/app/f
     db.concepto.findMany({
       where: { profesionalId: profesional.id, activo: true, tipo: { not: "PARTE_DEL_SERVICIO" } },
       orderBy: [{ frecuente: "desc" }, { orden: "asc" }],
-      include: { maestro: { select: { confianza: true, nota: true } } },
+      include: INCLUIR_MAESTRO,
     }),
     db.paciente.findMany({ where: { profesionalId: profesional.id }, orderBy: { actualizado: "desc" }, take: 2000 }),
   ]);
 
-  const conceptosUI: ConceptoUI[] = conceptos.map((c) => {
-    const r = renglonDeConcepto(c, { cantidad: 1, precio: Number(c.precio) });
-    return { ...r, id: c.id, nombre: c.nombre, frecuente: c.frecuente, precio: Number(c.precio) };
-  });
+  const conceptosUI = conceptos.map(conceptoParaPantalla);
   const pacientesUI: PacienteUI[] = pacientes.map((p) => ({
     id: p.id,
     nombre: p.nombre,

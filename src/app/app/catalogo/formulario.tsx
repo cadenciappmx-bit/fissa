@@ -5,8 +5,8 @@ import { enviarSinReiniciar } from "@/components/enviar";
 import { Aviso, Boton, Campo, Etiqueta, Selector } from "@/components/ui";
 import { ETIQUETA_IVA } from "@/lib/fiscal/etiquetas";
 import type { IvaMaestro, TipoConcepto } from "@/lib/fiscal/catalogo-parser";
-import type { ClaveProducto } from "@/lib/sat/claves";
-import { consultarClaves, guardarConcepto, type EstadoConcepto } from "./acciones";
+import { sugerirProductos, type SugerenciaUI } from "../productos/acciones";
+import { guardarConcepto, type EstadoConcepto } from "./acciones";
 
 type ConceptoCatalogo = {
   id: string;
@@ -23,7 +23,8 @@ type ConceptoCatalogo = {
   frecuente: boolean;
   activo: boolean;
   porVerificar: string | null;
-  ayudaClave: string | null;
+  /** Concepto general («Según …»): al facturar se pregunta qué es exactamente. */
+  general: { pregunta: string; opciones: { nombre: string; clave: string; descripcion: string }[] } | null;
 };
 
 export function FormularioConcepto({ concepto: c, unidades }: { concepto: ConceptoCatalogo; unidades: { clave: string; nombre: string }[] }) {
@@ -31,26 +32,26 @@ export function FormularioConcepto({ concepto: c, unidades }: { concepto: Concep
   const [clave, setClave] = useState(c.claveSat);
   const [descripcion, setDescripcion] = useState<string | null>(c.descripcionClave);
   const [sinEstimulo, setSinEstimulo] = useState(!c.claveConEstimulo);
+  const [cambiando, setCambiando] = useState(false);
   const [busqueda, setBusqueda] = useState("");
-  const [resultados, setResultados] = useState<ClaveProducto[]>([]);
+  const [resultados, setResultados] = useState<SugerenciaUI[]>([]);
   const [activo, setActivo] = useState(c.activo);
   const espera = useRef<ReturnType<typeof setTimeout> | null>(null);
   const campos = estado.campos ?? {};
 
-  async function revisarClave(valor: string) {
-    setClave(valor);
-    setDescripcion(null);
-    if (/^\d{8}$/.test(valor)) {
-      const [encontrada] = await consultarClaves(valor);
-      setDescripcion(encontrada ? encontrada.descripcion : "");
-      setSinEstimulo(encontrada ? !encontrada.estimuloFronterizo : false);
-    }
-  }
-
   function buscar(texto: string) {
     setBusqueda(texto);
     if (espera.current) clearTimeout(espera.current);
-    espera.current = setTimeout(async () => setResultados(texto.trim().length >= 3 ? await consultarClaves(texto) : []), 250);
+    espera.current = setTimeout(async () => setResultados(texto.trim().length >= 3 ? await sugerirProductos(texto, c.id) : []), 250);
+  }
+
+  function elegir(nueva: string, desc: string, sinEstimuloNueva = false) {
+    setClave(nueva);
+    setDescripcion(desc);
+    setSinEstimulo(sinEstimuloNueva);
+    setBusqueda("");
+    setResultados([]);
+    setCambiando(false);
   }
 
   return (
@@ -72,68 +73,85 @@ export function FormularioConcepto({ concepto: c, unidades }: { concepto: Concep
           <option value="EXENTO">Exento (lo presta y factura un médico)</option>
         </Selector>
       )}
-      <div className="grid gap-4 sm:grid-cols-[12rem_1fr]">
-        <Campo
-          etiqueta="Clave del SAT"
-          name="claveSat"
-          value={clave}
-          onChange={(e) => revisarClave(e.target.value.replace(/\D/g, "").slice(0, 8))}
-          inputMode="numeric"
-          error={campos.claveSat}
-          aria-describedby={`clave-${c.id}`}
-        />
-        <div id={`clave-${c.id}`} className="pt-6 text-sm">
-          {descripcion ? (
-            <p className="text-tinta">
-              {descripcion}
-              {sinEstimulo && <span className="block text-gris">Sin estímulo fronterizo: va al 16% también en la frontera.</span>}
+      <input type="hidden" name="claveSat" value={clave} />
+      <div className="space-y-2 rounded-xl bg-hueso p-3 text-sm">
+        {clave && descripcion ? (
+          <div className="flex flex-wrap items-baseline justify-between gap-2">
+            <p>
+              <span className="text-gris">Así lo registra el SAT: </span>
+              <span className="font-medium">{descripcion}</span>
+              <span className="ml-2 font-mono text-xs text-gris">{clave}</span>
+              {sinEstimulo && <span className="block text-xs text-gris">En la frontera también va al 16% (el SAT no le da estímulo).</span>}
             </p>
-          ) : descripcion === "" ? (
-            <p className="text-error">No está en el catálogo del SAT.</p>
-          ) : !clave ? (
-            <p className="text-tinta">Sin clave no se puede facturar.</p>
-          ) : null}
-        </div>
-      </div>
-      {(!clave || busqueda) && (
-        <div className="space-y-2 rounded-xl bg-hueso p-3">
-          {c.ayudaClave && <p className="text-sm text-gris">{c.ayudaClave}</p>}
-          <input
-            type="search"
-            value={busqueda}
-            onChange={(e) => buscar(e.target.value)}
-            placeholder="Busca la clave por palabra, por ejemplo «plantillas»"
-            aria-label={`Buscar clave del SAT para ${c.nombre}`}
-            className="w-full rounded-lg border border-linea bg-white px-3 py-2 text-sm outline-none focus:border-verde"
-          />
-          {resultados.length > 0 && (
-            <ul className="max-h-48 overflow-y-auto rounded-lg border border-linea bg-white text-sm">
-              {resultados.map((r) => (
-                <li key={r.clave}>
+            {!cambiando && (
+              <button type="button" onClick={() => setCambiando(true)} className="font-semibold text-verde hover:underline">
+                Cambiar
+              </button>
+            )}
+          </div>
+        ) : c.general ? (
+          <div className="flex flex-wrap items-baseline justify-between gap-2">
+            <p className="text-gris">
+              Es general: al facturarlo te preguntamos «{c.general.pregunta.replace(/[¿?]/g, "")}» y lo guardamos aparte con lo que elijas.
+            </p>
+            {!cambiando && (
+              <button type="button" onClick={() => setCambiando(true)} className="font-semibold text-verde hover:underline">
+                Elegir ya
+              </button>
+            )}
+          </div>
+        ) : (
+          <p className="font-medium text-error">Falta decir qué es exactamente para poder facturarlo.</p>
+        )}
+        {campos.claveSat && <p className="text-error">{campos.claveSat}</p>}
+        {(cambiando || (!clave && !c.general)) && (
+          <div className="space-y-2">
+            {c.general && c.general.opciones.length > 0 && (
+              <div className="flex flex-wrap gap-2">
+                {c.general.opciones.map((o) => (
                   <button
+                    key={o.clave}
                     type="button"
-                    onClick={() => {
-                      setClave(r.clave);
-                      setDescripcion(r.descripcion);
-                      setSinEstimulo(!r.estimuloFronterizo);
-                      setBusqueda("");
-                      setResultados([]);
-                    }}
-                    className="block w-full px-3 py-1.5 text-left hover:bg-menta"
+                    onClick={() => elegir(o.clave, o.descripcion)}
+                    className="rounded-full border border-linea bg-white px-3 py-1 hover:border-verde"
                   >
-                    <span className="font-mono">{r.clave}</span> · {r.descripcion}
+                    {o.nombre}
                   </button>
-                </li>
-              ))}
-            </ul>
-          )}
-        </div>
-      )}
+                ))}
+              </div>
+            )}
+            <input
+              type="search"
+              value={busqueda}
+              onChange={(e) => buscar(e.target.value)}
+              placeholder="Escribe qué es, por ejemplo «plantillas» o «ultrasonido»"
+              aria-label={`Qué es exactamente: ${c.nombre}`}
+              className="w-full rounded-lg border border-linea bg-white px-3 py-2 outline-none focus:border-verde"
+            />
+            {resultados.length > 0 && (
+              <ul className="max-h-56 divide-y divide-linea overflow-y-auto rounded-lg border border-linea bg-white">
+                {resultados.map((r) => (
+                  <li key={r.clave}>
+                    <button type="button" onClick={() => elegir(r.clave, r.descripcion, r.sinEstimulo)} className="block w-full px-3 py-1.5 text-left hover:bg-menta">
+                      {r.descripcion}
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            )}
+            {cambiando && (
+              <button type="button" onClick={() => setCambiando(false)} className="text-xs font-semibold text-gris hover:underline">
+                Dejarlo como estaba
+              </button>
+            )}
+          </div>
+        )}
+      </div>
       {c.tipo === "PRODUCTO" && (
         <Selector etiqueta="Se vende por" name="unidad" defaultValue={c.unidad} error={campos.unidad} className="sm:max-w-xs">
           {unidades.map((u) => (
             <option key={u.clave} value={u.clave}>
-              {u.nombre} ({u.clave})
+              {u.nombre}
             </option>
           ))}
         </Selector>

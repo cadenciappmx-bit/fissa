@@ -1,0 +1,76 @@
+{
+  "nota": "Cuando la hoja dice «Según …», Fissa pregunta en palabras qué es exactamente. Cada opción trae la clave y la unidad del SAT (verificadas contra data/sat/claves-productos.txt por tests/sugerencias.test.ts). «prefijos» limita la búsqueda libre a las familias del SAT que corresponden, para que el IVA del concepto siga siendo correcto.",
+  "conceptos": {
+    "Medicina de patente vendida aparte (ej. antimicótico)": {
+      "pregunta": "¿Qué medicina es?",
+      "ejemplo": "ketoconazol, loratadina, omeprazol",
+      "prefijos": ["51"],
+      "excluir": ["511919"],
+      "opciones": [
+        { "nombre": "Clotrimazol", "detalle": "Antimicótico", "clave": "51101805", "unidad": "XTU" },
+        { "nombre": "Terbinafina", "detalle": "Antimicótico", "clave": "51101818", "unidad": "XTU" },
+        { "nombre": "Miconazol", "detalle": "Antimicótico", "clave": "51101812", "unidad": "XTU" },
+        { "nombre": "Mupirocina", "detalle": "Antibiótico en pomada", "clave": "51101597", "unidad": "XTU" },
+        { "nombre": "Ibuprofeno", "detalle": "Para el dolor", "clave": "51142106", "unidad": "XBX" },
+        { "nombre": "Naproxeno", "detalle": "Para el dolor", "clave": "51142109", "unidad": "XBX" },
+        { "nombre": "Diclofenaco", "detalle": "Para el dolor", "clave": "51142121", "unidad": "XBX" },
+        { "nombre": "Paracetamol", "detalle": "Para el dolor y la fiebre", "clave": "51142001", "unidad": "XBX" },
+        { "nombre": "Amoxicilina", "detalle": "Antibiótico", "clave": "51101511", "unidad": "XBX" },
+        { "nombre": "Cefalexina", "detalle": "Antibiótico", "clave": "51101550", "unidad": "XBX" },
+        { "nombre": "Dicloxacilina", "detalle": "Antibiótico", "clave": "51101554", "unidad": "XBX" }
+      ]
+    },
+    "Plantillas u órtesis": {
+      "pregunta": "¿Qué le vendes?",
+      "ejemplo": "separador de dedos, protector de juanete",
+      "prefijos": ["42", "46", "53"],
+      "opciones": [
+        { "nombre": "Plantillas", "detalle": "Par de plantillas", "clave": "46182208", "unidad": "PR" },
+        { "nombre": "Órtesis para pie", "detalle": "Férulas, separadores, correctores", "clave": "42241706", "unidad": "H87" },
+        { "nombre": "Fieltro o protector de pie", "detalle": "Almohadillas y fieltros", "clave": "42241701", "unidad": "H87" },
+        { "nombre": "Venda de compresión", "detalle": "Vendas y medias de compresión", "clave": "42311506", "unidad": "H87" },
+        { "nombre": "Producto para el cuidado del pie", "detalle": "Cremas, talcos, limas", "clave": "53131614", "unidad": "H87" }
+      ]
+    },
+    "Suplemento alimenticio": {
+      "pregunta": "¿Qué suplemento es?",
+      "ejemplo": "colágeno, omega 3, fibra",
+      "prefijos": ["50", "51", "42"],
+      "opciones": [
+        { "nombre": "Vitaminas", "detalle": "Multivitamínicos y vitaminas sueltas", "clave": "51191905", "unidad": "XBX" },
+        { "nombre": "Proteína en polvo", "detalle": "De suero de leche", "clave": "50131705", "unidad": "H87" },
+        { "nombre": "Barras o malteadas nutricionales", "detalle": "Sustitutos de comida", "clave": "42231805", "unidad": "H87" }
+      ]
+    },
+    "Alimentos no preparados (fruta, verdura, despensa)": {
+      "pregunta": "¿Qué alimento es?",
+      "ejemplo": "manzana, avena, huevo",
+      "prefijos": ["50"],
+      "opciones": []
+    },
+    "Ultrasonido o rayos X": {
+      "pregunta": "¿Qué estudio es?",
+      "ejemplo": "tomografía, mastografía",
+      "prefijos": ["85"],
+      "opciones": [
+        { "nombre": "Ultrasonido", "detalle": "Estudio de ultrasonido", "clave": "85121807", "unidad": "E48" },
+        { "nombre": "Rayos X", "detalle": "Radiografía", "clave": "85121808", "unidad": "E48" }
+      ]
+    },
+    "Aparatos de rehabilitación u órtesis": {
+      "pregunta": "¿Qué aparato es?",
+      "ejemplo": "tobillera, muñequera, bastón",
+      "prefijos": ["42", "46"],
+      "opciones": [
+        { "nombre": "Muletas", "detalle": "O sus accesorios", "clave": "42211502", "unidad": "PR" },
+        { "nombre": "Andadera", "detalle": "Caminadores", "clave": "42211506", "unidad": "H87" },
+        { "nombre": "Silla de ruedas", "detalle": "", "clave": "42192210", "unidad": "H87" },
+        { "nombre": "Collarín", "detalle": "Cervical", "clave": "42241803", "unidad": "H87" },
+        { "nombre": "Rodillera", "detalle": "Rígida o articulada", "clave": "42241703", "unidad": "H87" },
+        { "nombre": "Faja", "detalle": "Para hernia o lumbar", "clave": "42241811", "unidad": "H87" },
+        { "nombre": "Plantillas", "detalle": "Par de plantillas", "clave": "46182208", "unidad": "PR" },
+        { "nombre": "Venda de compresión", "detalle": "", "clave": "42311506", "unidad": "H87" }
+      ]
+    }
+  }
+}

@@ -139,7 +139,7 @@ export function calcularFactura(e: EntradaMotor): ResultadoMotor {
     const unidad = r.unidad ?? (r.tipo === "SERVICIO" ? "E48" : "H87");
     const tratamiento = ivaEnConsultorio(r.iva, e.consultorio, r.claveConEstimulo !== false);
     if (!tratamiento) bloquear("general", `«${r.descripcion}» va dentro del precio del servicio; no se factura aparte.`, i);
-    if (!r.claveSat) bloquear("unidad-producto", `«${r.descripcion}» no tiene clave del SAT. Pónsela en tu catálogo.`, i);
+    if (!r.claveSat) bloquear("unidad-producto", `Falta decir qué es exactamente «${r.descripcion}».`, i);
     else if (r.claveConEstimulo === null) bloquear("general", `La clave ${r.claveSat} de «${r.descripcion}» no está en el catálogo del SAT.`, i);
     if (!(r.cantidad > 0)) bloquear("general", `La cantidad de «${r.descripcion}» debe ser mayor que cero.`, i);
     if (!(r.precio > 0)) bloquear("general", `Pon el precio de «${r.descripcion}».`, i);
@@ -181,7 +181,7 @@ export function calcularFactura(e: EntradaMotor): ResultadoMotor {
   if (estimuloAplicado) informar("estimulo-fronterizo", "Este consultorio tiene el estímulo fronterizo: lo que va al 16% se factura al 8%.");
   const tipos = new Set(renglones.map((r) => r.tipo));
   if (tipos.has("SERVICIO") && tipos.has("PRODUCTO")) {
-    informar("factura-mixta", "El servicio y los productos van en renglones separados, cada uno con su clave, unidad e IVA.");
+    informar("factura-mixta", "El servicio y los productos van en renglones separados, cada uno con su propio IVA.");
   }
   const tratamientos = new Set(renglones.map((r) => r.tratamiento));
   if (e.emisor.tituloMedico && tratamientos.has("EXENTO") && tratamientos.has("TASA_0")) {

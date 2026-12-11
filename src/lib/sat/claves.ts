@@ -25,6 +25,11 @@ export function buscarClave(clave: string | null | undefined): ClaveProducto | n
   return cargar().get(clave) ?? null;
 }
 
+/** Todas las claves, para quien necesite recorrerlas (sugerencias en palabras). */
+export function recorrerClaves(): IterableIterator<ClaveProducto> {
+  return cargar().values();
+}
+
 function plano(texto: string): string {
   return texto.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
 }

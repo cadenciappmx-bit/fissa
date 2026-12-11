@@ -12,16 +12,11 @@ import {
   type Aviso,
   type EntradaMotor,
   type FormaDePago,
-  type RenglonEntrada,
   type UsoParaMotor,
 } from "@/lib/fiscal/motor";
+import type { ConceptoUI } from "@/lib/facturacion/conceptos";
+import { ElegirQueEs, ProductoNuevo } from "../productos/elegir";
 import { facturar, type EstadoFacturar } from "./acciones";
-
-export type ConceptoUI = RenglonEntrada & {
-  id: string;
-  nombre: string;
-  frecuente: boolean;
-};
 export type PacienteUI = {
   id: string;
   nombre: string;
@@ -69,7 +64,7 @@ function numero(texto: string): number {
 export function Facturar({
   emisor,
   consultorios,
-  conceptos,
+  conceptos: conceptosDelCatalogo,
   pacientes,
   usos,
   pacienteInicial,
@@ -99,10 +94,17 @@ export function Facturar({
   // Por omisión se manda por correo si el paciente tiene correo; se guarda a quién se le quitó la palomita.
   const [sinCorreoPara, setSinCorreoPara] = useState<string | null>(null);
   const [siguienteClave, setSiguienteClave] = useState(2);
+  // Productos que se agregaron o se precisaron aquí mismo (ya quedaron en el catálogo).
+  const [nuevos, setNuevos] = useState<ConceptoUI[]>([]);
+  const [agregandoProducto, setAgregandoProducto] = useState(false);
+  const conceptos = [
+    ...conceptosDelCatalogo,
+    ...nuevos.filter((n) => !conceptosDelCatalogo.some((c) => c.id === n.id)),
+  ];
   const [lineas, setLineas] = useState<Linea[]>(() => {
     const primero =
-      conceptos.find((c) => c.frecuente) ??
-      conceptos.find((c) => c.tipo === "SERVICIO");
+      conceptosDelCatalogo.find((c) => c.frecuente) ??
+      conceptosDelCatalogo.find((c) => c.tipo === "SERVICIO");
     return primero
       ? [
           {
@@ -186,7 +188,21 @@ export function Facturar({
   });
   const bloqueos = avisos.filter((a) => a.nivel === "bloqueo");
 
-  function agregar(c: ConceptoUI) {
+  function recordar(c: ConceptoUI) {
+    setNuevos((antes) => [...antes.filter((n) => n.id !== c.id), c]);
+  }
+
+  /** Del concepto general («Medicina de patente…») al concreto que eligió («Clotrimazol»). */
+  function precisar(l: Linea, c: ConceptoUI) {
+    recordar(c);
+    cambiar(l.clave, {
+      conceptoId: c.id,
+      descripcion: c.nombre,
+      precio: l.precio || (c.precio ? String(c.precio) : ""),
+    });
+  }
+
+  function agregar(c: ConceptoUI, precio?: number) {
     const existente = lineas.find((l) => l.conceptoId === c.id);
     if (existente) {
       setLineas(
@@ -203,7 +219,7 @@ export function Facturar({
           clave: siguienteClave,
           conceptoId: c.id,
           cantidad: "1",
-          precio: c.precio ? String(c.precio) : "",
+          precio: precio ? String(precio) : c.precio ? String(c.precio) : "",
           descripcion: c.nombre,
         },
       ]);
@@ -399,7 +415,26 @@ export function Facturar({
                 ) : null}
               </button>
             ))}
+            {!agregandoProducto && (
+              <button
+                type="button"
+                onClick={() => setAgregandoProducto(true)}
+                className="rounded-full border border-dashed border-verde px-3 py-1.5 text-sm font-semibold text-verde hover:bg-menta"
+              >
+                + Otro producto
+              </button>
+            )}
           </div>
+          {agregandoProducto && (
+            <ProductoNuevo
+              onCreado={(c, precio) => {
+                recordar(c);
+                agregar(c, precio);
+                setAgregandoProducto(false);
+              }}
+              onCancelar={() => setAgregandoProducto(false)}
+            />
+          )}
           {lineas.length === 0 ? (
             <p className="text-sm text-gris">
               Toca un concepto para agregarlo.
@@ -409,7 +444,12 @@ export function Facturar({
               {lineas.map((l, i) => {
                 const c = porId.get(l.conceptoId)!;
                 const calculado = resultado?.renglones[i];
-                const avisosDelRenglon = avisos.filter((a) => a.renglon === i);
+                const porElegir = !c.claveSat && c.elegir !== null;
+                const avisosDelRenglon = avisos.filter(
+                  (a) =>
+                    a.renglon === i &&
+                    !(porElegir && a.regla === "unidad-producto"),
+                );
                 return (
                   <li
                     key={l.clave}
@@ -505,19 +545,15 @@ export function Facturar({
                           <strong>Por verificar: </strong>
                         )}
                         {a.texto}
-                        {a.regla === "unidad-producto" && (
-                          <>
-                            {" "}
-                            <Link
-                              href={`/app/catalogo#${l.conceptoId}`}
-                              className="font-semibold underline"
-                            >
-                              Ir a mi catálogo
-                            </Link>
-                          </>
-                        )}
                       </p>
                     ))}
+                    {porElegir && (
+                      <ElegirQueEs
+                        concepto={c}
+                        precio={numero(l.precio)}
+                        onElegido={(nuevo) => precisar(l, nuevo)}
+                      />
+                    )}
                   </li>
                 );
               })}
