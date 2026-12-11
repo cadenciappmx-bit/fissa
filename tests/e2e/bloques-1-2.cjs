@@ -34,7 +34,8 @@ const ok = (c, m) => { if (!c) { throw new Error('FALLÓ: ' + m); } console.log(
   await p.fill('input[name=email]', email);
   await p.fill('input[name=contrasena]', 'contrasena-segura');
   await p.click('button[type=submit]');
-  await p.waitForURL(B + '/app');
+  await p.waitForURL(B + '/app/alta/profesion');
+  await p.goto(B + '/app');
   ok(await p.getByText('Hola, Laura').isVisible(), 'registro entra a la app');
   ok(await p.getByText('Consulta de nutrición', { exact: true }).isVisible(), 'catálogo de nutrición precargado');
   ok(await p.getByText('Suplemento alimenticio').isVisible(), 'incluye productos de su profesión');

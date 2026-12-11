@@ -129,7 +129,7 @@ function EjemploFactura() {
         <Simbolo className="h-7 w-7" />
       </div>
       <p className="text-sm text-gris">Paciente</p>
-      <p className="mb-4 font-medium">María López · LOPM850312AB1</p>
+      <p className="mb-4 font-medium">María López · LOPM850312AB2</p>
       <ul className="space-y-2">
         {renglones.map((r) => (
           <li key={r.c} className="flex items-center justify-between rounded-xl bg-hueso px-3 py-2 text-sm">

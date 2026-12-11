@@ -52,7 +52,7 @@ export async function registrar(_: EstadoFormulario, form: FormData): Promise<Es
   });
   await precargarCatalogo(usuario.profesionalId!, profesion);
   await iniciarSesion({ uid: usuario.id, rol: usuario.rol, pid: usuario.profesionalId });
-  redirect("/app");
+  redirect("/app/alta/profesion");
 }
 
 const esquemaEntrar = z.object({

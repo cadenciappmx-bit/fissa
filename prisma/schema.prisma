@@ -139,8 +139,9 @@ model Profesional {
   plan              String   @default("fissa")
   pasoAlta          Int      @default(1) // 1..3; 4 = alta terminada
   logoUrl           String?
-  facturapiOrgId    String?
+  facturapiOrgId    String? // id de la organización en el proveedor de timbrado (simulador o FacturAPI)
   facturapiLlave    String? // cifrada (ver src/lib/cifrado.ts)
+  noCertificado     String? // número del sello digital (CSD) vigente; el sello mismo vive en el proveedor
   sellosVencen      DateTime?
   creado            DateTime @default(now())
 
@@ -175,8 +176,8 @@ model Consultorio {
   profesional     Profesional @relation(fields: [profesionalId], references: [id], onDelete: Cascade)
   nombre          String
   codigoPostal    String // lugar de expedición
-  municipio       String?
-  estado          String?
+  municipio       String? // nombre
+  estado          String? // clave SAT del estado (BCN, CHP…)
   zona            Zona        @default(GENERAL)
   avisoFronterizo Boolean     @default(false) // confirmó su aviso del estímulo ante el SAT
   serie           String      @default("A")

@@ -43,12 +43,21 @@ Si una fila tiene un error (IVA, clave SAT o confianza desconocidos), no se impo
 Las filas que desaparecen de la hoja se desactivan, no se borran. Qué filas recibe cada profesión se define en
 `data/catalogo-fiscal/profesiones.json`.
 
+## Datos del SAT
+
+`data/sat/` viene del catálogo oficial de CFDI 4.0 (Anexo 20 en sat.gob.mx). Cuando el SAT publique uno nuevo,
+descarga el `.xls` y corre (necesita `pip install xlrd`):
+
+```bash
+python3 scripts/sat/generar_catalogos.py catCFDI_V_4_AAAAMMDD.xls
+```
+
 ## Comandos
 
 | Comando | Qué hace |
 | --- | --- |
 | `npm run dev` | App en modo desarrollo |
-| `npm test` | Pruebas unitarias (catálogo, sesión, permisos) |
+| `npm test` | Pruebas unitarias (catálogo, sesión, RFC, códigos postales, IVA, sellos) |
 | `npm run lint` | Revisión de estilo |
 | `npm run build` | Compilación de producción |
 | `npm run db:migrar` | Crea una migración tras cambiar `prisma/schema.prisma` |
@@ -57,10 +66,13 @@ Las filas que desaparecen de la hoja se desactivan, no se borran. Qué filas rec
 
 ```
 data/catalogo-fiscal/   Copia de la hoja del catálogo fiscal + profesiones
+data/sat/               Catálogos oficiales del SAT (códigos postales, regímenes, usos)
 prisma/                 Modelo de datos (13 tablas) y migraciones
 scripts/                Importar catálogo, sembrar datos de prueba
 src/app/                Pantallas: inicio público, (cuenta) registro y entrar, app/ del profesional, admin/
-src/lib/fiscal/         Lectura del catálogo, precarga por profesión, etiquetas
+src/lib/fiscal/         Lectura del catálogo, precarga por profesión, IVA por consultorio
+src/lib/sat/            RFC, códigos postales, revisión de sellos
+src/lib/facturacion/    Servicio de timbrado (simulador hasta el bloque 11)
 src/lib/auth.ts         Sesión, usuario actual y permisos por rol
 tests/                  Pruebas unitarias y de punta a punta
 ```
