@@ -45,7 +45,7 @@ export function FormularioFiscal({
             defaultValue={v.rfc}
             autoCapitalize="characters"
             maxLength={13}
-            className="uppercase"
+            className="[&_input]:uppercase"
             error={c.rfc}
             required
           />

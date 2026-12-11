@@ -1,0 +1,10 @@
+// Fechas en español de México. Se fija la zona horaria para que el servidor (en UTC) muestre la fecha local.
+const ZONA = "America/Mexico_City";
+
+export function fechaCorta(fecha: Date): string {
+  return fecha.toLocaleDateString("es-MX", { day: "numeric", month: "long", timeZone: ZONA });
+}
+
+export function fechaConHora(fecha: Date): string {
+  return fecha.toLocaleString("es-MX", { day: "numeric", month: "long", hour: "numeric", minute: "2-digit", timeZone: ZONA });
+}

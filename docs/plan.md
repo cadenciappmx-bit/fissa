@@ -7,8 +7,8 @@ Once bloques, en orden; cada uno se termina antes de abrir el siguiente. Todo co
 | 1 | Base: Next.js, base de datos, marca, usuarios y roles | Hecho |
 | 2 | Catálogo maestro: importar las dos pestañas de la hoja | Hecho |
 | 3 | Alta: tres pasos, consultorios por código postal, zona fronteriza | Siguiente |
-| 4 | Pacientes y link con vencimiento, lectura de la constancia | Siguiente |
-| 5 | Facturar: motor de reglas con simulador de timbrado | Pendiente |
+| 4 | Pacientes y link con vencimiento, lectura de la constancia | Hecho |
+| 5 | Facturar: motor de reglas con simulador de timbrado | Siguiente |
 | 6 | Entregar: PDF y XML de prueba, Mailpit, WhatsApp, descargas | Pendiente |
 | 7 | Factura global, pagos pendientes con complemento, cancelaciones | Pendiente |
 | 8 | Resumen del mes y deducibles del paciente | Pendiente |
@@ -61,8 +61,34 @@ Once bloques, en orden; cada uno se termina antes de abrir el siguiente. Todo co
 - No se usó el archivo de códigos postales de Correos de México: su licencia es de uso particular y
   prohíbe comercializarlo o distribuirlo. Usarlo queda como decisión del negocio.
 
+## Bloque 4: lo que quedó
+
+- **Directorio de pacientes** (`/app/pacientes`): búsqueda por nombre o RFC, estado de cada uno («Listo para
+  facturar», «Faltan datos», «Link enviado»), aviso de RFC repetido, ficha para editar y borrar (solo si no
+  tiene facturas). Lo usan la dueña o el dueño, profesionales adicionales y recepción.
+- **Validación de datos fiscales**: RFC con dígito verificador (sin el genérico), régimen del tipo de persona
+  del RFC, código postal del catálogo del SAT y uso de CFDI compatible con el régimen (RESICO no puede D01).
+  Las empresas van sin «S.A. de C.V.». El formulario solo ofrece combinaciones que el SAT acepta.
+- **Link al paciente** (`/datos/<token>`): token de 256 bits, vence en 1, 3, 7 o 30 días y sirve una sola vez.
+  En la base queda el hash del token y una copia cifrada para volver a compartirlo; hay un solo link vigente
+  por paciente y se puede cancelar. Se comparte con el botón de WhatsApp (wa.me, con el número del paciente si
+  lo hay), copiando el link o con un código QR para escanearlo en el consultorio. La página no se indexa ni
+  manda el link como «referer».
+- **Lectura de la constancia**: el paciente sube el PDF, se extrae el texto en el servidor (`unpdf`) y se leen
+  RFC, nombre o razón social, código postal, regímenes vigentes (descarta los que tienen fecha de fin) y estatus.
+  El paciente siempre revisa y confirma; si el PDF es un escaneo o no es constancia, escribe sus datos a mano.
+  El PDF no se guarda. En lugar del uso de CFDI, el paciente responde «¿para qué usarás la factura?».
+- Constancias ficticias para pruebas en `tests/fixtures/constancias/` (RFC de prueba del SAT).
+
+### Por revisar
+
+- La lectura se probó con constancias ficticias que copian el acomodo de la del SAT. Conviene probarla con
+  algunas constancias reales (se procesan en local) por si el SAT cambió etiquetas.
+- El aviso de privacidad corto del link es un borrador: lo debe revisar quien redacte el aviso legal.
+
 ### Pendiente de bloques posteriores
 
+- Ligar el link a una factura (el paciente llena sus datos y descarga su factura): bloque 6.
 - Regla 22 (impuesto cedular estatal): se mostrará como aviso al facturar, bloque 5.
 - Recordatorio de vencimiento de sellos y revisión anual del aviso fronterizo (bloque 9).
 

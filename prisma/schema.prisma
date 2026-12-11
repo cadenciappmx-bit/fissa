@@ -212,37 +212,44 @@ model Concepto {
 }
 
 model Paciente {
-  id            String      @id @default(cuid())
-  profesionalId String
-  profesional   Profesional @relation(fields: [profesionalId], references: [id], onDelete: Cascade)
-  nombre        String
-  rfc           String?
-  regimenFiscal String?
-  codigoPostal  String?
-  usoCfdi       String?
-  email         String?
-  telefono      String?
-  creado        DateTime    @default(now())
+  id              String      @id @default(cuid())
+  profesionalId   String
+  profesional     Profesional @relation(fields: [profesionalId], references: [id], onDelete: Cascade)
+  nombre          String // tal como en la constancia; mientras no hay datos fiscales, como lo conoce el profesional
+  rfc             String?
+  regimenFiscal   String?
+  codigoPostal    String?
+  usoCfdi         String?
+  email           String?
+  telefono        String? // 10 dígitos
+  confirmado      DateTime? // cuándo confirmó el propio paciente sus datos por link
+  desdeConstancia Boolean     @default(false)
+  creado          DateTime    @default(now())
+  actualizado     DateTime    @default(now()) @updatedAt
 
   links    LinkPaciente[]
   facturas Factura[]
 
-  @@index([profesionalId])
+  @@index([profesionalId, nombre])
+  @@index([profesionalId, rfc])
 }
 
 model LinkPaciente {
   id            String      @id @default(cuid())
-  token         String      @unique
+  token         String      @unique // SHA-256 del token: con la base de datos sola no se puede abrir un link
+  tokenCifrado  String // el token cifrado, para volver a compartirlo mientras siga vigente
   profesionalId String
   profesional   Profesional @relation(fields: [profesionalId], references: [id], onDelete: Cascade)
-  pacienteId    String?
-  paciente      Paciente?   @relation(fields: [pacienteId], references: [id], onDelete: SetNull)
+  pacienteId    String
+  paciente      Paciente    @relation(fields: [pacienteId], references: [id], onDelete: Cascade)
   facturaId     String?     @unique
   factura       Factura?    @relation(fields: [facturaId], references: [id], onDelete: SetNull)
   vence         DateTime
   estado        EstadoLink  @default(PENDIENTE)
   usado         DateTime?
   creado        DateTime    @default(now())
+
+  @@index([pacienteId, estado])
 }
 
 model Factura {

@@ -8,7 +8,7 @@ const SECCIONES: (ItemNav & { permiso?: Permiso })[] = [
   { href: "/app", texto: "Inicio", listo: true },
   { href: "/app/facturar", texto: "Facturar", listo: false, permiso: "facturar" },
   { href: "/app/facturas", texto: "Facturas", listo: false, permiso: "facturar" },
-  { href: "/app/pacientes", texto: "Pacientes", listo: false, permiso: "pacientes" },
+  { href: "/app/pacientes", texto: "Pacientes", listo: true, permiso: "pacientes" },
   { href: "/app/catalogo", texto: "Catálogo", listo: false, permiso: "catalogo" },
   { href: "/app/resumen", texto: "Resumen del mes", listo: false, permiso: "resumen" },
   { href: "/app/configuracion", texto: "Configuración", listo: false, permiso: "configuracion" },
