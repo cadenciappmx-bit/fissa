@@ -1,0 +1,99 @@
+/* eslint-disable @typescript-eslint/no-require-imports */
+// Prueba de punta a punta de los bloques 1 y 2 con un navegador real.
+// Requiere la app corriendo (npm run build && npm start) y los datos de npm run db:sembrar.
+//   ADMIN_PASS=<contraseña del admin> node tests/e2e/bloques-1-2.cjs
+// Necesita Playwright instalado (npm i -D playwright && npx playwright install chromium).
+const { chromium } = require('playwright');
+const out = process.env.CAPTURAS ?? require('os').tmpdir() + '/';
+const B = process.env.BASE_URL ?? 'http://localhost:3000';
+const ok = (c, m) => { if (!c) { throw new Error('FALLÓ: ' + m); } console.log('✓ ' + m); };
+(async () => {
+  const browser = await chromium.launch();
+  const errores = [];
+  const nueva = async (opts = {}) => { const ctx = await browser.newContext({ viewport: { width: 1280, height: 900 }, ...opts }); const p = await ctx.newPage(); p.on('pageerror', e => errores.push(e.message)); p.on('console', m => m.type()==='error' && errores.push(m.text())); return p; };
+
+  // Landing
+  let p = await nueva({ deviceScaleFactor: 2 });
+  await p.goto(B + '/');
+  ok(await p.getByText('Factura tu consulta en dos clics').first().isVisible(), 'landing muestra la promesa');
+  await p.screenshot({ path: out + 'landing.png', fullPage: true });
+
+  // Registro con errores
+  await p.goto(B + '/registro?profesion=nutricion');
+  ok(await p.locator('select[name=profesion]').inputValue() === 'nutricion', 'registro preselecciona la profesión del enlace');
+  await p.fill('input[name=nombre]', 'Laura Nutrióloga');
+  await p.fill('input[name=email]', 'demo@fissa.local');
+  await p.fill('input[name=contrasena]', 'contrasena-segura');
+  await p.click('button[type=submit]');
+  await p.getByText('Ya hay una cuenta con este correo').waitFor();
+  ok(true, 'registro rechaza correo repetido y conserva lo escrito');
+  ok(await p.locator('input[name=nombre]').inputValue() === 'Laura Nutrióloga', 'conserva el nombre tras el error');
+
+  // Registro correcto
+  const email = `laura${Date.now()}@ejemplo.mx`;
+  await p.fill('input[name=email]', email);
+  await p.fill('input[name=contrasena]', 'contrasena-segura');
+  await p.click('button[type=submit]');
+  await p.waitForURL(B + '/app');
+  ok(await p.getByText('Hola, Laura').isVisible(), 'registro entra a la app');
+  ok(await p.getByText('Consulta de nutrición', { exact: true }).isVisible(), 'catálogo de nutrición precargado');
+  ok(await p.getByText('Suplemento alimenticio').isVisible(), 'incluye productos de su profesión');
+  ok(await p.getByText('Medicina de patente vendida aparte (ej. antimicótico)').isVisible(), 'incluye filas de «Todas las profesiones»');
+  ok(!(await p.getByText('Consulta podológica').isVisible()), 'no incluye conceptos de otra profesión');
+  ok(await p.getByText('Por verificar').first().isVisible(), 'marca conceptos por verificar con su nota');
+  ok((await p.locator('main li p.font-medium').first().innerText()) === 'Consulta de nutrición', 'primero van los conceptos de su profesión');
+  await p.screenshot({ path: out + 'app-nutricion.png', fullPage: true });
+  await p.goto(B + '/admin');
+  ok(p.url() === B + '/app', 'un profesional no entra a /admin');
+  await p.click('text=Salir');
+  await p.waitForURL(B + '/');
+  await p.goto(B + '/app'); ok(p.url() === B + '/entrar', 'tras salir, /app pide entrar');
+
+  // Entrar con contraseña mala y buena
+  await p.fill('input[name=email]', email);
+  await p.fill('input[name=contrasena]', 'mala-mala');
+  await p.click('button[type=submit]');
+  await p.getByText('El correo o la contraseña no coinciden.').waitFor();
+  ok(true, 'contraseña incorrecta muestra error genérico');
+  await p.fill('input[name=contrasena]', 'contrasena-segura');
+  await p.click('button[type=submit]');
+  await p.waitForURL(B + '/app'); ok(true, 'entrar con datos correctos');
+
+  // Recepción: ve Facturar, no Configuración ni Resumen
+  p = await nueva();
+  await p.goto(B + '/entrar');
+  await p.fill('input[name=email]', 'recepcion@fissa.local');
+  await p.fill('input[name=contrasena]', 'fissa1234');
+  await p.click('button[type=submit]');
+  await p.waitForURL(B + '/app');
+  const nav = await p.locator('nav[aria-label=Secciones]').innerText();
+  ok(nav.includes('Facturar') && !nav.includes('Configuración') && !nav.includes('Resumen'), 'recepción ve solo sus secciones');
+  ok(await p.getByText('Consulta podológica', { exact: true }).isVisible(), 'recepción ve el catálogo de su profesional (podología)');
+
+  // Admin
+  p = await nueva({ deviceScaleFactor: 2 });
+  await p.goto(B + '/entrar');
+  await p.fill('input[name=email]', 'admin@fissa.local');
+  await p.fill('input[name=contrasena]', process.env.ADMIN_PASS);
+  await p.click('button[type=submit]');
+  await p.waitForURL(B + '/admin');
+  ok(await p.getByText(email).isVisible(), 'admin ve al cliente recién registrado');
+  await p.goto(B + '/admin/catalogo');
+  ok(await p.getByText('41 conceptos importados').isVisible(), 'admin ve 41 conceptos');
+  await p.screenshot({ path: out + 'admin-catalogo.png' });
+  await p.goto(B + '/admin/reglas');
+  ok(await p.getByText('21 reglas').isVisible(), 'admin ve 21 reglas');
+  await p.goto(B + '/app'); ok(p.url() === B + '/entrar' || p.url() === B + '/admin', 'admin no entra a /app de profesional');
+
+  // Móvil
+  p = await nueva({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2 });
+  await p.goto(B + '/entrar');
+  await p.fill('input[name=email]', 'demo@fissa.local');
+  await p.fill('input[name=contrasena]', 'fissa1234');
+  await p.click('button[type=submit]');
+  await p.waitForURL(B + '/app');
+  await p.screenshot({ path: out + 'app-movil.png' });
+
+  console.log(errores.length ? 'ERRORES DE CONSOLA:\n' + errores.join('\n') : '✓ sin errores en la consola del navegador');
+  await browser.close();
+})().catch(e => { console.error(e.message); process.exit(1); });

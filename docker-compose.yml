@@ -1,0 +1,23 @@
+# Servicios locales para desarrollar Fissa sin costo.
+#   docker compose up -d
+services:
+  db:
+    image: postgres:16
+    environment:
+      POSTGRES_USER: fissa
+      POSTGRES_PASSWORD: fissa
+      POSTGRES_DB: fissa
+    ports:
+      - "5432:5432"
+    volumes:
+      - fissa-db:/var/lib/postgresql/data
+
+  # Bandeja para ver los correos de prueba: http://localhost:8025
+  mailpit:
+    image: axllent/mailpit
+    ports:
+      - "1025:1025"
+      - "8025:8025"
+
+volumes:
+  fissa-db:

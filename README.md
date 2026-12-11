@@ -1,36 +1,66 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# fissa
 
-## Getting Started
+Facturación para la salud: factura tu consulta en dos clics, con el IVA correcto de tu profesión.
 
-First, run the development server:
+Aplicación web en Next.js para profesionales de la salud en México. El timbrado lo hace FacturAPI (bloque 11);
+Fissa pone el catálogo fiscal, las reglas y la experiencia. El plan completo está en [docs/plan.md](docs/plan.md).
+
+## Arrancar en tu computadora
+
+Necesitas Node.js 22 y Docker (o un PostgreSQL 16 propio).
 
 ```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+npm install
+cp .env.example .env          # luego cambia SESSION_SECRET y CIFRADO_LLAVE (openssl rand -base64 32)
+docker compose up -d          # PostgreSQL y Mailpit
+npx prisma migrate deploy     # crea las 13 tablas
+npm run catalogo:importar     # carga la hoja del catálogo fiscal
+npm run db:sembrar            # admin + podóloga y recepción de ejemplo (imprime las contraseñas)
+npm run dev                   # http://localhost:3000
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Cuentas de ejemplo después de sembrar:
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+| Correo | Contraseña | Rol |
+| --- | --- | --- |
+| demo@fissa.local | fissa1234 | Podóloga, dueña de la cuenta |
+| recepcion@fissa.local | fissa1234 | Recepción de la misma podóloga |
+| admin@fissa.local | la imprime `db:sembrar` (o fija `ADMIN_PASSWORD`) | Administración de Fissa |
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+## Catálogo fiscal
 
-## Learn More
+Las reglas fiscales viven en la hoja «catalogo fiscal» y el código las lee como datos.
+`data/catalogo-fiscal/catalogo.json` y `reglas.json` son la copia de la hoja (revisión del 11 de diciembre de 2026).
 
-To learn more about Next.js, take a look at the following resources:
+Para actualizar después de editar la hoja: descarga cada pestaña como CSV y corre
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+```bash
+npm run catalogo:importar -- --catalogo Catalogo.csv --reglas Reglas.csv --revisar   # solo valida
+npm run catalogo:importar -- --catalogo Catalogo.csv --reglas Reglas.csv             # importa
+```
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+Si una fila tiene un error (IVA, clave SAT o confianza desconocidos), no se importa nada y se dice qué fila falla.
+Las filas que desaparecen de la hoja se desactivan, no se borran. Qué filas recibe cada profesión se define en
+`data/catalogo-fiscal/profesiones.json`.
 
-## Deploy on Vercel
+## Comandos
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+| Comando | Qué hace |
+| --- | --- |
+| `npm run dev` | App en modo desarrollo |
+| `npm test` | Pruebas unitarias (catálogo, sesión, permisos) |
+| `npm run lint` | Revisión de estilo |
+| `npm run build` | Compilación de producción |
+| `npm run db:migrar` | Crea una migración tras cambiar `prisma/schema.prisma` |
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+## Estructura
+
+```
+data/catalogo-fiscal/   Copia de la hoja del catálogo fiscal + profesiones
+prisma/                 Modelo de datos (13 tablas) y migraciones
+scripts/                Importar catálogo, sembrar datos de prueba
+src/app/                Pantallas: inicio público, (cuenta) registro y entrar, app/ del profesional, admin/
+src/lib/fiscal/         Lectura del catálogo, precarga por profesión, etiquetas
+src/lib/auth.ts         Sesión, usuario actual y permisos por rol
+tests/                  Pruebas unitarias y de punta a punta
+```

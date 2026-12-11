@@ -1,0 +1,352 @@
+// Modelo de datos de Fissa: las 13 tablas del documento maestro.
+// ConceptoMaestro y ReglaFiscal vienen de la hoja del catálogo fiscal
+// (ver data/catalogo-fiscal y scripts/importar-catalogo.ts); las demás las llena el uso de la app.
+
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+// ───────────────────────── Enums ─────────────────────────
+
+enum Confianza {
+  CONFIRMADO
+  PROBABLE
+  POR_VERIFICAR
+}
+
+enum TipoConcepto {
+  SERVICIO
+  PRODUCTO
+  PARTE_DEL_SERVICIO // insumo incluido en el servicio: lleva la clave y el IVA del servicio
+}
+
+// IVA tal como lo define el catálogo maestro.
+enum IvaMaestro {
+  TASA_16
+  TASA_0
+  EXENTO
+  SEGUN_SERVICIO // «16% en el servicio», «Exento en el servicio»
+  VARIABLE // «16% o Exento»: el profesional elige con aviso
+}
+
+// IVA ya resuelto en un renglón de factura (incluye el 8% fronterizo).
+enum TratamientoIva {
+  TASA_16
+  TASA_8
+  TASA_0
+  EXENTO
+}
+
+enum Rol {
+  DUENO
+  PROFESIONAL_ADICIONAL
+  RECEPCION
+  ADMIN // administración de Fissa (módulo 14)
+}
+
+enum Zona {
+  GENERAL
+  FRONTERIZA_NORTE
+  FRONTERIZA_SUR
+}
+
+enum EstadoLink {
+  PENDIENTE
+  COMPLETADO
+  VENCIDO
+}
+
+enum MetodoPago {
+  PUE
+  PPD
+}
+
+enum EstadoFactura {
+  BORRADOR
+  TIMBRADA
+  CANCELADA
+  VENTA_PUBLICO // venta a público en general que espera su factura global
+}
+
+enum EstadoFacturaGlobal {
+  ABIERTA
+  TIMBRADA
+  CANCELADA
+}
+
+enum Periodicidad {
+  DIARIA // 01
+  SEMANAL // 02
+  QUINCENAL // 03
+  MENSUAL // 04
+  BIMESTRAL // 05
+}
+
+// ──────────────────── Catálogo maestro ────────────────────
+
+model ConceptoMaestro {
+  id          String       @id @default(cuid())
+  fila        Int // fila en la hoja; las notas citan «fila N». La identidad es profesión + concepto
+  profesion   String
+  concepto    String
+  tipo        TipoConcepto
+  iva         IvaMaestro
+  ivaTexto    String // texto original de la hoja
+  claveSat    String? // null cuando la hoja dice «Según …»
+  claveSatTexto String
+  unidad      String? // null cuando la hoja dice «—»
+  confianza   Confianza
+  fundamento  String
+  fuentes     Json // [{ etiqueta, url? }]
+  nota        String
+  activo      Boolean      @default(true)
+  actualizado DateTime     @updatedAt
+
+  conceptos Concepto[]
+
+  @@unique([profesion, concepto])
+  @@index([profesion])
+}
+
+model ReglaFiscal {
+  id          String    @id @default(cuid())
+  fila        Int
+  clave       String    @unique // nombre estable que usa el código (p. ej. «pago-efectivo»)
+  situacion   String
+  accion      String // «Qué hace el sistema»
+  confianza   Confianza
+  fundamento  String
+  fuentes     Json
+  activa      Boolean   @default(true)
+  actualizado DateTime  @updatedAt
+}
+
+// ──────────────────── Cuenta y operación ────────────────────
+
+model Profesional {
+  id                String   @id @default(cuid())
+  nombre            String
+  profesion         String // clave de profesión (ver src/lib/fiscal/profesiones.ts)
+  rfc               String?
+  razonSocial       String?
+  regimenFiscal     String? // 612 o 626
+  cpFiscal          String?
+  plan              String   @default("fissa")
+  pasoAlta          Int      @default(1) // 1..3; 4 = alta terminada
+  logoUrl           String?
+  facturapiOrgId    String?
+  facturapiLlave    String? // cifrada (ver src/lib/cifrado.ts)
+  sellosVencen      DateTime?
+  creado            DateTime @default(now())
+
+  usuarios       Usuario[]
+  consultorios   Consultorio[]
+  conceptos      Concepto[]
+  pacientes      Paciente[]
+  links          LinkPaciente[]
+  facturas       Factura[]
+  facturasGlobal FacturaGlobal[]
+  suscripciones  Suscripcion[]
+}
+
+model Usuario {
+  id            String       @id @default(cuid())
+  email         String       @unique
+  passwordHash  String
+  nombre        String
+  rol           Rol
+  activo        Boolean      @default(true)
+  profesionalId String?
+  profesional   Profesional? @relation(fields: [profesionalId], references: [id], onDelete: Cascade)
+  creado        DateTime     @default(now())
+  ultimoAcceso  DateTime?
+
+  @@index([profesionalId])
+}
+
+model Consultorio {
+  id              String      @id @default(cuid())
+  profesionalId   String
+  profesional     Profesional @relation(fields: [profesionalId], references: [id], onDelete: Cascade)
+  nombre          String
+  codigoPostal    String // lugar de expedición
+  municipio       String?
+  estado          String?
+  zona            Zona        @default(GENERAL)
+  avisoFronterizo Boolean     @default(false) // confirmó su aviso del estímulo ante el SAT
+  serie           String      @default("A")
+  folioSiguiente  Int         @default(1)
+  activo          Boolean     @default(true)
+
+  facturas Factura[]
+
+  @@index([profesionalId])
+}
+
+model Concepto {
+  id            String          @id @default(cuid())
+  profesionalId String
+  profesional   Profesional     @relation(fields: [profesionalId], references: [id], onDelete: Cascade)
+  maestroId     String?
+  maestro       ConceptoMaestro? @relation(fields: [maestroId], references: [id], onDelete: SetNull)
+  nombre        String
+  tipo          TipoConcepto
+  iva           IvaMaestro
+  claveSat      String?
+  unidad        String?
+  precio        Decimal         @default(0) @db.Decimal(12, 2)
+  precioConIva  Boolean         @default(true) // true: el precio es lo que paga el paciente
+  frecuente     Boolean         @default(false)
+  activo        Boolean         @default(true)
+  orden         Int             @default(0)
+
+  renglones ConceptoFactura[]
+
+  @@index([profesionalId])
+}
+
+model Paciente {
+  id            String      @id @default(cuid())
+  profesionalId String
+  profesional   Profesional @relation(fields: [profesionalId], references: [id], onDelete: Cascade)
+  nombre        String
+  rfc           String?
+  regimenFiscal String?
+  codigoPostal  String?
+  usoCfdi       String?
+  email         String?
+  telefono      String?
+  creado        DateTime    @default(now())
+
+  links    LinkPaciente[]
+  facturas Factura[]
+
+  @@index([profesionalId])
+}
+
+model LinkPaciente {
+  id            String      @id @default(cuid())
+  token         String      @unique
+  profesionalId String
+  profesional   Profesional @relation(fields: [profesionalId], references: [id], onDelete: Cascade)
+  pacienteId    String?
+  paciente      Paciente?   @relation(fields: [pacienteId], references: [id], onDelete: SetNull)
+  facturaId     String?     @unique
+  factura       Factura?    @relation(fields: [facturaId], references: [id], onDelete: SetNull)
+  vence         DateTime
+  estado        EstadoLink  @default(PENDIENTE)
+  usado         DateTime?
+  creado        DateTime    @default(now())
+}
+
+model Factura {
+  id               String        @id @default(cuid())
+  profesionalId    String
+  profesional      Profesional   @relation(fields: [profesionalId], references: [id], onDelete: Cascade)
+  consultorioId    String
+  consultorio      Consultorio   @relation(fields: [consultorioId], references: [id])
+  pacienteId       String?
+  paciente         Paciente?     @relation(fields: [pacienteId], references: [id], onDelete: SetNull)
+  serie            String?
+  folio            Int?
+  formaPago        String // c_FormaPago: 01, 03, 04, 28, 99…
+  metodoPago       MetodoPago
+  usoCfdi          String
+  subtotal         Decimal       @db.Decimal(12, 2)
+  ivaTrasladado    Decimal       @db.Decimal(12, 2)
+  isrRetenido      Decimal       @default(0) @db.Decimal(12, 2)
+  ivaRetenido      Decimal       @default(0) @db.Decimal(12, 2)
+  total            Decimal       @db.Decimal(12, 2)
+  estado           EstadoFactura @default(BORRADOR)
+  uuid             String?       @unique
+  facturapiId      String?       @unique
+  timbrada         DateTime?
+  avisos           Json          @default("[]") // avisos mostrados al timbrar
+  // Cancelación (se guarda en la misma factura)
+  motivoCancelacion String? // 01, 02, 03, 04
+  cancelada         DateTime?
+  sustitutaId       String?       @unique
+  sustituta         Factura?      @relation("Sustitucion", fields: [sustitutaId], references: [id])
+  sustituye         Factura?      @relation("Sustitucion")
+  // Factura global
+  facturaGlobalId  String?
+  facturaGlobal    FacturaGlobal? @relation(fields: [facturaGlobalId], references: [id], onDelete: SetNull)
+  creado           DateTime      @default(now())
+
+  renglones ConceptoFactura[]
+  pagos     Pago[]
+  link      LinkPaciente?
+
+  @@index([profesionalId, creado])
+  @@index([pacienteId])
+}
+
+model ConceptoFactura {
+  id             String         @id @default(cuid())
+  facturaId      String
+  factura        Factura        @relation(fields: [facturaId], references: [id], onDelete: Cascade)
+  conceptoId     String?
+  concepto       Concepto?      @relation(fields: [conceptoId], references: [id], onDelete: SetNull)
+  descripcion    String
+  claveSat       String
+  unidad         String
+  cantidad       Decimal        @db.Decimal(12, 4)
+  precioUnitario Decimal        @db.Decimal(12, 2)
+  importe        Decimal        @db.Decimal(12, 2)
+  tratamientoIva TratamientoIva
+  objetoImp      String // 01, 02, 03
+  ivaImporte     Decimal        @db.Decimal(12, 2)
+
+  @@index([facturaId])
+}
+
+model Pago {
+  id              String   @id @default(cuid())
+  facturaId       String
+  factura         Factura  @relation(fields: [facturaId], references: [id], onDelete: Cascade)
+  monto           Decimal  @db.Decimal(12, 2)
+  fecha           DateTime
+  formaPago       String
+  parcialidad     Int      @default(1)
+  uuidComplemento String?  @unique
+  facturapiId     String?  @unique
+  creado          DateTime @default(now())
+
+  @@index([facturaId])
+}
+
+model FacturaGlobal {
+  id            String              @id @default(cuid())
+  profesionalId String
+  profesional   Profesional         @relation(fields: [profesionalId], references: [id], onDelete: Cascade)
+  periodicidad  Periodicidad
+  inicio        DateTime
+  fin           DateTime
+  estado        EstadoFacturaGlobal @default(ABIERTA)
+  uuid          String?             @unique
+  facturapiId   String?             @unique
+  timbrada      DateTime?
+  creado        DateTime            @default(now())
+
+  ventas Factura[]
+
+  @@index([profesionalId])
+}
+
+model Suscripcion {
+  id            String      @id @default(cuid())
+  profesionalId String
+  profesional   Profesional @relation(fields: [profesionalId], references: [id], onDelete: Cascade)
+  periodo       String // «2026-12»
+  monto         Decimal     @db.Decimal(12, 2)
+  pagado        Boolean     @default(false)
+  fechaPago     DateTime?
+  nota          String?
+
+  @@unique([profesionalId, periodo])
+}

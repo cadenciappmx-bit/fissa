@@ -1,0 +1,21 @@
+{
+  "nota": "Qué filas del catálogo maestro se precargan para cada profesión. «grupos» son los valores de la columna Profesión de la hoja que le aplican. Editar aquí no requiere programar.",
+  "profesiones": [
+    { "clave": "podologia", "nombre": "Podología", "persona": "Podólogo(a)", "tituloMedico": false, "grupos": ["Podología", "Todas las profesiones"] },
+    { "clave": "nutricion", "nombre": "Nutrición", "persona": "Nutriólogo(a)", "tituloMedico": false, "grupos": ["Nutrición", "Todas las profesiones"] },
+    { "clave": "psicologia", "nombre": "Psicología", "persona": "Psicólogo(a)", "tituloMedico": false, "grupos": ["Psicología", "Todas las profesiones"] },
+    { "clave": "fisioterapia", "nombre": "Fisioterapia", "persona": "Fisioterapeuta", "tituloMedico": false, "grupos": ["Fisioterapia", "Rehabilitación y ortopedia", "Todas las profesiones"] },
+    { "clave": "terapia-ocupacional", "nombre": "Terapia ocupacional", "persona": "Terapeuta ocupacional", "tituloMedico": false, "grupos": ["Terapia ocupacional", "Todas las profesiones"] },
+    { "clave": "terapia-lenguaje", "nombre": "Terapia de lenguaje", "persona": "Terapeuta de lenguaje", "tituloMedico": false, "grupos": ["Terapia de lenguaje", "Todas las profesiones"] },
+    { "clave": "enfermeria", "nombre": "Enfermería", "persona": "Enfermero(a)", "tituloMedico": false, "grupos": ["Enfermería", "Todas las profesiones"] },
+    { "clave": "optometria", "nombre": "Optometría", "persona": "Optometrista", "tituloMedico": false, "grupos": ["Optometría", "Todas las profesiones"] },
+    { "clave": "medicina-general", "nombre": "Medicina general", "persona": "Médico(a) general", "tituloMedico": true, "grupos": ["Medicina general", "Medicina y odontología", "Todas las profesiones"] },
+    { "clave": "medico-especialista", "nombre": "Médico especialista", "persona": "Médico(a) especialista", "tituloMedico": true, "grupos": ["Médico especialista", "Medicina y odontología", "Todas las profesiones"] },
+    { "clave": "psiquiatria", "nombre": "Psiquiatría", "persona": "Psiquiatra", "tituloMedico": true, "grupos": ["Psiquiatría", "Medicina y odontología", "Todas las profesiones"] },
+    { "clave": "oftalmologia", "nombre": "Oftalmología", "persona": "Oftalmólogo(a)", "tituloMedico": true, "grupos": ["Oftalmología", "Medicina y odontología", "Todas las profesiones"] },
+    { "clave": "odontologia", "nombre": "Odontología", "persona": "Dentista", "tituloMedico": true, "grupos": ["Odontología", "Medicina y odontología", "Todas las profesiones"] },
+    { "clave": "laboratorio", "nombre": "Laboratorio clínico", "persona": "Laboratorio clínico", "tituloMedico": false, "grupos": ["Laboratorio clínico", "Todas las profesiones"] },
+    { "clave": "imagenologia", "nombre": "Imagenología", "persona": "Imagenología", "tituloMedico": false, "grupos": ["Imagenología", "Todas las profesiones"] },
+    { "clave": "audiologia", "nombre": "Audiología", "persona": "Audiólogo(a)", "tituloMedico": false, "grupos": ["Audiología", "Todas las profesiones"] }
+  ]
+}
