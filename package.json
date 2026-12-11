@@ -6,6 +6,7 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
+    "preparar": "node scripts/preparar.mjs",
     "lint": "eslint",
     "catalogo:importar": "tsx scripts/importar-catalogo.ts",
     "test": "vitest run",

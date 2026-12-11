@@ -7,17 +7,19 @@ Fissa pone el catálogo fiscal, las reglas y la experiencia. El plan completo es
 
 ## Arrancar en tu computadora
 
-Necesitas Node.js 22 y Docker (o un PostgreSQL 16 propio).
+Necesitas [Node.js 22](https://nodejs.org) (versión LTS), [Docker Desktop](https://www.docker.com/products/docker-desktop/)
+y [Git](https://git-scm.com). En una terminal:
 
 ```bash
+git clone https://github.com/cadenciappmx-bit/fissa.git
+cd fissa
 npm install
-cp .env.example .env          # luego cambia SESSION_SECRET y CIFRADO_LLAVE (openssl rand -base64 32)
-docker compose up -d          # PostgreSQL y Mailpit
-npx prisma migrate deploy     # crea las 13 tablas
-npm run catalogo:importar     # carga la hoja del catálogo fiscal
-npm run db:sembrar            # admin + podóloga y recepción de ejemplo (imprime las contraseñas)
-npm run dev                   # http://localhost:3000
+docker compose up -d          # PostgreSQL y la bandeja de correos de prueba (Docker Desktop abierto)
+npm run preparar              # crea .env, las tablas, el catálogo y las cuentas de ejemplo
+npm run dev                   # abre http://localhost:3000
 ```
+
+Para ver un bloque nuevo: detén la app (Ctrl+C) y corre `git pull`, `npm install`, `npm run preparar` y `npm run dev`.
 
 Cuentas de ejemplo después de sembrar:
 
@@ -56,6 +58,7 @@ python3 scripts/sat/generar_catalogos.py catCFDI_V_4_AAAAMMDD.xls
 
 | Comando | Qué hace |
 | --- | --- |
+| `npm run preparar` | Crea `.env` si falta, actualiza las tablas y carga catálogo y cuentas de ejemplo |
 | `npm run dev` | App en modo desarrollo |
 | `npm test` | Pruebas unitarias (catálogo, sesión, RFC, códigos postales, IVA, sellos, pacientes, constancia, motor de reglas, comprobante) |
 | `npm run lint` | Revisión de estilo |
