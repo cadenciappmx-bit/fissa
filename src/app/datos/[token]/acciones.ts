@@ -3,6 +3,7 @@
 import type { ValoresFiscales } from "@/components/campos-fiscales";
 import { db } from "@/lib/db";
 import { timbrarBorrador } from "@/lib/facturacion/emitir";
+import { enlaceDescarga } from "@/lib/facturacion/entregar";
 import { usoSugerido, validarPaciente } from "@/lib/pacientes/datos";
 import { buscarLink, type EstadoDelLink } from "@/lib/pacientes/links";
 import { leerConstancia, MENSAJE_CONSTANCIA } from "@/lib/sat/constancia";
@@ -23,6 +24,7 @@ export type EstadoConfirmacion = {
   valores?: ValoresFiscales;
   ok?: boolean;
   facturasTimbradas?: number;
+  descargas?: { folio: string; url: string }[];
 };
 
 const MENSAJE_LINK: Record<Exclude<EstadoDelLink, "vigente">, string> = {
@@ -117,6 +119,12 @@ export async function confirmarDatosDelPaciente(token: string, _: EstadoConfirma
     select: { id: true },
   });
   let facturasTimbradas = 0;
-  for (const f of pendientes) if ((await timbrarBorrador(f.id)).ok) facturasTimbradas++;
-  return { ok: true, facturasTimbradas };
+  const descargas: { folio: string; url: string }[] = [];
+  for (const f of pendientes) {
+    if (!(await timbrarBorrador(f.id)).ok) continue;
+    facturasTimbradas++;
+    const timbrada = await db.factura.findUniqueOrThrow({ where: { id: f.id }, select: { serie: true, folio: true } });
+    descargas.push({ folio: `${timbrada.serie}-${timbrada.folio}`, url: (await enlaceDescarga(f.id)).url });
+  }
+  return { ok: true, facturasTimbradas, descargas };
 }

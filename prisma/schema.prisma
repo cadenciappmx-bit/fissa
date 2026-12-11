@@ -287,6 +287,15 @@ model Factura {
   receptorNombre   String?
   receptorRegimen  String?
   receptorCp       String?
+  noCertificado    String? // sello digital con el que se timbró
+  // Entrega
+  correoAlTimbrar  Boolean       @default(false) // mandarla por correo al paciente en cuanto se timbre
+  correoEnviadoA   String?
+  correoEnviado    DateTime?
+  correoError      String?
+  descargaToken    String?       @unique // hash del token del link de descarga del paciente
+  descargaCifrado  String? // el mismo token cifrado, para volver a compartirlo
+  descargaVence    DateTime?
   // Cancelación (se guarda en la misma factura)
   motivoCancelacion String? // 01, 02, 03, 04
   cancelada         DateTime?

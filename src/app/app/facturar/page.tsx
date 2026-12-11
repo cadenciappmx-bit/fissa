@@ -49,6 +49,7 @@ export default async function PaginaFacturar({ searchParams }: PageProps<"/app/f
     usoCfdi: p.usoCfdi,
     persona: personaDeRfc(p.rfc),
     completo: datosCompletos(p),
+    email: p.email,
   }));
   const pacienteInicial = typeof parametros.paciente === "string" ? parametros.paciente : null;
 

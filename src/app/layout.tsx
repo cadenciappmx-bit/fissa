@@ -9,6 +9,7 @@ export const metadata: Metadata = {
   title: { default: "fissa · Facturación para la salud", template: "%s · fissa" },
   description: "Factura tu consulta en dos clics, con el IVA correcto de tu profesión.",
   applicationName: "fissa",
+  appleWebApp: { capable: true, title: "fissa", statusBarStyle: "default" },
 };
 
 export const viewport: Viewport = { themeColor: "#0B6E5B" };

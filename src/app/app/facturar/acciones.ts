@@ -28,6 +28,7 @@ const esquema = z.object({
     .max(50),
   pago: z.object({ forma: z.enum(["01", "02", "03", "04", "28", "29"]).nullable(), pendiente: z.boolean() }),
   usoCfdi: z.string().max(4).nullable(),
+  correo: z.boolean().default(false), // mandarla por correo al paciente en cuanto se timbre
 });
 
 export type DatosFacturar = z.infer<typeof esquema>;
@@ -108,7 +109,13 @@ export async function facturar(_: EstadoFacturar, form: FormData): Promise<Estad
   }
 
   const borrador = await db.factura.create({
-    data: { ...base, estado: "BORRADOR", pacienteId: paciente!.id, usoCfdi: datos.accion === "pedir-datos" ? "" : r.usoCfdi },
+    data: {
+      ...base,
+      estado: "BORRADOR",
+      pacienteId: paciente!.id,
+      usoCfdi: datos.accion === "pedir-datos" ? "" : r.usoCfdi,
+      correoAlTimbrar: datos.correo,
+    },
   });
 
   if (datos.accion === "pedir-datos") {

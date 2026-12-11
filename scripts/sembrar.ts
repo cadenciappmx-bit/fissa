@@ -112,7 +112,7 @@ async function prepararDemo(profesionalId: string) {
     await db.paciente.createMany({
       data: [
         // RFC de pruebas del SAT
-        { profesionalId, nombre: "CECILIA MIRANDA SANCHEZ", rfc: "MISC491214B86", regimenFiscal: "605", codigoPostal: "06300", usoCfdi: "D01", telefono: "5512345678" },
+        { profesionalId, nombre: "CECILIA MIRANDA SANCHEZ", rfc: "MISC491214B86", regimenFiscal: "605", codigoPostal: "06300", usoCfdi: "D01", telefono: "5512345678", email: "cecilia@paciente.test" },
         { profesionalId, nombre: "ESCUELA KEMPER URGATE", rfc: "EKU9003173C9", regimenFiscal: "601", codigoPostal: "42501", usoCfdi: "G03" },
         { profesionalId, nombre: "Pepe Sin Datos", telefono: "5587654321" },
       ],

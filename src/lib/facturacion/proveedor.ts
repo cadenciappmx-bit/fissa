@@ -1,7 +1,10 @@
 import "server-only";
 import { randomUUID } from "node:crypto";
+import { db } from "@/lib/db";
 import { totalesDelCfdi, type CfdiEntrada } from "./cfdi";
+import { comprobanteDeFactura } from "./comprobante";
 import { revisarComprobante } from "./revision";
+import { timbreSimulado, xmlCfdi } from "./xml";
 
 export { ErrorTimbrado } from "./revision";
 
@@ -27,6 +30,8 @@ export interface ProveedorFacturacion {
   subirSellos(organizacionId: string, sellos: { cer: Buffer; key: Buffer; contrasena: string }): Promise<void>;
   /** Timbra el comprobante. Lanza ErrorTimbrado si lo rechaza. */
   timbrar(organizacionId: string, cfdi: CfdiEntrada): Promise<FacturaTimbrada>;
+  /** El XML timbrado, tal como lo guarda el proveedor. */
+  descargarXml(organizacionId: string, facturaId: string): Promise<string>;
 }
 
 const simulador: ProveedorFacturacion = {
@@ -41,6 +46,16 @@ const simulador: ProveedorFacturacion = {
   async timbrar(_organizacionId, cfdi) {
     revisarComprobante(cfdi);
     return { id: `sim_inv_${randomUUID()}`, uuid: randomUUID().toUpperCase(), fecha: new Date(), total: totalesDelCfdi(cfdi).total };
+  },
+  async descargarXml(organizacionId, facturaId) {
+    // El simulador no guarda archivos: arma el XML con la factura guardada y un timbre de prueba
+    // que siempre sale igual para el mismo folio fiscal.
+    const f = await db.factura.findFirst({
+      where: { facturapiId: facturaId, profesional: { facturapiOrgId: organizacionId } },
+      include: { renglones: true, profesional: { select: { noCertificado: true } } },
+    });
+    if (!f?.uuid || !f.timbrada) throw new Error("Factura no encontrada en el simulador");
+    return xmlCfdi(comprobanteDeFactura(f, f.profesional.noCertificado), timbreSimulado(f.uuid, f.timbrada));
   },
 };
 

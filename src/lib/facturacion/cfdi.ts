@@ -77,8 +77,8 @@ export function totalesDelCfdi(c: CfdiEntrada) {
   const r6 = (n: number) => Math.round(n * 1e6) / 1e6;
   let subtotal = 0;
   const trasladados: [number, number][] = [];
-  const isr: [number, number][] = [];
-  const ivaRet: [number, number][] = [];
+  let isr = 0;
+  let ivaRet = 0;
   for (const item of c.items) {
     const importe = r6(item.quantity * item.product.price);
     subtotal += importe;
@@ -86,11 +86,12 @@ export function totalesDelCfdi(c: CfdiEntrada) {
       if (t.factor === "Exento") continue;
       const monto = r6(importe * t.rate);
       if (!t.withholding) trasladados.push([t.rate, monto]);
-      else (t.type === "ISR" ? isr : ivaRet).push([t.rate, monto]);
+      else if (t.type === "ISR") isr += monto;
+      else ivaRet += monto;
     }
   }
   const sub = r2(subtotal);
   const tras = sumaPorTasa(trasladados);
-  const ret = r2(sumaPorTasa(isr) + sumaPorTasa(ivaRet));
+  const ret = r2(r2(isr) + r2(ivaRet)); // retenciones: una por impuesto
   return { subtotal: sub, trasladados: tras, retenidos: ret, total: r2(sub + tras - ret) };
 }

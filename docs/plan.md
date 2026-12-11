@@ -9,8 +9,8 @@ Once bloques, en orden; cada uno se termina antes de abrir el siguiente. Todo co
 | 3 | Alta: tres pasos, consultorios por código postal, zona fronteriza | Hecho |
 | 4 | Pacientes y link con vencimiento, lectura de la constancia | Hecho |
 | 5 | Facturar: motor de reglas con simulador de timbrado | Hecho |
-| 6 | Entregar: PDF y XML de prueba, Mailpit, WhatsApp, descargas | Siguiente |
-| 7 | Factura global, pagos pendientes con complemento, cancelaciones | Pendiente |
+| 6 | Entregar: PDF y XML de prueba, Mailpit, WhatsApp, descargas | Hecho |
+| 7 | Factura global, pagos pendientes con complemento, cancelaciones | Siguiente |
 | 8 | Resumen del mes y deducibles del paciente | Pendiente |
 | 9 | Ayuda, usuario de recepción, panel de administración, suscripciones | Pendiente |
 | 10 | Pruebas: un caso por concepto y regla, más errores | Pendiente |
@@ -92,7 +92,6 @@ Once bloques, en orden; cada uno se termina antes de abrir el siguiente. Todo co
 - Recordatorio de vencimiento de sellos y revisión anual del aviso fronterizo (bloque 9).
 
 - Límite de intentos al entrar y recuperación de contraseña (antes del lanzamiento).
-- PWA instalable (manifiesto e íconos) junto con el bloque 6.
 
 ## Bloque 5: lo que quedó
 
@@ -142,5 +141,41 @@ Once bloques, en orden; cada uno se termina antes de abrir el siguiente. Todo co
 ### Pendiente de bloques posteriores
 
 - Agregar productos propios al catálogo con ayuda de la búsqueda de claves.
-- PDF, XML, correo y WhatsApp de la factura: bloque 6.
 - Factura global de las ventas al público, complemento de pago de lo que quedó pendiente y cancelaciones: bloque 7.
+
+## Bloque 6: lo que quedó
+
+- **XML del CFDI 4.0** (`src/lib/facturacion/xml.ts`): el simulador lo arma con un timbre de prueba (siempre igual para
+  el mismo folio fiscal, proveedor `AAA010101AAA`). Seis casos se validaron contra el esquema oficial del SAT
+  (`cfdv40.xsd` y `TimbreFiscalDigitalv11.xsd`): 16%, empresa con retenciones, pago pendiente, exento con tasa 0%,
+  solo exento y frontera con 8% y 16% juntos. En el bloque 11 el XML lo da FacturAPI (`descargarXml` del proveedor).
+- **PDF propio** (`src/lib/facturacion/pdf.ts`, con pdf-lib y las fuentes Inter y Sora de `data/fuentes/`, licencia OFL):
+  emisor, folio, folio fiscal, receptor, forma, método y uso de pago, conceptos con sus impuestos, totales, importe con
+  letra, QR para verificar en el portal del SAT, sellos, cadena original y el pie «Factura hecha con fissa». Las facturas
+  del simulador llevan la marca «PRUEBA · SIN VALIDEZ FISCAL» y una franja que lo dice. Varias páginas si hace falta.
+- **Entregar** (en el detalle de cada factura timbrada): ver o descargar el PDF, descargar el XML, compartir por WhatsApp
+  (wa.me con el celular del paciente y el link de descarga), copiar el link y mandarla por correo a cualquier dirección.
+- **Al facturar**, si el paciente tiene correo, una palomita (puesta por omisión) se la manda en cuanto se timbra. Si el
+  paciente llena sus datos con el link y deja su correo, también le llega.
+- **Link de descarga del paciente** (`/f/<token>`): token de 256 bits (en la base, su hash y una copia cifrada), dura 90
+  días y se puede cambiar por uno nuevo (el anterior deja de funcionar). Sin cuenta; no se indexa ni manda «referer».
+- **El paciente que llena sus datos con el link** descarga su factura ahí mismo en cuanto se timbra.
+- **Correo** (`src/lib/correo.ts`, nodemailer por SMTP): en local va a Mailpit (http://localhost:8025). Lleva PDF y XML
+  adjuntos, el botón al link de descarga y «responder» le llega al profesional.
+- **ZIP del mes** (en Facturas): todos los XML y PDF timbrados de un mes, para guardarlos o para quien lleva la
+  contabilidad. Lo descargan la dueña o el dueño y profesionales adicionales; recepción no.
+- **App instalable** en el celular: manifiesto, íconos (normal, enmascarable y de iPhone) y atajo a Facturar.
+- `npm run preparar` deja todo listo en una computadora nueva (ver README).
+
+### Decisiones de implementación
+
+- El PDF lo hace Fissa también con FacturAPI: así todas las facturas se ven igual y llevan «Factura hecha con fissa».
+- El correo sale de la app (SMTP) y no de FacturAPI, para mandar nuestro PDF y el link. Antes de lanzar hay que elegir el
+  proveedor de correo (ya estaba en los costos «antes de lanzar»); en el bloque 11 se puede cambiar al correo de FacturAPI
+  si se prefiere.
+- La fecha del comprobante usa la hora de la Ciudad de México. En el bloque 11 la pone FacturAPI según el código postal.
+
+### Pendiente de bloques posteriores
+
+- Logo del profesional en el PDF (la tabla ya tiene `logoUrl`): con Configuración, bloque 9.
+- Elegir proveedor de correo y dominio de envío (antes de lanzar).

@@ -3,7 +3,7 @@
 import { useActionState, useState } from "react";
 import { enviarSinReiniciar } from "@/components/enviar";
 import { CamposFiscales } from "@/components/campos-fiscales";
-import { Aviso, Boton, Tarjeta } from "@/components/ui";
+import { Aviso, Boton, BotonA, Tarjeta } from "@/components/ui";
 import type { RegimenCatalogo, UsoCatalogo } from "@/lib/pacientes/usos";
 import type { EstadoConfirmacion, EstadoLectura } from "./acciones";
 
@@ -34,12 +34,41 @@ export function FormularioDelPaciente({
           ✓
         </p>
         <h2 className="text-xl font-semibold">¡Listo, gracias!</h2>
-        <p className="text-gris">
-          {confirmacion.facturasTimbradas
-            ? `Tu factura ya está hecha. ${profesional} te la hará llegar.`
-            : `${profesional} ya tiene tus datos para hacer tu factura.`}{" "}
-          Ya puedes cerrar esta página.
-        </p>
+        {confirmacion.descargas?.length ? (
+          <>
+            <p className="text-gris">
+              {confirmacion.descargas.length === 1 ? "Tu factura ya está hecha." : "Tus facturas ya están hechas."} Descarga los dos
+              archivos y guárdalos: el XML es el que vale ante el SAT.
+            </p>
+            {confirmacion.descargas.map((d) => (
+              <div key={d.url} className="space-y-2 pt-2">
+                {confirmacion.descargas!.length > 1 && <p className="font-semibold">Factura {d.folio}</p>}
+                <div className="grid gap-2 sm:grid-cols-2">
+                  <BotonA href={`${d.url}/pdf`} download>
+                    Descargar PDF
+                  </BotonA>
+                  <BotonA href={`${d.url}/xml`} download variante="secundario">
+                    Descargar XML
+                  </BotonA>
+                </div>
+              </div>
+            ))}
+            <p className="pt-2 text-sm text-gris">
+              Si después la necesitas, pídesela a {profesional}. Factura hecha con{" "}
+              <span className="font-marca font-semibold text-tinta">
+                fi<span className="text-verde">ss</span>a
+              </span>
+              .
+            </p>
+          </>
+        ) : (
+          <p className="text-gris">
+            {confirmacion.facturasTimbradas
+              ? `Tu factura ya está hecha. ${profesional} te la hará llegar.`
+              : `${profesional} ya tiene tus datos para hacer tu factura.`}{" "}
+            Ya puedes cerrar esta página.
+          </p>
+        )}
       </Tarjeta>
     );
   }

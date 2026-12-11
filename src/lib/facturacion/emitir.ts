@@ -7,6 +7,7 @@ import { datosCompletos, personaDeRfc } from "@/lib/pacientes/datos";
 import { profesionPorClave } from "@/lib/profesiones";
 import { buscarClave } from "@/lib/sat/claves";
 import { construirCfdi, totalesDelCfdi } from "./cfdi";
+import { enviarFacturaPorCorreo } from "./entregar";
 import { ErrorTimbrado, proveedorFacturacion } from "./proveedor";
 
 // Emisión de facturas: arma la entrada del motor con datos de la base, guarda y timbra.
@@ -236,9 +237,12 @@ export async function timbrarBorrador(facturaId: string): Promise<ResultadoTimbr
         receptorNombre: r.receptor.nombre,
         receptorRegimen: r.receptor.regimen,
         receptorCp: r.receptor.codigoPostal,
+        noCertificado: f.profesional.noCertificado,
         renglones: { create: renglonesParaGuardar(r) },
       },
     }),
   ]);
+  // Si se pidió, se manda por correo en cuanto se timbra; si falla, la factura queda timbrada y se reintenta desde su detalle.
+  if (f.correoAlTimbrar && f.paciente.email) await enviarFacturaPorCorreo(facturaId, f.paciente.email);
   return { ok: true };
 }

@@ -2,18 +2,20 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import catalogos from "../../../../../data/sat/catalogos.json";
-import { Aviso, Etiqueta, Tarjeta } from "@/components/ui";
+import { Aviso, BotonA, Etiqueta, Tarjeta } from "@/components/ui";
 import { requerirProfesional } from "@/lib/auth";
+import { correoDePrueba } from "@/lib/correo";
 import { db } from "@/lib/db";
 import { pesos } from "@/lib/dinero";
 import { fechaConHora, fechaCorta } from "@/lib/fechas";
+import { enlaceDescarga, esDePrueba, whatsappFactura } from "@/lib/facturacion/entregar";
 import { ETIQUETA_TRATAMIENTO } from "@/lib/fiscal/iva";
 import type { Aviso as AvisoMotor } from "@/lib/fiscal/motor";
 import { datosCompletos, nombreRegimen, nombreUso } from "@/lib/pacientes/datos";
 import { enlaceWhatsApp, urlDelLink, VIGENCIA_PREDETERMINADA, VIGENCIAS } from "@/lib/pacientes/links";
 import { BotonCancelarLink, CopiarLink, FormularioCrearLink } from "../../pacientes/formularios";
 import { ESTADO_FACTURA, folioDe } from "../etiquetas";
-import { BotonDescartar, BotonTimbrar } from "./acciones-ui";
+import { BotonDescartar, BotonRenovarDescarga, BotonTimbrar, FormularioCorreo } from "./acciones-ui";
 
 export const metadata: Metadata = { title: "Factura" };
 
@@ -44,6 +46,8 @@ export default async function DetalleFactura({ params, searchParams }: PageProps
   const esperaDatos = f.estado === "BORRADOR" && f.paciente && !datosCompletos(f.paciente);
   const link = esperaDatos ? f.paciente?.links[0] : undefined;
   const url = link ? await urlDelLink(link.tokenCifrado) : null;
+  const descarga = f.estado === "TIMBRADA" ? await enlaceDescarga(f.id) : null;
+  const folio = `${f.serie}-${f.folio}`;
   const receptor =
     f.estado === "BORRADOR"
       ? { nombre: f.paciente?.nombre, rfc: f.paciente?.rfc, regimen: f.paciente?.regimenFiscal, cp: f.paciente?.codigoPostal }
@@ -64,7 +68,11 @@ export default async function DetalleFactura({ params, searchParams }: PageProps
         </p>
       </div>
 
-      {parametros.nueva && f.estado === "TIMBRADA" && <Aviso titulo="¡Factura timbrada!">Descargarla y compartirla por correo o WhatsApp llega en el siguiente bloque.</Aviso>}
+      {parametros.nueva && f.estado === "TIMBRADA" && (
+        <Aviso titulo="¡Factura timbrada!">
+          {f.correoEnviadoA ? `Ya se la mandamos por correo a ${f.correoEnviadoA}.` : "Compártela con tu paciente aquí abajo."}
+        </Aviso>
+      )}
       {parametros.nueva && f.estado === "VENTA_PUBLICO" && <Aviso>Venta registrada. Se incluirá en tu factura global.</Aviso>}
       {f.estado === "BORRADOR" && f.error && !esperaDatos && (
         <Aviso tipo="error" titulo="No se pudo timbrar">
@@ -98,6 +106,70 @@ export default async function DetalleFactura({ params, searchParams }: PageProps
           ) : (
             <FormularioCrearLink pacienteId={f.paciente!.id} vigencias={VIGENCIAS} predeterminada={VIGENCIA_PREDETERMINADA} texto="Crear link" />
           )}
+        </Tarjeta>
+      )}
+
+      {f.estado === "TIMBRADA" && descarga && (
+        <Tarjeta className="space-y-5" aria-label="Entregar la factura">
+          <div>
+            <h2 className="text-lg font-semibold">Entregar la factura</h2>
+            <p className="text-sm text-gris">
+              {esDePrueba(f) ? "Es de prueba (simulador): el PDF lo dice y no tiene validez fiscal. " : ""}
+              El PDF es para verla; el XML es el que vale ante el SAT. Tu paciente necesita los dos.
+            </p>
+          </div>
+          <div className="flex flex-wrap gap-2">
+            <BotonA href={`/app/facturas/${f.id}/pdf?ver=1`} target="_blank" rel="noopener" variante="secundario">
+              Ver PDF
+            </BotonA>
+            <BotonA href={`/app/facturas/${f.id}/pdf`} download variante="secundario">
+              Descargar PDF
+            </BotonA>
+            <BotonA href={`/app/facturas/${f.id}/xml`} download variante="secundario">
+              Descargar XML
+            </BotonA>
+          </div>
+
+          <div className="space-y-3 border-t border-linea pt-4">
+            <h3 className="font-semibold">Por WhatsApp o con un link</h3>
+            <div className="flex flex-wrap items-center gap-3">
+              <BotonA
+                href={whatsappFactura({ telefono: f.paciente?.telefono ?? null, nombre: f.receptorNombre ?? "", folio, total: Number(f.total), url: descarga.url })}
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                Compartir por WhatsApp
+              </BotonA>
+              <span className="text-sm text-gris">
+                {f.paciente?.telefono ? `Se abre el chat con ${f.paciente.telefono}.` : "Sin celular guardado: eliges el chat en WhatsApp."}
+              </span>
+            </div>
+            <CopiarLink url={descarga.url} />
+            <div className="text-sm text-gris">
+              Con este link tu paciente descarga el PDF y el XML sin cuenta. Funciona hasta el {fechaCorta(descarga.vence)}.{" "}
+              <BotonRenovarDescarga id={f.id} />
+            </div>
+          </div>
+
+          <div className="space-y-2 border-t border-linea pt-4">
+            <h3 className="font-semibold">Por correo</h3>
+            {f.correoEnviadoA && f.correoEnviado && (
+              <p className="text-sm text-gris">
+                Se mandó a {f.correoEnviadoA} el {fechaConHora(f.correoEnviado)}
+              </p>
+            )}
+            {f.correoError && !f.correoEnviadoA && <Aviso tipo="error">{f.correoError}</Aviso>}
+            <FormularioCorreo id={f.id} correo={f.paciente?.email ?? f.correoEnviadoA ?? null} />
+            {correoDePrueba() && (
+              <p className="text-xs text-gris">
+                En tu computadora los correos no salen a internet: llegan a la bandeja de prueba en{" "}
+                <a href="http://localhost:8025" target="_blank" rel="noopener" className="text-verde underline">
+                  localhost:8025
+                </a>
+                .
+              </p>
+            )}
+          </div>
         </Tarjeta>
       )}
 

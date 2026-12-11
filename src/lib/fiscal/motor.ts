@@ -258,10 +258,11 @@ export function calcularFactura(e: EntradaMotor): ResultadoMotor {
   if (ventaPublico) informar("factura-global", "Sin factura a nombre del paciente: la venta se junta en tu factura global.");
 
   const subtotal = r2(renglones.reduce((s, r) => s + r.importe, 0));
-  // Como en el CFDI: cada impuesto se suma y redondea por tasa, y luego se juntan.
+  // Como en el resumen del CFDI: los traslados se suman y redondean por tasa y luego se juntan;
+  // las retenciones, por impuesto.
   const iva = sumaPorTasa(renglones.map((r) => [r.tratamiento ? TASA[r.tratamiento] : 0, r.ivaImporte]));
-  const isrRetenido = sumaPorTasa(renglones.map((r) => [r.tasaIsrRetenido, r.isrRetenido]));
-  const ivaRetenido = sumaPorTasa(renglones.map((r) => [r.tasaIvaRetenido, r.ivaRetenido]));
+  const isrRetenido = r2(renglones.reduce((s, r) => s + r.isrRetenido, 0));
+  const ivaRetenido = r2(renglones.reduce((s, r) => s + r.ivaRetenido, 0));
   const total = r2(subtotal + iva - isrRetenido - ivaRetenido);
   if (renglones.length && !(total > 0)) bloquear("general", "El total debe ser mayor que cero.");
 

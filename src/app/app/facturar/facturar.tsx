@@ -31,6 +31,7 @@ export type PacienteUI = {
   usoCfdi: string | null;
   persona: "FISICA" | "MORAL" | null;
   completo: boolean;
+  email: string | null;
 };
 type ConsultorioUI = EntradaMotor["consultorio"] & {
   id: string;
@@ -95,6 +96,8 @@ export function Facturar({
   const [busqueda, setBusqueda] = useState("");
   const [pago, setPago] = useState<FormaDePago | "pendiente" | null>(null);
   const [usoElegido, setUsoElegido] = useState<string | null>(null);
+  // Por omisión se manda por correo si el paciente tiene correo; se guarda a quién se le quitó la palomita.
+  const [sinCorreoPara, setSinCorreoPara] = useState<string | null>(null);
   const [siguienteClave, setSiguienteClave] = useState(2);
   const [lineas, setLineas] = useState<Linea[]>(() => {
     const primero =
@@ -232,6 +235,7 @@ export function Facturar({
       : paciente && !paciente.completo
         ? "Guardar y pedirle sus datos"
         : "Timbrar factura";
+  const mandarCorreo = paciente?.completo && paciente.email && sinCorreoPara !== paciente.id;
   const datos = JSON.stringify({
     accion: tipoAccion,
     consultorioId,
@@ -247,6 +251,7 @@ export function Facturar({
       pendiente: pago === "pendiente",
     },
     usoCfdi: uso,
+    correo: tipoAccion === "pedir-datos" || Boolean(mandarCorreo),
   });
 
   return (
@@ -626,6 +631,22 @@ export function Facturar({
                 ))}
             </ul>
           )}
+          {paciente?.completo &&
+            (paciente.email ? (
+              <label className="flex items-start gap-2 text-sm">
+                <input
+                  type="checkbox"
+                  checked={Boolean(mandarCorreo)}
+                  onChange={(e) => setSinCorreoPara(e.target.checked ? null : paciente.id)}
+                  className="mt-0.5 h-4 w-4 accent-verde"
+                />
+                <span>
+                  Mandársela por correo a <span className="break-all">{paciente.email}</span>
+                </span>
+              </label>
+            ) : (
+              <p className="text-xs text-gris">Sin correo guardado: al timbrar la compartes por WhatsApp o la descargas.</p>
+            ))}
           {estado.error && <Caja tipo="error">{estado.error}</Caja>}
 
           <Boton
@@ -642,7 +663,7 @@ export function Facturar({
           {paciente && !paciente.completo && (
             <p className="text-xs text-gris">
               Se guarda la factura y le mandas un link. Cuando llene sus datos,
-              se timbra sola.
+              se timbra sola y, si deja su correo, le llega ahí.
             </p>
           )}
         </form>

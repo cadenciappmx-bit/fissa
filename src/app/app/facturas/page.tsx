@@ -1,10 +1,11 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { Aviso, BotonLink, Etiqueta } from "@/components/ui";
+import { Aviso, Boton, BotonLink, Etiqueta } from "@/components/ui";
 import { requerirProfesional } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { pesos } from "@/lib/dinero";
 import { fechaCorta } from "@/lib/fechas";
+import { puede } from "@/lib/permisos";
 import { ESTADO_FACTURA, folioDe } from "./etiquetas";
 
 export const metadata: Metadata = { title: "Facturas" };
@@ -16,6 +17,16 @@ const FILTROS = [
   { clave: "publico", texto: "Ventas al público" },
 ] as const;
 
+/** Los últimos 12 meses en la Ciudad de México, del más reciente al más viejo: [«2026-12», «diciembre de 2026»]. */
+function mesesRecientes(): [string, string][] {
+  const hoy = new Date(Date.now() - 6 * 3_600_000); // UTC−6
+  return Array.from({ length: 12 }, (_, i) => {
+    const d = new Date(Date.UTC(hoy.getUTCFullYear(), hoy.getUTCMonth() - i, 1, 12));
+    const clave = `${d.getUTCFullYear()}-${String(d.getUTCMonth() + 1).padStart(2, "0")}`;
+    return [clave, d.toLocaleDateString("es-MX", { month: "long", year: "numeric", timeZone: "UTC" })];
+  });
+}
+
 const ESTADOS = {
   todas: undefined,
   timbradas: "TIMBRADA",
@@ -24,7 +35,7 @@ const ESTADOS = {
 } as const;
 
 export default async function Facturas({ searchParams }: PageProps<"/app/facturas">) {
-  const { profesional } = await requerirProfesional("facturar");
+  const { usuario, profesional } = await requerirProfesional("facturar");
   const parametros = await searchParams;
   const filtro = (FILTROS.find((f) => f.clave === parametros.ver)?.clave ?? "todas") as keyof typeof ESTADOS;
   const facturas = await db.factura.findMany({
@@ -80,6 +91,24 @@ export default async function Facturas({ searchParams }: PageProps<"/app/factura
             );
           })}
         </ul>
+      )}
+      {puede(usuario.rol, "resumen") && (
+        <form action="/app/facturas/descargar" method="get" className="flex flex-wrap items-end gap-3 rounded-2xl border border-linea bg-white p-5">
+          <label className="block min-w-48 flex-1">
+            <span className="mb-1 block text-sm font-medium">Descargar todas las de un mes (XML y PDF en un ZIP)</span>
+            <select name="mes" className="w-full rounded-xl border border-linea bg-white px-3 py-2.5 text-base outline-none focus:border-verde focus:ring-2 focus:ring-menta">
+              {mesesRecientes().map(([clave, texto]) => (
+                <option key={clave} value={clave}>
+                  {texto}
+                </option>
+              ))}
+            </select>
+          </label>
+          <Boton type="submit" variante="secundario">
+            Descargar ZIP
+          </Boton>
+          <p className="w-full text-sm text-gris">Para guardarlas o mandárselas a quien te lleva la contabilidad.</p>
+        </form>
       )}
     </div>
   );

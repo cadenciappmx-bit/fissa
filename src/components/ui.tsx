@@ -20,6 +20,11 @@ export function BotonLink({ variante = "primario", className = "", ...props }: C
   return <Link className={`${base} ${estilosBoton[variante]} ${className}`} {...props} />;
 }
 
+/** Botón que es un enlace normal (para descargar archivos o abrir otro sitio, no para navegar en la app). */
+export function BotonA({ variante = "primario", className = "", ...props }: ComponentProps<"a"> & { variante?: Variante }) {
+  return <a className={`${base} ${estilosBoton[variante]} ${className}`} {...props} />;
+}
+
 export function Campo({
   etiqueta,
   ayuda,
