@@ -29,6 +29,7 @@ const esquema = z.object({
   pago: z.object({ forma: z.enum(["01", "02", "03", "04", "28", "29"]).nullable(), pendiente: z.boolean() }),
   usoCfdi: z.string().max(4).nullable(),
   correo: z.boolean().default(false), // mandarla por correo al paciente en cuanto se timbre
+  corrige: z.string().nullable().default(null), // factura que esta sustituye (cancelación con motivo 01)
 });
 
 export type DatosFacturar = z.infer<typeof esquema>;
@@ -49,6 +50,17 @@ export async function facturar(_: EstadoFacturar, form: FormData): Promise<Estad
   if (!consultorio) return { error: "Elige uno de tus consultorios." };
 
   const ventaPublico = datos.accion === "venta-publico";
+  const original = datos.corrige
+    ? await db.factura.findFirst({
+        where: { id: datos.corrige, profesionalId: profesional.id, estado: "TIMBRADA", cancelacionSolicitada: null },
+        include: { sustituta: { select: { id: true, estado: true } } },
+      })
+    : null;
+  if (datos.corrige) {
+    if (!original || ventaPublico) return { error: "Esa factura ya no se puede rehacer: puede que ya esté cancelada." };
+    if (original.sustituta && original.sustituta.estado !== "BORRADOR")
+      return { error: "Esa factura ya tiene una factura que la sustituye." };
+  }
   const paciente = ventaPublico || !datos.pacienteId
     ? null
     : await db.paciente.findFirst({ where: { id: datos.pacienteId, profesionalId: profesional.id } });
@@ -117,6 +129,11 @@ export async function facturar(_: EstadoFacturar, form: FormData): Promise<Estad
       correoAlTimbrar: datos.correo,
     },
   });
+  if (original) {
+    // Un intento anterior de rehacerla que se quedó en borrador se descarta.
+    if (original.sustituta) await db.factura.deleteMany({ where: { id: original.sustituta.id, estado: "BORRADOR", facturapiId: null } });
+    await db.factura.update({ where: { id: original.id }, data: { sustitutaId: borrador.id } });
+  }
 
   if (datos.accion === "pedir-datos") {
     await crearLinkPaciente(profesional.id, paciente!.id, VIGENCIA_PREDETERMINADA, borrador.id);
@@ -140,6 +157,25 @@ export async function reintentarTimbrado(_: EstadoFacturar, form: FormData): Pro
 /** Un borrador que no se timbró se puede descartar. */
 export async function descartarBorrador(_: EstadoFacturar, form: FormData): Promise<EstadoFacturar> {
   const { profesional } = await requerirProfesional("facturar");
+  // Si era una venta al público que se iba a pasar a nombre de un paciente, vuelve a ser venta al público.
+  const regresada = await db.factura.updateMany({
+    where: { id: String(form.get("id") ?? ""), profesionalId: profesional.id, estado: "BORRADOR", facturapiId: null, deVentaPublico: true },
+    data: {
+      estado: "VENTA_PUBLICO",
+      pacienteId: null,
+      usoCfdi: "S01",
+      deVentaPublico: false,
+      error: null,
+      correoAlTimbrar: false,
+      receptorRfc: "XAXX010101000",
+      receptorNombre: "PUBLICO EN GENERAL",
+      receptorRegimen: "616",
+    },
+  });
+  if (regresada.count === 1) {
+    await db.linkPaciente.deleteMany({ where: { facturaId: String(form.get("id")), usado: null } });
+    redirect(`/app/facturas/${String(form.get("id"))}`);
+  }
   const borrado = await db.factura.deleteMany({
     where: { id: String(form.get("id") ?? ""), profesionalId: profesional.id, estado: "BORRADOR", facturapiId: null },
   });

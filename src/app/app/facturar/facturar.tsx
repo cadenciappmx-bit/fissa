@@ -35,6 +35,16 @@ type ConsultorioUI = EntradaMotor["consultorio"] & {
   folioSiguiente: number;
 };
 type UsoUI = UsoParaMotor & { descripcion: string };
+/** Factura que se va a rehacer (cancelación con motivo 01): la pantalla empieza con sus datos. */
+export type CorrigeUI = {
+  id: string;
+  folio: string;
+  consultorioId: string;
+  pacienteId: string | null;
+  lineas: { conceptoId: string; cantidad: number; precio: number; descripcion: string }[];
+  pago: FormaDePago | "pendiente" | null;
+  usoCfdi: string | null;
+};
 type Linea = {
   clave: number;
   conceptoId: string;
@@ -69,6 +79,7 @@ export function Facturar({
   usos,
   pacienteInicial,
   ahora,
+  corrige = null,
 }: {
   emisor: Omit<EntradaMotor["emisor"], "sellosVencen"> & {
     sellosVencen: string | null;
@@ -79,21 +90,26 @@ export function Facturar({
   usos: UsoUI[];
   pacienteInicial: string | null;
   ahora: string;
+  corrige?: CorrigeUI | null;
 }) {
   const [estado, accion, enviando] = useActionState<EstadoFacturar, FormData>(
     facturar,
     {},
   );
-  const [consultorioId, setConsultorioId] = useState(consultorios[0]?.id ?? "");
+  const [consultorioId, setConsultorioId] = useState(
+    corrige && consultorios.some((c) => c.id === corrige.consultorioId)
+      ? corrige.consultorioId
+      : (consultorios[0]?.id ?? ""),
+  );
   const [destino, setDestino] = useState<string | "publico" | null>(
-    pacienteInicial,
+    corrige ? corrige.pacienteId : pacienteInicial,
   );
   const [busqueda, setBusqueda] = useState("");
-  const [pago, setPago] = useState<FormaDePago | "pendiente" | null>(null);
-  const [usoElegido, setUsoElegido] = useState<string | null>(null);
+  const [pago, setPago] = useState<FormaDePago | "pendiente" | null>(corrige?.pago ?? null);
+  const [usoElegido, setUsoElegido] = useState<string | null>(corrige?.usoCfdi ?? null);
   // Por omisión se manda por correo si el paciente tiene correo; se guarda a quién se le quitó la palomita.
   const [sinCorreoPara, setSinCorreoPara] = useState<string | null>(null);
-  const [siguienteClave, setSiguienteClave] = useState(2);
+  const [siguienteClave, setSiguienteClave] = useState((corrige?.lineas.length ?? 1) + 1);
   // Productos que se agregaron o se precisaron aquí mismo (ya quedaron en el catálogo).
   const [nuevos, setNuevos] = useState<ConceptoUI[]>([]);
   const [agregandoProducto, setAgregandoProducto] = useState(false);
@@ -102,6 +118,15 @@ export function Facturar({
     ...nuevos.filter((n) => !conceptosDelCatalogo.some((c) => c.id === n.id)),
   ];
   const [lineas, setLineas] = useState<Linea[]>(() => {
+    if (corrige?.lineas.length) {
+      return corrige.lineas.map((l, i) => ({
+        clave: i + 1,
+        conceptoId: l.conceptoId,
+        cantidad: String(l.cantidad),
+        precio: String(l.precio),
+        descripcion: l.descripcion,
+      }));
+    }
     const primero =
       conceptosDelCatalogo.find((c) => c.frecuente) ??
       conceptosDelCatalogo.find((c) => c.tipo === "SERVICIO");
@@ -268,11 +293,18 @@ export function Facturar({
     },
     usoCfdi: uso,
     correo: tipoAccion === "pedir-datos" || Boolean(mandarCorreo),
+    corrige: corrige?.id ?? null,
   });
 
   return (
     <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_20rem]">
       <div className="space-y-5">
+        {corrige && (
+          <Caja titulo={`Estás rehaciendo la factura ${corrige.folio}`}>
+            Corrige lo que haga falta y tímbrala. En cuanto quede timbrada, Fissa cancela la{" "}
+            {corrige.folio} y deja dicho en la nueva que la sustituye.
+          </Caja>
+        )}
         {consultorios.length > 1 && (
           <Tarjeta className="space-y-3">
             <h2 className="font-semibold">¿En qué consultorio?</h2>
@@ -381,13 +413,15 @@ export function Facturar({
                 )}
               </ul>
               <div className="flex flex-wrap gap-2">
-                <Boton
-                  type="button"
-                  variante="secundario"
-                  onClick={() => setDestino("publico")}
-                >
-                  No quiere factura
-                </Boton>
+                {!corrige && (
+                  <Boton
+                    type="button"
+                    variante="secundario"
+                    onClick={() => setDestino("publico")}
+                  >
+                    No quiere factura
+                  </Boton>
+                )}
                 <Link
                   href="/app/pacientes/nuevo"
                   className="inline-flex items-center px-2 text-sm font-semibold text-verde hover:underline"

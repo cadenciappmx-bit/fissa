@@ -5,8 +5,8 @@ import { pesos } from "@/lib/dinero";
 import { fechaCorta } from "@/lib/fechas";
 import { descifrar } from "@/lib/cifrado";
 import { hashToken, nuevoToken, urlBase } from "@/lib/pacientes/links";
-import { comprobanteDeFactura, type FacturaConRenglones } from "./comprobante";
-import { pdfFactura } from "./pdf";
+import { comprobanteDeFactura, comprobanteDeGlobal, comprobanteDePago, type FacturaConRenglones, type GlobalGuardada, type PagoGuardado, type VentaParaGlobal } from "./comprobante";
+import { pdfFactura, pdfPago } from "./pdf";
 import { proveedorFacturacion } from "./proveedor";
 import { leerTimbre } from "./xml";
 
@@ -15,9 +15,16 @@ import { leerTimbre } from "./xml";
 /** Cuánto dura el link de descarga que se le manda al paciente; se puede renovar desde la factura. */
 export const VIGENCIA_DESCARGA_DIAS = 90;
 
-type FacturaParaEntregar = FacturaConRenglones & { profesional: { facturapiOrgId: string | null; noCertificado: string | null } };
+type FacturaParaEntregar = FacturaConRenglones & {
+  profesional: { facturapiOrgId: string | null; noCertificado: string | null };
+  sustituye?: { uuid: string | null } | null;
+};
 
-export const incluirParaEntregar = { renglones: true, profesional: { select: { facturapiOrgId: true, noCertificado: true } } } as const;
+export const incluirParaEntregar = {
+  renglones: true,
+  profesional: { select: { facturapiOrgId: true, noCertificado: true } },
+  sustituye: { select: { uuid: true } },
+} as const;
 
 /** Las facturas del simulador llevan la marca «PRUEBA · SIN VALIDEZ FISCAL» aunque después se conecte FacturAPI. */
 export const esDePrueba = (f: { facturapiId: string | null }) => Boolean(f.facturapiId?.startsWith("sim_"));
@@ -33,8 +40,57 @@ export async function xmlDeFactura(f: FacturaParaEntregar): Promise<string> {
 
 export async function pdfDeFactura(f: FacturaParaEntregar, xml?: string): Promise<Uint8Array> {
   const timbre = leerTimbre(xml ?? (await xmlDeFactura(f)));
-  return pdfFactura(comprobanteDeFactura(f, f.profesional.noCertificado), timbre, { simulado: esDePrueba(f) });
+  return pdfFactura(comprobanteDeFactura(f, f.profesional.noCertificado, f.sustituye?.uuid), timbre, {
+    simulado: esDePrueba(f),
+    cancelada: f.estado === "CANCELADA",
+  });
 }
+
+// ── Factura global y complemento de pago: el XML lo guarda el proveedor y el PDF lo hace Fissa.
+
+type ConOrganizacion = { facturapiId: string | null; profesional: { facturapiOrgId: string | null; noCertificado: string | null } };
+
+async function xmlDelProveedor(c: ConOrganizacion): Promise<string> {
+  if (!c.facturapiId || !c.profesional.facturapiOrgId || c.facturapiId.startsWith("timbrando:")) throw new Error("No está timbrado");
+  return proveedorFacturacion().descargarXml(c.profesional.facturapiOrgId, c.facturapiId);
+}
+
+type GlobalParaEntregar = GlobalGuardada & ConOrganizacion & { estado: string; ventas: VentaParaGlobal[] };
+
+export const incluirGlobalParaEntregar = {
+  ventas: { include: { renglones: true } },
+  profesional: { select: { facturapiOrgId: true, noCertificado: true } },
+} as const;
+
+export const xmlDeGlobal = (g: GlobalParaEntregar) => xmlDelProveedor(g);
+
+export async function pdfDeGlobal(g: GlobalParaEntregar, xml?: string): Promise<Uint8Array> {
+  const timbre = leerTimbre(xml ?? (await xmlDeGlobal(g)));
+  return pdfFactura(comprobanteDeGlobal(g, g.ventas, g.profesional.noCertificado), timbre, {
+    simulado: esDePrueba(g),
+    cancelada: g.estado === "CANCELADA",
+  });
+}
+
+export const nombreArchivoGlobal = (g: { serie: string | null; folio: number | null }, extension: "pdf" | "xml") =>
+  `Factura_global_${g.serie}-${g.folio}.${extension}`;
+
+type PagoParaEntregar = PagoGuardado & { facturapiId: string | null; cancelado: Date | null; factura: FacturaParaEntregar };
+
+export const incluirPagoParaEntregar = { factura: { include: incluirParaEntregar } } as const;
+
+export const xmlDePago = (p: PagoParaEntregar) => xmlDelProveedor({ facturapiId: p.facturapiId, profesional: p.factura.profesional });
+
+export async function pdfDePago(p: PagoParaEntregar, xml?: string): Promise<Uint8Array> {
+  const timbre = leerTimbre(xml ?? (await xmlDePago(p)));
+  return pdfPago(comprobanteDePago(p, p.factura, p.factura.profesional.noCertificado), timbre, {
+    simulado: esDePrueba(p),
+    cancelada: Boolean(p.cancelado),
+  });
+}
+
+export const nombreArchivoPago = (p: { serie: string | null; folio: number | null; factura: { receptorRfc: string | null } }, extension: "pdf" | "xml") =>
+  `Pago_${p.serie}-${p.folio}_${p.factura.receptorRfc}.${extension}`;
 
 export function respuestaArchivo(contenido: string | Uint8Array, nombre: string, tipo: string, descargar = true) {
   const cuerpo = typeof contenido === "string" ? contenido : Buffer.from(contenido);
@@ -119,6 +175,75 @@ ${prueba ? `<p style="margin:16px 0 0;padding:10px 12px;background:#FDF3DE;borde
 }
 
 export type ResultadoCorreo = { ok: true; para: string } | { ok: false; error: string };
+
+function correoPago(d: { paciente: string; profesional: string; folio: string; factura: string; monto: string; saldo: number; prueba: boolean }) {
+  const asunto = `Comprobante de tu pago a ${d.profesional}`;
+  const saldo = d.saldo > 0 ? `Te queda un saldo de ${pesos(d.saldo)}.` : "Con este pago quedó liquidada.";
+  const prueba = d.prueba ? "Es un comprobante de prueba: no tiene validez fiscal." : "";
+  const texto = [
+    `Hola ${d.paciente},`,
+    "",
+    `${d.profesional} registró tu pago de ${d.monto} a la factura ${d.factura}. ${saldo}`,
+    `Van adjuntos el PDF y el XML del comprobante de pago ${d.folio}; guárdalos junto con tu factura.`,
+    prueba,
+    "",
+    "Factura hecha con fissa",
+  ].join("\n");
+  const cuerpo = `<!doctype html><html lang="es"><body style="margin:0;background:#F4F7F5;font-family:Inter,Arial,sans-serif;color:#15201C">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#F4F7F5;padding:24px 12px"><tr><td align="center">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:520px;background:#FFFFFF;border:1px solid #DCE5E1;border-radius:16px;padding:28px">
+<tr><td style="font-size:16px;line-height:1.5">
+<p style="margin:0 0 12px">Hola ${html(d.paciente)},</p>
+<p style="margin:0 0 12px">${html(d.profesional)} registró tu pago de <strong>${html(d.monto)}</strong> a la factura <strong>${html(d.factura)}</strong>. ${html(saldo)}</p>
+<p style="margin:0">Van adjuntos el PDF y el XML del comprobante de pago <strong>${html(d.folio)}</strong>; guárdalos junto con tu factura.</p>
+${prueba ? `<p style="margin:16px 0 0;padding:10px 12px;background:#FDF3DE;border-radius:10px;font-size:14px">${prueba}</p>` : ""}
+</td></tr></table>
+<p style="margin:16px 0 0;color:#5B6661;font-size:13px">Factura hecha con <strong style="color:#15201C">fi<span style="color:#0B6E5B">ss</span>a</strong></p>
+</td></tr></table></body></html>`;
+  return { asunto, texto, html: cuerpo };
+}
+
+/** Manda el complemento de pago al paciente con el PDF y el XML adjuntos. */
+export async function enviarPagoPorCorreo(pagoId: string, para: string): Promise<ResultadoCorreo> {
+  const p = await db.pago.findUniqueOrThrow({
+    where: { id: pagoId },
+    include: {
+      factura: {
+        include: {
+          ...incluirParaEntregar,
+          profesional: { select: { nombre: true, facturapiOrgId: true, noCertificado: true, usuarios: { where: { rol: "DUENO", activo: true }, select: { email: true }, take: 1 } } },
+        },
+      },
+    },
+  });
+  try {
+    const xml = await xmlDePago(p);
+    const pdf = await pdfDePago(p, xml);
+    const m = correoPago({
+      paciente: primerNombre(p.factura.receptorNombre ?? ""),
+      profesional: p.factura.profesional.nombre,
+      folio: `${p.serie}-${p.folio}`,
+      factura: `${p.factura.serie}-${p.factura.folio}`,
+      monto: pesos(p.monto),
+      saldo: Number(p.saldoInsoluto),
+      prueba: esDePrueba(p),
+    });
+    await enviarCorreo({
+      para,
+      ...m,
+      responderA: p.factura.profesional.usuarios[0]?.email,
+      adjuntos: [
+        { nombre: nombreArchivoPago(p, "pdf"), contenido: pdf, tipo: "application/pdf" },
+        { nombre: nombreArchivoPago(p, "xml"), contenido: Buffer.from(xml, "utf8"), tipo: "application/xml" },
+      ],
+    });
+    await db.pago.update({ where: { id: p.id }, data: { correoEnviadoA: para, correoEnviado: new Date() } });
+    return { ok: true, para };
+  } catch (e) {
+    console.error("No se pudo mandar el complemento por correo", e);
+    return { ok: false, error: correoDePrueba() ? "No se pudo mandar el correo. Revisa que Mailpit esté prendido." : "No se pudo mandar el correo. Intenta de nuevo en unos minutos." };
+  }
+}
 
 /** Manda la factura por correo con el PDF y el XML adjuntos y deja constancia en la factura. */
 export async function enviarFacturaPorCorreo(facturaId: string, para: string): Promise<ResultadoCorreo> {

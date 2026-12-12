@@ -16,6 +16,7 @@ if (!existsSync(".env")) {
   paso("Creando el archivo .env con secretos nuevos");
   const env = readFileSync(".env.example", "utf8")
     .replace(/^SESSION_SECRET=.*$/m, `SESSION_SECRET="${randomBytes(32).toString("base64")}"`)
+    .replace(/^CRON_SECRET=.*$/m, `CRON_SECRET="${randomBytes(24).toString("base64url")}"`)
     .replace(/^CIFRADO_LLAVE=.*$/m, `CIFRADO_LLAVE="${randomBytes(32).toString("base64")}"`);
   writeFileSync(".env", env);
 } else {

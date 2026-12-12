@@ -7,15 +7,20 @@ import { requerirProfesional } from "@/lib/auth";
 import { correoDePrueba } from "@/lib/correo";
 import { db } from "@/lib/db";
 import { pesos } from "@/lib/dinero";
-import { fechaConHora, fechaCorta } from "@/lib/fechas";
+import { conPunto, fechaConHora, fechaCorta } from "@/lib/fechas";
 import { enlaceDescarga, esDePrueba, whatsappFactura } from "@/lib/facturacion/entregar";
+import { limiteParaCancelar, MOTIVOS_CANCELACION, revisarCancelacion, type MotivoCancelacion } from "@/lib/fiscal/cancelacion";
 import { ETIQUETA_TRATAMIENTO } from "@/lib/fiscal/iva";
+import { hoyLocal, plazoComplemento, saldoDe } from "@/lib/fiscal/pagos";
+import { NOMBRE_PERIODICIDAD, periodoDe, plazoGlobal } from "@/lib/fiscal/periodos";
+import { puede } from "@/lib/permisos";
 import type { Aviso as AvisoMotor } from "@/lib/fiscal/motor";
 import { datosCompletos, nombreRegimen, nombreUso } from "@/lib/pacientes/datos";
 import { enlaceWhatsApp, urlDelLink, VIGENCIA_PREDETERMINADA, VIGENCIAS } from "@/lib/pacientes/links";
 import { BotonCancelarLink, CopiarLink, FormularioCrearLink } from "../../pacientes/formularios";
 import { ESTADO_FACTURA, folioDe } from "../etiquetas";
 import { BotonDescartar, BotonRenovarDescarga, BotonTimbrar, FormularioCorreo } from "./acciones-ui";
+import { BotonCancelarPago, FormularioCancelar, FormularioCorreoPago, FormularioPago, FormularioVentaAPaciente, SimularRespuesta } from "./casos-ui";
 
 export const metadata: Metadata = { title: "Factura" };
 
@@ -26,7 +31,7 @@ const ESTILO_AVISO = {
 } as const;
 
 export default async function DetalleFactura({ params, searchParams }: PageProps<"/app/facturas/[id]">) {
-  const { profesional } = await requerirProfesional("facturar");
+  const { usuario, profesional } = await requerirProfesional("facturar");
   const { id } = await params;
   const parametros = await searchParams;
   const ahora = new Date();
@@ -36,9 +41,27 @@ export default async function DetalleFactura({ params, searchParams }: PageProps
       consultorio: true,
       paciente: { include: { links: { where: { estado: "PENDIENTE", vence: { gt: ahora } }, orderBy: { creado: "desc" }, take: 1 } } },
       renglones: { orderBy: { orden: "asc" } },
+      pagos: { orderBy: [{ parcialidad: "asc" }, { creado: "asc" }] },
+      sustituta: { select: { id: true, serie: true, folio: true, estado: true } },
+      sustituye: { select: { id: true, serie: true, folio: true, estado: true } },
+      facturaGlobal: { select: { id: true, serie: true, folio: true, estado: true, fin: true, error: true } },
+      profesional: { select: { periodicidadGlobal: true } },
     },
   });
   if (!f) notFound();
+  const puedeCancelar = puede(usuario.rol, "cancelar");
+  const pagos = f.pagos.filter((p) => p.uuidComplemento);
+  const saldo = saldoDe(f.total, pagos);
+  const revision = revisarCancelacion({ ...f, pagosActivos: pagos.filter((p) => !p.cancelado).length }, ahora);
+  const pacientesVenta =
+    f.estado === "VENTA_PUBLICO"
+      ? (await db.paciente.findMany({ where: { profesionalId: profesional.id }, orderBy: { nombre: "asc" }, take: 2000 })).map((p) => ({
+          id: p.id,
+          nombre: p.nombre,
+          completo: datosCompletos(p),
+        }))
+      : [];
+  const periodo = f.estado === "VENTA_PUBLICO" && !f.facturaGlobal ? periodoDe(f.creado, f.profesional.periodicidadGlobal) : null;
 
   const estado = ESTADO_FACTURA[f.estado];
   const avisos = (f.avisos as AvisoMotor[]).filter((a) => a.nivel !== "bloqueo");
@@ -74,6 +97,115 @@ export default async function DetalleFactura({ params, searchParams }: PageProps
         </Aviso>
       )}
       {parametros.nueva && f.estado === "VENTA_PUBLICO" && <Aviso>Venta registrada. Se incluirá en tu factura global.</Aviso>}
+
+      {f.estado === "CANCELADA" && (
+        <div role="status" className="rounded-xl border border-error/30 bg-error-claro px-4 py-3 text-sm text-error">
+          <p className="font-semibold">Cancelada ante el SAT{f.cancelada ? ` el ${fechaConHora(f.cancelada)}` : ""}</p>
+          {f.motivoCancelacion && (
+            <p>Motivo: {MOTIVOS_CANCELACION[f.motivoCancelacion as MotivoCancelacion] ?? f.motivoCancelacion}.</p>
+          )}
+          {f.sustituta && f.sustituta.estado !== "BORRADOR" && (
+            <p>
+              La sustituye la{" "}
+              <Link href={`/app/facturas/${f.sustituta.id}`} className="font-semibold underline">
+                factura {f.sustituta.serie}-{f.sustituta.folio}
+              </Link>
+              .
+            </p>
+          )}
+          <p className="mt-2 flex flex-wrap gap-4">
+            <a href={`/app/facturas/${f.id}/pdf?ver=1`} target="_blank" rel="noopener" className="font-semibold underline">
+              Ver PDF
+            </a>
+            <a href={`/app/facturas/${f.id}/xml`} download className="font-semibold underline">
+              Descargar XML
+            </a>
+          </p>
+        </div>
+      )}
+      {f.estado === "BORRADOR" && f.deVentaPublico && (
+        <Aviso>Era una venta al público. Si la descartas, vuelve a quedar como venta al público para la factura global.</Aviso>
+      )}
+      {f.sustituye && (
+        <Aviso>
+          Esta factura sustituye a la{" "}
+          <Link href={`/app/facturas/${f.sustituye.id}`} className="font-semibold text-verde underline">
+            {f.sustituye.serie}-{f.sustituye.folio}
+          </Link>
+          {f.sustituye.estado === "CANCELADA" ? ", que ya está cancelada." : f.estado === "TIMBRADA" ? ", que se está cancelando." : "; al timbrarla, se cancela la original."}
+        </Aviso>
+      )}
+      {f.estado === "TIMBRADA" && f.cancelacionSolicitada && (
+        <section className="space-y-3 rounded-2xl border border-ambar bg-ambar-claro p-5" aria-label="Cancelación pendiente">
+          <div>
+            <h2 className="font-semibold">Cancelación pendiente</h2>
+            <p className="text-sm">
+              La pediste el {conPunto(fechaConHora(f.cancelacionSolicitada))} Como es de más de $1,000, tu paciente tiene que aceptarla en su
+              buzón tributario. Si no contesta en 3 días hábiles, el SAT la cancela sola.
+            </p>
+          </div>
+          {esDePrueba(f) && puedeCancelar && (
+            <div className="space-y-2">
+              <p className="text-xs text-gris">Factura de prueba: haz tú las veces del paciente.</p>
+              <SimularRespuesta id={f.id} />
+            </div>
+          )}
+        </section>
+      )}
+      {f.estado === "TIMBRADA" && f.cancelacionError && !f.cancelacionSolicitada && (
+        <Aviso tipo="error" titulo="No se canceló">
+          {f.cancelacionError}
+        </Aviso>
+      )}
+      {f.estado === "TIMBRADA" && f.sustituta?.estado === "BORRADOR" && (
+        <Aviso tipo="aviso">
+          Empezaste a rehacer esta factura y quedó en borrador.{" "}
+          <Link href={`/app/facturas/${f.sustituta.id}`} className="font-semibold text-verde underline">
+            Ver el borrador
+          </Link>
+        </Aviso>
+      )}
+
+      {f.estado === "VENTA_PUBLICO" && (
+        <Tarjeta className="space-y-4" aria-label="Factura global">
+          <div>
+            <h2 className="text-lg font-semibold">Factura global</h2>
+            {f.facturaGlobal?.estado === "TIMBRADA" ? (
+              <p className="text-sm text-gris">
+                Va en la{" "}
+                <Link href={`/app/facturas/globales/${f.facturaGlobal.id}`} className="font-semibold text-verde underline">
+                  factura global {f.facturaGlobal.serie}-{f.facturaGlobal.folio}
+                </Link>
+                .
+              </p>
+            ) : f.facturaGlobal ? (
+              <p className="text-sm text-gris">
+                Su{" "}
+                <Link href={`/app/facturas/globales/${f.facturaGlobal.id}`} className="font-semibold text-verde underline">
+                  factura global
+                </Link>{" "}
+                {f.facturaGlobal.error ? "no se pudo timbrar; ábrela para ver qué pasó." : `se timbra a más tardar el ${conPunto(fechaConHora(plazoGlobal(f.facturaGlobal)))}`}
+              </p>
+            ) : (
+              periodo && (
+                <p className="text-sm text-gris">
+                  Entra en tu global {NOMBRE_PERIODICIDAD[f.profesional.periodicidadGlobal].toLowerCase()} del {periodo.nombre}, que se timbra sola
+                  al cierre (a más tardar el {fechaConHora(plazoGlobal(periodo))}).
+                </p>
+              )
+            )}
+          </div>
+          <div className="space-y-2 border-t border-linea pt-4">
+            <h3 className="font-semibold">¿Al final sí quiere factura?</h3>
+            <p className="text-sm text-gris">
+              {f.facturaGlobal?.estado === "TIMBRADA"
+                ? "Se la facturas a su nombre y Fissa vuelve a hacer la factura global sin esta venta (así lo pide el SAT: cancela la global con motivo 04 y la expide de nuevo)."
+                : "Se la facturas a su nombre y ya no entra en la factura global."}
+            </p>
+            <FormularioVentaAPaciente id={f.id} pacientes={pacientesVenta} />
+          </div>
+        </Tarjeta>
+      )}
       {f.estado === "BORRADOR" && f.error && !esperaDatos && (
         <Aviso tipo="error" titulo="No se pudo timbrar">
           {f.error}
@@ -259,6 +391,76 @@ export default async function DetalleFactura({ params, searchParams }: PageProps
         </dl>
       </Tarjeta>
 
+      {f.metodoPago === "PPD" && (f.estado === "TIMBRADA" || f.estado === "CANCELADA") && (
+        <Tarjeta className="space-y-4" aria-label="Pagos">
+          <div className="flex flex-wrap items-baseline justify-between gap-2">
+            <h2 className="text-lg font-semibold">Pagos</h2>
+            <p className="text-sm">
+              Pagado {pesos(saldo.pagado)} de {pesos(saldo.total)} ·{" "}
+              <strong className={saldo.saldo > 0 ? "text-tinta" : "text-verde"}>
+                {saldo.saldo > 0 ? `Falta ${pesos(saldo.saldo)}` : "Liquidada"}
+              </strong>
+            </p>
+          </div>
+          {pagos.length > 0 && (
+            <ul className="divide-y divide-linea rounded-xl border border-linea">
+              {pagos.map((p) => {
+                const forma = catalogos.formasPago.find((x) => x.clave === p.formaPago)?.descripcion;
+                const tarde = p.timbrado && p.timbrado >= plazoComplemento(p.fecha);
+                return (
+                  <li key={p.id} className="space-y-2 px-4 py-3 text-sm">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <p>
+                        <strong>{pesos(p.monto)}</strong> · {fechaCorta(p.fecha)} · {forma}
+                        <span className="block text-xs text-gris">
+                          Comprobante {p.serie}-{p.folio} · parcialidad {p.parcialidad} · quedó {pesos(p.saldoInsoluto)}
+                          {p.correoEnviadoA ? ` · enviado a ${p.correoEnviadoA}` : ""}
+                        </span>
+                      </p>
+                      <div className="flex flex-wrap items-center gap-3">
+                        {p.cancelado ? (
+                          <Etiqueta>Cancelado</Etiqueta>
+                        ) : (
+                          <>
+                            <a href={`/app/facturas/${f.id}/pagos/${p.id}/pdf?ver=1`} target="_blank" rel="noopener" className="text-verde hover:underline">
+                              PDF
+                            </a>
+                            <a href={`/app/facturas/${f.id}/pagos/${p.id}/xml`} download className="text-verde hover:underline">
+                              XML
+                            </a>
+                            {puedeCancelar && <BotonCancelarPago pagoId={p.id} folio={`${p.serie}-${p.folio}`} />}
+                          </>
+                        )}
+                      </div>
+                    </div>
+                    {tarde && !p.cancelado && (
+                      <p className="text-xs text-gris">Se timbró después del día 5 del mes siguiente al pago: la próxima vez regístralo antes.</p>
+                    )}
+                    {!p.cancelado && !p.correoEnviadoA && (
+                      <details>
+                        <summary className="cursor-pointer text-xs text-verde">Mandar por correo</summary>
+                        <div className="pt-2">
+                          <FormularioCorreoPago pagoId={p.id} correo={f.paciente?.email ?? null} />
+                        </div>
+                      </details>
+                    )}
+                  </li>
+                );
+              })}
+            </ul>
+          )}
+          {f.estado === "TIMBRADA" && saldo.saldo > 0 && !f.cancelacionSolicitada && (
+            <div className="space-y-2 border-t border-linea pt-4">
+              <h3 className="font-semibold">Registrar un pago</h3>
+              <p className="text-sm text-gris">
+                Al registrarlo se timbra el comprobante de pago que pide el SAT (a más tardar el día 5 del mes siguiente).
+              </p>
+              <FormularioPago id={f.id} saldo={saldo.saldo} hoy={hoyLocal(ahora)} correo={f.paciente?.email ?? null} />
+            </div>
+          )}
+        </Tarjeta>
+      )}
+
       {avisos.length > 0 && (
         <Tarjeta className="space-y-2">
           <h2 className="font-semibold">Avisos</h2>
@@ -271,6 +473,19 @@ export default async function DetalleFactura({ params, searchParams }: PageProps
             ))}
           </ul>
         </Tarjeta>
+      )}
+
+      {f.estado === "TIMBRADA" && puedeCancelar && !f.cancelacionSolicitada && (
+        <details className="group rounded-2xl border border-linea bg-white">
+          <summary className="cursor-pointer list-none px-5 py-4 font-semibold text-error">Cancelar esta factura</summary>
+          <div className="space-y-3 border-t border-linea px-5 py-4">
+            {revision.ok ? (
+              <FormularioCancelar id={f.id} folio={folio} limite={fechaCorta(new Date(limiteParaCancelar(f.timbrada!).getTime() - 86_400_000))} />
+            ) : (
+              <p className="text-sm text-gris">{revision.razon}</p>
+            )}
+          </div>
+        </details>
       )}
 
       {f.estado === "BORRADOR" && (

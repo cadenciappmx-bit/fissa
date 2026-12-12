@@ -8,6 +8,7 @@ import { pesos } from "@/lib/dinero";
 import { fechaCorta } from "@/lib/fechas";
 import { puede } from "@/lib/permisos";
 import { profesionPorClave } from "@/lib/profesiones";
+import { generarGlobalesPendientes } from "@/lib/facturacion/global";
 import { cambioPorcentual, datosDelTablero, ultimosMeses } from "@/lib/tablero";
 import { ESTADO_FACTURA, folioDe } from "./facturas/etiquetas";
 
@@ -117,7 +118,9 @@ async function Tablero({
   veDinero: boolean;
   puedeConfigurar: boolean;
 }) {
-  const [t, esperandoDatos, conError, linksPorVencer, ultimas] = await Promise.all([
+  // Por si el cron no ha corrido: las globales de periodos cerrados se timbran al abrir el tablero.
+  await generarGlobalesPendientes({ profesionalId });
+  const [t, esperandoDatos, conError, linksPorVencer, ultimas, globalesConError, cancelacionesPendientes] = await Promise.all([
     datosDelTablero(profesionalId),
     db.factura.count({ where: { profesionalId, estado: "BORRADOR", error: null } }),
     db.factura.count({ where: { profesionalId, estado: "BORRADOR", error: { not: null } } }),
@@ -128,6 +131,8 @@ async function Tablero({
       take: 5,
       include: { paciente: { select: { nombre: true } } },
     }),
+    db.facturaGlobal.count({ where: { profesionalId, estado: "ABIERTA", error: { not: null } } }),
+    db.factura.count({ where: { profesionalId, estado: "TIMBRADA", cancelacionSolicitada: { not: null } } }),
   ]);
   const mes = t.meses[t.meses.length - 1];
   const pasado = t.meses[t.meses.length - 2];
@@ -136,6 +141,14 @@ async function Tablero({
   const pendientes: Pendiente[] = [];
   if (conError > 0)
     pendientes.push({ texto: `${plural(conError, "factura no se pudo", "facturas no se pudieron")} timbrar: revísalas`, href: "/app/facturas?ver=pendientes", tono: "ambar" });
+  if (globalesConError > 0)
+    pendientes.push({ texto: `${plural(globalesConError, "factura global no se pudo", "facturas globales no se pudieron")} timbrar: revísala`, href: "/app/facturas/globales", tono: "ambar" });
+  if (cancelacionesPendientes > 0)
+    pendientes.push({
+      texto: `${plural(cancelacionesPendientes, "cancelación espera", "cancelaciones esperan")} que el paciente la acepte`,
+      href: "/app/facturas?ver=timbradas",
+      tono: "gris",
+    });
   if (esperandoDatos > 0)
     pendientes.push({ texto: `${plural(esperandoDatos, "factura espera", "facturas esperan")} los datos del paciente`, href: "/app/facturas?ver=pendientes", tono: "gris" });
   if (linksPorVencer > 0)
@@ -143,7 +156,7 @@ async function Tablero({
   if (t.mes.ventasPublico > 0)
     pendientes.push({
       texto: `${plural(t.mes.ventasPublico, "venta al público espera", "ventas al público esperan")} su factura global${veDinero ? ` (${pesos(t.mes.montoVentasPublico)})` : ""}`,
-      href: "/app/facturas?ver=publico",
+      href: "/app/facturas/globales",
       tono: "gris",
     });
   if (sellosVencen && sellosVencen < enDias(45))
@@ -173,6 +186,7 @@ async function Tablero({
             <Dato
               etiqueta="Por cobrar"
               valor={pesos(t.porCobrar.monto)}
+              href="/app/facturas?ver=cobrar"
               nota={t.porCobrar.facturas ? plural(t.porCobrar.facturas, "factura con pago pendiente", "facturas con pago pendiente") : "Nada pendiente"}
             />
           </>
@@ -253,12 +267,31 @@ async function Tablero({
   );
 }
 
-function Dato({ etiqueta, valor, nota, tonoNota = "gris" }: { etiqueta: string; valor: string; nota: string; tonoNota?: "verde" | "gris" }) {
-  return (
-    <div className="rounded-2xl border border-linea bg-white p-4">
+function Dato({
+  etiqueta,
+  valor,
+  nota,
+  tonoNota = "gris",
+  href,
+}: {
+  etiqueta: string;
+  valor: string;
+  nota: string;
+  tonoNota?: "verde" | "gris";
+  href?: string;
+}) {
+  const contenido = (
+    <>
       <p className="text-sm text-gris first-letter:uppercase">{etiqueta}</p>
       <p className="mt-1 font-marca text-2xl font-semibold tabular-nums">{valor}</p>
       <p className={`mt-1 text-xs first-letter:uppercase ${tonoNota === "verde" ? "text-verde" : "text-gris"}`}>{nota}</p>
-    </div>
+    </>
+  );
+  return href ? (
+    <Link href={href} className="block rounded-2xl border border-linea bg-white p-4 hover:border-verde">
+      {contenido}
+    </Link>
+  ) : (
+    <div className="rounded-2xl border border-linea bg-white p-4">{contenido}</div>
   );
 }

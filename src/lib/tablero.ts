@@ -18,21 +18,27 @@ export async function datosDelTablero(profesionalId: string, ahora = new Date())
   const meses = ultimosMeses(ahora, 6);
   const actual = meses[meses.length - 1];
   const pasado = meses[meses.length - 2];
-  const [timbradas, ventas, ppd] = await Promise.all([
+  const [facturas, globales, ventas, ppd] = await Promise.all([
     db.factura.findMany({
       where: { profesionalId, estado: "TIMBRADA", timbrada: { gte: meses[0].inicio } },
       select: { timbrada: true, total: true, ivaTrasladado: true },
     }),
+    // Las ventas al público cuentan como facturadas cuando se timbra su factura global.
+    db.facturaGlobal.findMany({
+      where: { profesionalId, estado: "TIMBRADA", timbrada: { gte: meses[0].inicio } },
+      select: { timbrada: true, total: true, ivaTrasladado: true },
+    }),
     db.factura.aggregate({
-      where: { profesionalId, estado: "VENTA_PUBLICO", facturaGlobalId: null },
+      where: { profesionalId, estado: "VENTA_PUBLICO", OR: [{ facturaGlobalId: null }, { facturaGlobal: { estado: "ABIERTA" } }] },
       _count: true,
       _sum: { total: true },
     }),
     db.factura.findMany({
       where: { profesionalId, estado: "TIMBRADA", metodoPago: "PPD" },
-      select: { total: true, pagos: { select: { monto: true } } },
+      select: { total: true, pagos: { where: { cancelado: null, uuidComplemento: { not: null } }, select: { monto: true } } },
     }),
   ]);
+  const timbradas = [...facturas, ...globales];
 
   const porMes = meses.map((m) => {
     const delMes = timbradas.filter((f) => f.timbrada! >= m.inicio && f.timbrada! < m.fin);

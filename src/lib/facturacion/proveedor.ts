@@ -1,10 +1,11 @@
 import "server-only";
 import { randomUUID } from "node:crypto";
 import { db } from "@/lib/db";
-import { totalesDelCfdi, type CfdiEntrada } from "./cfdi";
-import { comprobanteDeFactura } from "./comprobante";
-import { revisarComprobante } from "./revision";
-import { timbreSimulado, xmlCfdi } from "./xml";
+import { requiereAceptacion, type MotivoCancelacion } from "../fiscal/cancelacion";
+import { totalesDelCfdi, type CfdiEntrada, type CfdiPago } from "./cfdi";
+import { comprobanteDeFactura, comprobanteDeGlobal, comprobanteDePago } from "./comprobante";
+import { ErrorTimbrado, revisarComprobante, revisarPago } from "./revision";
+import { timbreSimulado, xmlCfdi, xmlPago } from "./xml";
 
 export { ErrorTimbrado } from "./revision";
 
@@ -21,6 +22,9 @@ export type DatosFiscalesEmisor = {
 
 export type FacturaTimbrada = { id: string; uuid: string; fecha: Date; total: number };
 
+/** «pendiente»: el receptor tiene que aceptarla en el portal del SAT. */
+export type ResultadoCancelacion = { estado: "cancelada" | "pendiente" };
+
 export interface ProveedorFacturacion {
   readonly nombre: "simulador" | "facturapi";
   /** Una organización por profesional: separa sus timbres, sus sellos y sus datos. */
@@ -30,8 +34,12 @@ export interface ProveedorFacturacion {
   subirSellos(organizacionId: string, sellos: { cer: Buffer; key: Buffer; contrasena: string }): Promise<void>;
   /** Timbra el comprobante. Lanza ErrorTimbrado si lo rechaza. */
   timbrar(organizacionId: string, cfdi: CfdiEntrada): Promise<FacturaTimbrada>;
-  /** El XML timbrado, tal como lo guarda el proveedor. */
+  /** Complemento de pago (CFDI tipo P). */
+  timbrarPago(organizacionId: string, cfdi: CfdiPago): Promise<FacturaTimbrada>;
+  /** El XML timbrado, tal como lo guarda el proveedor (factura, factura global o complemento). */
   descargarXml(organizacionId: string, facturaId: string): Promise<string>;
+  /** Pide la cancelación al SAT. Con motivo 01 va el folio fiscal de la que la sustituye. */
+  cancelar(organizacionId: string, facturaId: string, motivo: MotivoCancelacion, sustitucion?: string): Promise<ResultadoCancelacion>;
 }
 
 const simulador: ProveedorFacturacion = {
@@ -47,15 +55,49 @@ const simulador: ProveedorFacturacion = {
     revisarComprobante(cfdi);
     return { id: `sim_inv_${randomUUID()}`, uuid: randomUUID().toUpperCase(), fecha: new Date(), total: totalesDelCfdi(cfdi).total };
   },
+  async timbrarPago(_organizacionId, cfdi) {
+    revisarPago(cfdi);
+    return { id: `sim_pay_${randomUUID()}`, uuid: randomUUID().toUpperCase(), fecha: new Date(), total: 0 };
+  },
   async descargarXml(organizacionId, facturaId) {
-    // El simulador no guarda archivos: arma el XML con la factura guardada y un timbre de prueba
+    // El simulador no guarda archivos: arma el XML con lo guardado y un timbre de prueba
     // que siempre sale igual para el mismo folio fiscal.
+    const delProfesional = { profesional: { facturapiOrgId: organizacionId } };
+    const pago = await db.pago.findFirst({
+      where: { facturapiId: facturaId, factura: delProfesional },
+      include: { factura: { include: { renglones: true, profesional: { select: { noCertificado: true } } } } },
+    });
+    if (pago?.uuidComplemento && pago.timbrado) {
+      return xmlPago(comprobanteDePago(pago, pago.factura, pago.factura.profesional.noCertificado), timbreSimulado(pago.uuidComplemento, pago.timbrado));
+    }
+    const global = await db.facturaGlobal.findFirst({
+      where: { facturapiId: facturaId, ...delProfesional },
+      include: { ventas: { include: { renglones: true } }, profesional: { select: { noCertificado: true } } },
+    });
+    if (global?.uuid && global.timbrada) {
+      return xmlCfdi(comprobanteDeGlobal(global, global.ventas, global.profesional.noCertificado), timbreSimulado(global.uuid, global.timbrada));
+    }
     const f = await db.factura.findFirst({
-      where: { facturapiId: facturaId, profesional: { facturapiOrgId: organizacionId } },
-      include: { renglones: true, profesional: { select: { noCertificado: true } } },
+      where: { facturapiId: facturaId, ...delProfesional },
+      include: { renglones: true, profesional: { select: { noCertificado: true } }, sustituye: { select: { uuid: true } } },
     });
     if (!f?.uuid || !f.timbrada) throw new Error("Factura no encontrada en el simulador");
-    return xmlCfdi(comprobanteDeFactura(f, f.profesional.noCertificado), timbreSimulado(f.uuid, f.timbrada));
+    return xmlCfdi(comprobanteDeFactura(f, f.profesional.noCertificado, f.sustituye?.uuid), timbreSimulado(f.uuid, f.timbrada));
+  },
+  async cancelar(organizacionId, facturaId, motivo, sustitucion) {
+    if (motivo === "01" && !sustitucion) throw new ErrorTimbrado("cancelar", "Para el motivo 01 hace falta la factura que la sustituye.");
+    const delProfesional = { profesional: { facturapiOrgId: organizacionId } };
+    // Globales y complementos (total 0) no piden aceptación; las facturas, según el monto y la fecha.
+    const f = await db.factura.findFirst({ where: { facturapiId: facturaId, ...delProfesional } });
+    if (f?.timbrada) {
+      const pide = requiereAceptacion({ total: Number(f.total), receptorRfc: f.receptorRfc, timbrada: f.timbrada, ahora: new Date() });
+      return { estado: pide ? "pendiente" : "cancelada" };
+    }
+    const existe =
+      (await db.facturaGlobal.count({ where: { facturapiId: facturaId, ...delProfesional } })) +
+      (await db.pago.count({ where: { facturapiId: facturaId, factura: delProfesional } }));
+    if (!existe) throw new ErrorTimbrado("cancelar", "El SAT no encuentra ese comprobante.");
+    return { estado: "cancelada" };
   },
 };
 

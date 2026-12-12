@@ -10,8 +10,8 @@ Once bloques, en orden; cada uno se termina antes de abrir el siguiente. Todo co
 | 4 | Pacientes y link con vencimiento, lectura de la constancia | Hecho |
 | 5 | Facturar: motor de reglas con simulador de timbrado | Hecho |
 | 6 | Entregar: PDF y XML de prueba, Mailpit, WhatsApp, descargas | Hecho |
-| 7 | Factura global, pagos pendientes con complemento, cancelaciones | Siguiente |
-| 8 | Resumen del mes y deducibles del paciente | Pendiente |
+| 7 | Factura global, pagos pendientes con complemento, cancelaciones | Hecho |
+| 8 | Resumen del mes y deducibles del paciente | Siguiente |
 | 9 | Ayuda, usuario de recepción, panel de administración, suscripciones | Pendiente |
 | 10 | Pruebas: un caso por concepto y regla, más errores | Pendiente |
 | 11 | FacturAPI: modo de pruebas y luego producción | Pendiente |
@@ -141,7 +141,7 @@ Once bloques, en orden; cada uno se termina antes de abrir el siguiente. Todo co
 ### Pendiente de bloques posteriores
 
 - ~~Agregar productos propios al catálogo con ayuda de la búsqueda de claves.~~ Hecho después del bloque 6 (ver abajo).
-- Factura global de las ventas al público, complemento de pago de lo que quedó pendiente y cancelaciones: bloque 7.
+- ~~Factura global de las ventas al público, complemento de pago de lo que quedó pendiente y cancelaciones.~~ Hecho en el bloque 7.
 
 ## Bloque 6: lo que quedó
 
@@ -211,3 +211,47 @@ A pedido de Uziel: que nadie se trabe por no saberse una clave del SAT, y que In
 - Elegir una opción o crear un producto lo puede hacer quien factura (también recepción): solo agrega productos al
   catálogo, con clave e IVA que pone Fissa; los precios y lo demás del catálogo siguen siendo de dueña/profesional.
 - Las medicinas y alimentos nuevos se ligan a su concepto general del catálogo maestro para heredar sus avisos.
+
+## Bloque 7: lo que quedó
+
+- **Factura global** (`src/lib/facturacion/global.ts`, `/app/facturas/globales`): junta las ventas al público de cada
+  consultorio por periodo (diario, semanal de lunes a domingo, quincenal o mensual; lo elige la dueña o el dueño) y la
+  timbra sola al cierre: con un cron diario (`GET /api/cron/factura-global` con `Authorization: Bearer $CRON_SECRET`) y,
+  por si no corrió, al abrir Inicio o Facturas globales. Va a «PUBLICO EN GENERAL» (XAXX010101000, régimen 616, uso S01,
+  código postal del consultorio) con InformacionGlobal, en una sola exhibición, cada venta como concepto «Venta»
+  (01010101, ACT) con su número de ticket. La forma de pago es la de mayor importe. Si falla, el folio se devuelve y
+  aparece en Pendientes con «Volver a intentar».
+- **Una venta que al final sí pide factura**: desde su detalle se elige al paciente. Si su global no se ha timbrado,
+  simplemente sale de ella. Si ya se timbró, al timbrarse la nominativa Fissa cancela la global con motivo 04 y la vuelve
+  a expedir con las demás ventas (fila 11 de la hoja). Si al paciente le faltan datos, sale el link de siempre.
+- **Pagos pendientes** (detalle de una factura a crédito): saldo, lista de pagos y «Registrar pago» (cuánto, cuándo y
+  cómo; propone lo que falta y hoy). Al registrarlo se timbra el **complemento de pago 2.0** con parcialidad, saldo
+  anterior, pagado, saldo insoluto y los impuestos en proporción a lo pagado, y se le manda al paciente con PDF y XML.
+  Cada pago se puede cancelar (el último primero). Filtro «Por cobrar» en Facturas y la tarjeta de Inicio lo abre.
+- **Cancelaciones** (detalle de una factura timbrada, solo dueño y profesional adicional), con los motivos en palabras:
+  «Tiene un error y la voy a rehacer» (01: Facturar se abre con sus datos; la nueva lleva la relación 04 y al timbrarse
+  se cancela la original), «Tiene un error y no la voy a rehacer» (02) y «La consulta o la venta no se hizo» (03).
+  No deja cancelar con pagos vigentes ni después de abril del año siguiente. Si es de más de $1,000 y no es del mismo
+  día o el siguiente, queda pendiente de que el paciente acepte; en el simulador hay botones para hacer de paciente.
+  La cancelada muestra el motivo, enlaza a su sustituta y su PDF lleva la marca «CANCELADA». Filtro «Canceladas».
+- El folio del consultorio lo comparten facturas, globales y complementos de pago.
+- XML de una global, una sustituta y un complemento de pago bajados de la app validados contra los esquemas oficiales
+  del SAT (`cfdv40.xsd`, `Pagos20.xsd`, `TimbreFiscalDigitalv11.xsd`). 25 pruebas unitarias nuevas y
+  `tests/e2e/bloque-7.cjs` con 49 revisiones. El ZIP del mes ahora incluye las globales y los complementos de pago, y cada PDF se hace en un tercio del tiempo (las fuentes se descomprimen una sola vez).
+
+### Decisiones de implementación
+
+- La semana de la global se corta en el cambio de mes, para que cada global ampare un solo mes (InformacionGlobal solo
+  admite un mes). La periodicidad bimestral no se ofrece: es del antiguo RIF.
+- La global guarda sus conceptos tal como se timbraron: si después una venta pasa a nombre de un paciente, la global
+  cancelada se puede seguir descargando igual.
+- El complemento se timbra en el momento de registrar el pago (no se juntan pagos del mes): así nunca se pasa del día 5.
+- Las ventas al público cuentan como facturadas en Inicio cuando se timbra su global.
+
+### Por revisar
+
+- Con FacturAPI (bloque 11), la respuesta del paciente a una cancelación llega del SAT: hay que consultar su estado
+  periódicamente (`respuestaDeCancelacion` ya está lista para eso).
+- Nota de crédito (egreso) para correcciones después del plazo de cancelación: no está en la hoja; se decide con el
+  contador.
+

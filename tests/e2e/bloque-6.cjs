@@ -171,7 +171,7 @@ const esperarCorreo = async (para, asunto) => {
   const mes = new Date(Date.now() - 6 * 3600_000).toISOString().slice(0, 7);
   await p.goto(B + '/app/facturas');
   ok(await p.getByRole('button', { name: 'Descargar ZIP' }).isVisible(), 'el listado ofrece descargar el mes');
-  const zip = await p.request.get(`${B}/app/facturas/descargar?mes=${mes}`);
+  const zip = await p.request.get(`${B}/app/facturas/descargar?mes=${mes}`, { timeout: 120_000 }); // con muchas facturas de pruebas anteriores tarda
   const cuerpo = await zip.body();
   ok(zip.headers()['content-type'] === 'application/zip' && cuerpo.subarray(0, 2).toString() === 'PK', 'descarga el ZIP del mes');
   ok(cuerpo.includes(`xml/Factura_A-${folio}_MISC491214B86.xml`) && cuerpo.includes(`pdf/Factura_A-${folio}_MISC491214B86.pdf`), 'con el XML y el PDF de cada factura');

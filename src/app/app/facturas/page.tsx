@@ -5,6 +5,7 @@ import { requerirProfesional } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { pesos } from "@/lib/dinero";
 import { fechaCorta } from "@/lib/fechas";
+import { saldoDe } from "@/lib/fiscal/pagos";
 import { puede } from "@/lib/permisos";
 import { ESTADO_FACTURA, folioDe } from "./etiquetas";
 
@@ -14,7 +15,9 @@ const FILTROS = [
   { clave: "todas", texto: "Todas" },
   { clave: "timbradas", texto: "Timbradas" },
   { clave: "pendientes", texto: "Por timbrar" },
+  { clave: "cobrar", texto: "Por cobrar" },
   { clave: "publico", texto: "Ventas al público" },
+  { clave: "canceladas", texto: "Canceladas" },
 ] as const;
 
 /** Los últimos 12 meses en la Ciudad de México, del más reciente al más viejo: [«2026-12», «diciembre de 2026»]. */
@@ -31,19 +34,27 @@ const ESTADOS = {
   todas: undefined,
   timbradas: "TIMBRADA",
   pendientes: "BORRADOR",
+  cobrar: "TIMBRADA",
   publico: "VENTA_PUBLICO",
+  canceladas: "CANCELADA",
 } as const;
 
 export default async function Facturas({ searchParams }: PageProps<"/app/facturas">) {
   const { usuario, profesional } = await requerirProfesional("facturar");
   const parametros = await searchParams;
   const filtro = (FILTROS.find((f) => f.clave === parametros.ver)?.clave ?? "todas") as keyof typeof ESTADOS;
-  const facturas = await db.factura.findMany({
-    where: { profesionalId: profesional.id, ...(ESTADOS[filtro] ? { estado: ESTADOS[filtro] } : {}) },
+  const todas = await db.factura.findMany({
+    where: {
+      profesionalId: profesional.id,
+      ...(ESTADOS[filtro] ? { estado: ESTADOS[filtro] } : {}),
+      ...(filtro === "cobrar" ? { metodoPago: "PPD" } : {}),
+    },
     orderBy: { creado: "desc" },
     take: 200,
-    include: { paciente: { select: { nombre: true } } },
+    include: { paciente: { select: { nombre: true } }, pagos: { where: { cancelado: null, uuidComplemento: { not: null } }, select: { monto: true, cancelado: true } } },
   });
+  const conSaldo = todas.map((f) => ({ ...f, saldo: f.metodoPago === "PPD" && f.estado === "TIMBRADA" ? saldoDe(f.total, f.pagos).saldo : 0 }));
+  const facturas = filtro === "cobrar" ? conSaldo.filter((f) => f.saldo > 0) : conSaldo;
 
   return (
     <div className="space-y-6">
@@ -52,7 +63,12 @@ export default async function Facturas({ searchParams }: PageProps<"/app/factura
           <h1 className="text-2xl font-semibold">Facturas</h1>
           <p className="text-gris">Lo que has facturado y lo que espera datos del paciente.</p>
         </div>
-        <BotonLink href="/app/facturar">Facturar</BotonLink>
+        <div className="flex flex-wrap gap-2">
+          <BotonLink href="/app/facturas/globales" variante="secundario">
+            Facturas globales
+          </BotonLink>
+          <BotonLink href="/app/facturar">Facturar</BotonLink>
+        </div>
       </div>
       {parametros.descartada && <Aviso>Borrador descartado.</Aviso>}
       <nav className="flex flex-wrap gap-2" aria-label="Filtrar facturas">
@@ -83,8 +99,10 @@ export default async function Facturas({ searchParams }: PageProps<"/app/factura
                     </span>
                   </span>
                   <span className="flex items-center gap-3">
+                    {f.saldo > 0 && <Etiqueta tono="ambar">Falta {pesos(f.saldo)}</Etiqueta>}
+                    {f.cancelacionSolicitada && f.estado === "TIMBRADA" && <Etiqueta tono="ambar">Cancelación pendiente</Etiqueta>}
                     <Etiqueta tono={e.tono}>{e.texto}</Etiqueta>
-                    <span className="font-semibold">{pesos(f.total)}</span>
+                    <span className={`font-semibold ${f.estado === "CANCELADA" ? "text-gris line-through" : ""}`}>{pesos(f.total)}</span>
                   </span>
                 </Link>
               </li>

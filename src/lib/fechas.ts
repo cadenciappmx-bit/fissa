@@ -8,3 +8,6 @@ export function fechaCorta(fecha: Date): string {
 export function fechaConHora(fecha: Date): string {
   return fecha.toLocaleString("es-MX", { day: "numeric", month: "long", hour: "numeric", minute: "2-digit", timeZone: ZONA });
 }
+
+/** Cierra una frase con punto sin repetirlo («… a las 6:39 p.m.» no lleva otro). */
+export const conPunto = (texto: string) => (texto.endsWith(".") ? texto : `${texto}.`);

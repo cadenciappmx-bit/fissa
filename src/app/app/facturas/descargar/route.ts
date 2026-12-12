@@ -1,9 +1,24 @@
 import { zipSync } from "fflate";
 import { requerirProfesional } from "@/lib/auth";
 import { db } from "@/lib/db";
-import { incluirParaEntregar, nombreArchivo, pdfDeFactura, respuestaArchivo, xmlDeFactura } from "@/lib/facturacion/entregar";
+import {
+  incluirGlobalParaEntregar,
+  incluirPagoParaEntregar,
+  incluirParaEntregar,
+  nombreArchivo,
+  nombreArchivoGlobal,
+  nombreArchivoPago,
+  pdfDeFactura,
+  pdfDeGlobal,
+  pdfDePago,
+  respuestaArchivo,
+  xmlDeFactura,
+  xmlDeGlobal,
+  xmlDePago,
+} from "@/lib/facturacion/entregar";
 
-// Todas las facturas timbradas de un mes en un ZIP (XML y PDF), para guardarlas o dárselas al contador.
+// Todas las facturas timbradas de un mes en un ZIP (XML y PDF), con las globales y los complementos de pago,
+// para guardarlas o dárselas al contador.
 // ?mes=AAAA-MM. La Ciudad de México está en UTC−6 todo el año desde 2022.
 export async function GET(request: Request) {
   const { profesional } = await requerirProfesional("resumen");
@@ -20,13 +35,38 @@ export async function GET(request: Request) {
     orderBy: [{ serie: "asc" }, { folio: "asc" }],
     take: 2000,
   });
-  if (!facturas.length) return new Response("No hay facturas timbradas en ese mes", { status: 404 });
+  const [globales, pagos] = await Promise.all([
+    db.facturaGlobal.findMany({
+      where: { profesionalId: profesional.id, estado: { in: ["TIMBRADA", "CANCELADA"] }, timbrada: { gte: desde, lt: hasta } },
+      include: incluirGlobalParaEntregar,
+      orderBy: [{ serie: "asc" }, { folio: "asc" }],
+      take: 500,
+    }),
+    db.pago.findMany({
+      where: { factura: { profesionalId: profesional.id }, uuidComplemento: { not: null }, timbrado: { gte: desde, lt: hasta } },
+      include: incluirPagoParaEntregar,
+      orderBy: [{ serie: "asc" }, { folio: "asc" }],
+      take: 2000,
+    }),
+  ]);
+  if (!facturas.length && !globales.length && !pagos.length) return new Response("No hay facturas timbradas en ese mes", { status: 404 });
 
   const archivos: Record<string, Uint8Array> = {};
+  const texto = (xml: string) => new TextEncoder().encode(xml);
   for (const f of facturas) {
     const xml = await xmlDeFactura(f);
-    archivos[`xml/${nombreArchivo(f, "xml")}`] = new TextEncoder().encode(xml);
+    archivos[`xml/${nombreArchivo(f, "xml")}`] = texto(xml);
     archivos[`pdf/${nombreArchivo(f, "pdf")}`] = await pdfDeFactura(f, xml);
+  }
+  for (const g of globales) {
+    const xml = await xmlDeGlobal(g);
+    archivos[`globales/${nombreArchivoGlobal(g, "xml")}`] = texto(xml);
+    archivos[`globales/${nombreArchivoGlobal(g, "pdf")}`] = await pdfDeGlobal(g, xml);
+  }
+  for (const p of pagos) {
+    const xml = await xmlDePago(p);
+    archivos[`pagos/${nombreArchivoPago(p, "xml")}`] = texto(xml);
+    archivos[`pagos/${nombreArchivoPago(p, "pdf")}`] = await pdfDePago(p, xml);
   }
   return respuestaArchivo(zipSync(archivos, { level: 6 }), `Facturas_${mes}.zip`, "application/zip");
 }

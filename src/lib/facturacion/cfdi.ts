@@ -3,6 +3,7 @@
 // sin tasa ni importe; tasa 0% va con factor «Tasa», tasa 0 e importe 0.
 import { r2, sumaPorTasa, type ResultadoMotor } from "../fiscal/motor";
 import { TASA } from "../fiscal/iva";
+import { fechaCfdi, impuestosDelPago, type DatosComprobante, type DatosPago } from "./xml";
 
 export type ImpuestoCfdi =
   | { type: "IVA"; factor: "Tasa"; rate: number; withholding?: false }
@@ -16,6 +17,8 @@ export type CfdiEntrada = {
     quantity: number;
     product: {
       description: string;
+      /** NoIdentificacion: en la factura global, el número del ticket. */
+      sku?: string;
       product_key: string;
       unit_key: string;
       price: number; // valor unitario sin IVA, 6 decimales
@@ -30,6 +33,33 @@ export type CfdiEntrada = {
   series?: string;
   folio_number?: number;
   currency: "MXN";
+  /** Factura global: periodo que ampara (InformacionGlobal). */
+  global?: { periodicity: "day" | "week" | "fortnight" | "month" | "two_months"; months: string; year: number };
+  /** Por ejemplo 04 (sustitución) con el folio fiscal de la factura que reemplaza. */
+  related_documents?: { relationship: string; documents: string[] }[];
+};
+
+/** Complemento de pago (CFDI tipo P) en el formato de FacturAPI. */
+export type CfdiPago = {
+  type: "P";
+  customer: CfdiEntrada["customer"];
+  complements: {
+    type: "pago";
+    data: {
+      payment_form: string;
+      date: string; // AAAA-MM-DD
+      related_documents: {
+        uuid: string;
+        amount: number;
+        installment: number;
+        last_balance: number;
+        taxability: "02";
+        taxes: { base: number; type: "IVA" | "ISR"; factor: "Tasa" | "Exento"; rate?: number; withholding?: boolean }[];
+      }[];
+    }[];
+  }[];
+  series?: string;
+  folio_number?: number;
 };
 
 export function construirCfdi(r: ResultadoMotor, opciones: { serie: string; folio: number; email?: string | null }): CfdiEntrada {
@@ -94,4 +124,80 @@ export function totalesDelCfdi(c: CfdiEntrada) {
   const tras = sumaPorTasa(trasladados);
   const ret = r2(r2(isr) + r2(ivaRet)); // retenciones: una por impuesto
   return { subtotal: sub, trasladados: tras, retenidos: ret, total: r2(sub + tras - ret) };
+}
+
+const PERIODICIDAD_PROVEEDOR = { "01": "day", "02": "week", "03": "fortnight", "04": "month", "05": "two_months" } as const;
+
+/** Del comprobante ya armado (factura global) al formato del proveedor. */
+export function cfdiDesdeComprobante(d: DatosComprobante): CfdiEntrada {
+  return {
+    type: "I",
+    customer: { legal_name: d.receptor.nombre, tax_id: d.receptor.rfc, tax_system: d.receptor.regimen, address: { zip: d.receptor.codigoPostal } },
+    items: d.renglones.map((r) => ({
+      quantity: r.cantidad,
+      product: {
+        description: r.descripcion,
+        ...(r.noIdentificacion ? { sku: r.noIdentificacion } : {}),
+        product_key: r.claveSat,
+        unit_key: r.unidad,
+        price: r.valorUnitario,
+        tax_included: false,
+        taxability: "02",
+        taxes: [r.tratamiento === "EXENTO" ? { type: "IVA", factor: "Exento" } : { type: "IVA", factor: "Tasa", rate: TASA[r.tratamiento] }],
+      },
+    })),
+    use: d.usoCfdi,
+    payment_form: d.formaPago,
+    payment_method: d.metodoPago,
+    series: d.serie,
+    folio_number: d.folio,
+    currency: "MXN",
+    ...(d.global ? { global: { periodicity: PERIODICIDAD_PROVEEDOR[d.global.periodicidad], months: d.global.meses, year: d.global.anio } } : {}),
+    ...(d.relacionados ? { related_documents: [{ relationship: d.relacionados.tipoRelacion, documents: d.relacionados.uuids }] } : {}),
+  };
+}
+
+/** Complemento de pago en el formato del proveedor. */
+export function cfdiDePago(d: DatosPago): CfdiPago {
+  const imp = impuestosDelPago(d.documento);
+  return {
+    type: "P",
+    customer: { legal_name: d.receptor.nombre, tax_id: d.receptor.rfc, tax_system: d.receptor.regimen, address: { zip: d.receptor.codigoPostal } },
+    complements: [
+      {
+        type: "pago",
+        data: [
+          {
+            payment_form: d.formaPago,
+            date: fechaCfdi(d.fechaPago).slice(0, 10),
+            related_documents: [
+              {
+                uuid: d.documento.uuid,
+                amount: d.documento.pagado,
+                installment: d.documento.parcialidad,
+                last_balance: d.documento.saldoAnterior,
+                taxability: "02",
+                taxes: [
+                  ...imp.traslados.map((t) =>
+                    t.importe === null
+                      ? { base: t.base, type: "IVA" as const, factor: "Exento" as const }
+                      : { base: t.base, type: "IVA" as const, factor: "Tasa" as const, rate: TASA[t.tratamiento] },
+                  ),
+                  ...imp.retenciones.map((r) => ({
+                    base: r.base,
+                    type: r.impuesto === "001" ? ("ISR" as const) : ("IVA" as const),
+                    factor: "Tasa" as const,
+                    rate: r.tasa,
+                    withholding: true,
+                  })),
+                ],
+              },
+            ],
+          },
+        ],
+      },
+    ],
+    series: d.serie,
+    folio_number: d.folio,
+  };
 }

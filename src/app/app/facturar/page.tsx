@@ -6,7 +6,7 @@ import { db } from "@/lib/db";
 import { conceptoParaPantalla, INCLUIR_MAESTRO } from "@/lib/facturacion/conceptos";
 import { emisorParaMotor } from "@/lib/facturacion/emitir";
 import { datosCompletos, personaDeRfc } from "@/lib/pacientes/datos";
-import { Facturar, type PacienteUI } from "./facturar";
+import { Facturar, type CorrigeUI, type PacienteUI } from "./facturar";
 
 export const metadata: Metadata = { title: "Facturar" };
 
@@ -51,12 +51,44 @@ export default async function PaginaFacturar({ searchParams }: PageProps<"/app/f
   }));
   const pacienteInicial = typeof parametros.paciente === "string" ? parametros.paciente : null;
 
+  // ?corrige=<id>: rehacer una factura timbrada (la nueva la sustituye y la original se cancela con motivo 01).
+  const original =
+    typeof parametros.corrige === "string"
+      ? await db.factura.findFirst({
+          where: { id: parametros.corrige, profesionalId: profesional.id, estado: "TIMBRADA", cancelacionSolicitada: null },
+          include: { renglones: { orderBy: { orden: "asc" } }, sustituta: { select: { estado: true } } },
+        })
+      : null;
+  const activos = new Set(conceptosUI.map((c) => c.id));
+  const corrige: CorrigeUI | null =
+    original && (!original.sustituta || original.sustituta.estado === "BORRADOR")
+      ? {
+          id: original.id,
+          folio: `${original.serie}-${original.folio}`,
+          consultorioId: original.consultorioId,
+          pacienteId: original.pacienteId,
+          lineas: original.renglones
+            .filter((r) => r.conceptoId && activos.has(r.conceptoId))
+            .map((r) => ({
+              conceptoId: r.conceptoId!,
+              cantidad: Number(r.cantidad),
+              precio: Number(r.precioCapturado),
+              descripcion: r.descripcion,
+            })),
+          pago: original.metodoPago === "PPD" ? "pendiente" : (original.formaPago as CorrigeUI["pago"]),
+          usoCfdi: original.usoCfdi || null,
+        }
+      : null;
+
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-2xl font-semibold">Facturar</h1>
+        <h1 className="text-2xl font-semibold">{corrige ? `Rehacer la factura ${corrige.folio}` : "Facturar"}</h1>
         <p className="text-gris">El IVA, el uso y las retenciones se ponen solos según tu profesión, tu consultorio y tu paciente.</p>
       </div>
+      {typeof parametros.corrige === "string" && !corrige && (
+        <Aviso tipo="aviso">Esa factura ya no se puede rehacer: puede que ya esté cancelada o que ya tenga otra que la sustituye.</Aviso>
+      )}
       <Facturar
         emisor={{ ...emisorParaMotor(profesional), sellosVencen: profesional.sellosVencen?.toISOString() ?? null }}
         consultorios={consultorios.map((c) => ({
@@ -73,6 +105,7 @@ export default async function PaginaFacturar({ searchParams }: PageProps<"/app/f
         usos={catalogos.usosCfdi}
         pacienteInicial={pacientesUI.some((p) => p.id === pacienteInicial) ? pacienteInicial : null}
         ahora={new Date().toISOString()}
+        corrige={corrige}
       />
     </div>
   );

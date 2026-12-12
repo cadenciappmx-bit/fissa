@@ -22,6 +22,7 @@ npm run dev                   # abre http://localhost:3000
 Los correos de prueba (las facturas que manda la app) no salen a internet: se ven en http://localhost:8025.
 
 Para ver un bloque nuevo: detén la app (Ctrl+C) y corre `git pull`, `npm install`, `npm run preparar` y `npm run dev`.
+El bloque 7 cambia las tablas: si no corres `npm run preparar`, al menos corre `npx prisma migrate deploy`.
 
 Cuentas de ejemplo después de sembrar:
 
@@ -62,7 +63,7 @@ python3 scripts/sat/generar_catalogos.py catCFDI_V_4_AAAAMMDD.xls
 | --- | --- |
 | `npm run preparar` | Crea `.env` si falta, actualiza las tablas y carga catálogo y cuentas de ejemplo |
 | `npm run dev` | App en modo desarrollo |
-| `npm test` | Pruebas unitarias (catálogo, sesión, RFC, códigos postales, IVA, sellos, pacientes, constancia, motor de reglas, comprobante, XML, PDF) |
+| `npm test` | Pruebas unitarias (catálogo, sesión, RFC, códigos postales, IVA, sellos, pacientes, constancia, motor de reglas, comprobante, XML, PDF, factura global, pagos y cancelaciones) |
 | `npm run lint` | Revisión de estilo |
 | `npm run build` | Compilación de producción |
 | `npm run db:migrar` | Crea una migración tras cambiar `prisma/schema.prisma` |
@@ -81,5 +82,5 @@ src/lib/sat/            RFC, códigos postales, revisión de sellos, lectura de 
 src/lib/pacientes/      Datos fiscales del paciente y links con vencimiento
 src/lib/facturacion/    Comprobante, XML, PDF, entrega y servicio de timbrado (simulador hasta el bloque 11)
 src/lib/auth.ts         Sesión, usuario actual y permisos por rol
-tests/                  Pruebas unitarias; tests/e2e/ las de punta a punta por bloque (node tests/e2e/bloque-6.cjs con la app corriendo; tests/e2e/claves-y-tablero.cjs para productos e Inicio)
+tests/                  Pruebas unitarias; tests/e2e/ las de punta a punta por bloque (node tests/e2e/bloque-7.cjs con la app corriendo; tests/e2e/claves-y-tablero.cjs para productos e Inicio)
 ```

@@ -7,8 +7,10 @@ import { datosCompletos, personaDeRfc } from "@/lib/pacientes/datos";
 import { profesionPorClave } from "@/lib/profesiones";
 import { notaParaProfesional } from "@/lib/fiscal/notas";
 import { buscarClave } from "@/lib/sat/claves";
+import { cancelarFactura } from "./cancelar";
 import { construirCfdi, totalesDelCfdi } from "./cfdi";
 import { enviarFacturaPorCorreo } from "./entregar";
+import { sacarDeGlobal } from "./global";
 import { ErrorTimbrado, proveedorFacturacion } from "./proveedor";
 
 // Emisión de facturas: arma la entrada del motor con datos de la base, guarda y timbra.
@@ -154,6 +156,7 @@ export async function timbrarBorrador(facturaId: string): Promise<ResultadoTimbr
       profesional: true,
       consultorio: true,
       paciente: true,
+      sustituye: { select: { id: true, uuid: true, estado: true } },
       renglones: { orderBy: { orden: "asc" }, include: { concepto: { include: { maestro: { select: { confianza: true, nota: true } } } } } },
     },
   });
@@ -198,6 +201,9 @@ export async function timbrarBorrador(facturaId: string): Promise<ResultadoTimbr
     db.consultorio.updateMany({ where: { id: f.consultorioId, folioSiguiente: folio + 1 }, data: { folioSiguiente: folio } });
 
   const cfdi = construirCfdi(r, { serie: f.consultorio.serie, folio, email: f.paciente.email });
+  // Si corrige otra factura, va relacionada como sustitución (04) de la original.
+  const sustituye = f.sustituye?.estado === "TIMBRADA" && f.sustituye.uuid ? f.sustituye : null;
+  if (sustituye) cfdi.related_documents = [{ relationship: "04", documents: [sustituye.uuid!] }];
   if (totalesDelCfdi(cfdi).total !== r.total) {
     await devolverFolio();
     return soltar("Los totales no cuadran. Avísanos desde Ayuda para revisarlo.");
@@ -243,6 +249,10 @@ export async function timbrarBorrador(facturaId: string): Promise<ResultadoTimbr
       },
     }),
   ]);
+  // Ya timbrada la sustituta, se cancela la original (motivo 01). Si no se puede, el detalle lo dice y se reintenta.
+  if (sustituye) await cancelarFactura(sustituye.id, "01");
+  // Si era una venta de una factura global ya timbrada, la global se cancela (04) y se vuelve a expedir sin ella.
+  if (f.facturaGlobalId) await sacarDeGlobal(facturaId);
   // Si se pidió, se manda por correo en cuanto se timbra; si falla, la factura queda timbrada y se reintenta desde su detalle.
   if (f.correoAlTimbrar && f.paciente.email) await enviarFacturaPorCorreo(facturaId, f.paciente.email);
   return { ok: true };
