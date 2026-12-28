@@ -50,6 +50,7 @@ export default async function DetalleFactura({ params, searchParams }: PageProps
   });
   if (!f) notFound();
   const puedeCancelar = puede(usuario.rol, "cancelar");
+  const puedeConfigurar = puede(usuario.rol, "configuracion");
   const pagos = f.pagos.filter((p) => p.uuidComplemento);
   const saldo = saldoDe(f.total, pagos);
   const revision = revisarCancelacion({ ...f, pagosActivos: pagos.filter((p) => !p.cancelado).length }, ahora);
@@ -216,6 +217,14 @@ export default async function DetalleFactura({ params, searchParams }: PageProps
                 Corregir los datos de {f.paciente.nombre}
               </Link>{" "}
               y vuelve a timbrar.
+            </>
+          )}
+          {/conectada al servicio de timbrado/.test(f.error) && puedeConfigurar && (
+            <>
+              {" "}
+              <Link href="/app/alta/datos-fiscales" className="font-semibold underline">
+                Subir mis sellos
+              </Link>
             </>
           )}
         </Aviso>

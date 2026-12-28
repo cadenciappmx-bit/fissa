@@ -7,7 +7,7 @@ import { requerirProfesional } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { agregarServiciosDePlantilla } from "@/lib/catalogo/cuenta";
 import { indiceVigenteONulo } from "@/lib/catalogo/servidor";
-import { proveedorFacturacion } from "@/lib/facturacion/proveedor";
+import { ErrorTimbrado, proveedorFacturacion } from "@/lib/facturacion/proveedor";
 import { profesionPorClave } from "@/lib/profesiones";
 import { buscarCodigoPostal, type CodigoPostal } from "@/lib/sat/codigos-postales";
 import { validarRfc } from "@/lib/sat/rfc";
@@ -266,17 +266,33 @@ async function guardarDatosFiscalesSinValores(form: FormData): Promise<Estado> {
 
   const proveedor = proveedorFacturacion();
   let organizacionId = actual.facturapiOrgId;
-  if (!organizacionId) {
-    organizacionId = (await proveedor.crearOrganizacion({ profesionalId: actual.id, nombre: d.razonSocial })).organizacionId;
+  const nuevaOrganizacion = !organizacionId || !proveedor.esOrganizacionPropia(organizacionId);
+  // Una organización nueva en el servicio de timbrado necesita los sellos: Fissa no los guarda para mandarlos después.
+  if (nuevaOrganizacion && !sellos && actual.facturapiOrgId) {
+    return { campos: { cer: "Sube de nuevo tu certificado (.cer) y tu llave (.key) para conectar tu cuenta con el servicio de timbrado." } };
   }
-  await proveedor.actualizarDatosFiscales(organizacionId, {
-    rfc: rfc.rfc,
-    razonSocial: d.razonSocial,
-    regimenFiscal: d.regimenFiscal,
-    cpFiscal: d.cpFiscal,
-  });
-  if (sellos && cer && key && d.contrasena) {
-    await proveedor.subirSellos(organizacionId, { cer, key, contrasena: d.contrasena });
+  let paso: "organizacion" | "datos" | "sellos" = "organizacion";
+  try {
+    if (nuevaOrganizacion) {
+      organizacionId = (await proveedor.crearOrganizacion({ profesionalId: actual.id, nombre: d.razonSocial })).organizacionId;
+    }
+    paso = "datos";
+    await proveedor.actualizarDatosFiscales(organizacionId!, {
+      rfc: rfc.rfc,
+      razonSocial: d.razonSocial,
+      regimenFiscal: d.regimenFiscal,
+      cpFiscal: d.cpFiscal,
+    });
+    if (sellos && cer && key && d.contrasena) {
+      paso = "sellos";
+      await proveedor.subirSellos(organizacionId!, { cer, key, contrasena: d.contrasena });
+    }
+  } catch (e) {
+    // El servicio de timbrado revisa los sellos ante el SAT: lo que diga va en el campo del certificado.
+    if (e instanceof ErrorTimbrado && paso === "sellos") return { campos: { cer: `El servicio de timbrado no aceptó tus sellos: ${e.message}` } };
+    if (e instanceof ErrorTimbrado) return { error: `El servicio de timbrado no aceptó tus datos fiscales: ${e.message}` };
+    console.error("Alta: no se pudo conectar con el servicio de timbrado", e instanceof Error ? e.message : e);
+    return { error: "No pudimos conectar con el servicio de timbrado. Tus datos no se guardaron; intenta de nuevo en unos minutos." };
   }
 
   await db.profesional.update({
@@ -286,7 +302,7 @@ async function guardarDatosFiscalesSinValores(form: FormData): Promise<Estado> {
       razonSocial: d.razonSocial,
       regimenFiscal: d.regimenFiscal,
       cpFiscal: d.cpFiscal,
-      facturapiOrgId: organizacionId,
+      facturapiOrgId: organizacionId!,
       ...(sellos ? { noCertificado: sellos.noCertificado, sellosVencen: sellos.vence } : {}),
     },
   });

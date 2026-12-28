@@ -217,7 +217,7 @@ export async function timbrarBorrador(facturaId: string): Promise<ResultadoTimbr
     timbrada = await proveedorFacturacion().timbrar(f.profesional.facturapiOrgId, cfdi);
   } catch (e) {
     await devolverFolio();
-    if (e instanceof ErrorTimbrado) return soltar(`El servicio de timbrado la rechazó: ${e.message}`);
+    if (e instanceof ErrorTimbrado) return soltar(e.codigo === "organizacion" ? e.message : `El servicio de timbrado la rechazó: ${e.message}`);
     return soltar("No pudimos conectar con el servicio de timbrado. Intenta de nuevo en unos minutos.");
   }
 

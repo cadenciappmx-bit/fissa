@@ -78,7 +78,7 @@ export async function registrarPago(d: {
   } catch (e) {
     await db.pago.delete({ where: { id: pago.id } });
     await devolverFolio();
-    if (e instanceof ErrorTimbrado) return { ok: false, error: `El servicio de timbrado lo rechazó: ${e.message}` };
+    if (e instanceof ErrorTimbrado) return { ok: false, error: e.codigo === "organizacion" ? e.message : `El servicio de timbrado lo rechazó: ${e.message}` };
     return { ok: false, error: "No pudimos conectar con el servicio de timbrado. Intenta de nuevo en unos minutos." };
   }
   await db.pago.update({

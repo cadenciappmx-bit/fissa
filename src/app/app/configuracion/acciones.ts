@@ -7,6 +7,7 @@ import { cifrar } from "@/lib/cifrado";
 import { correoSencillo, enviarCorreo } from "@/lib/correo";
 import { db } from "@/lib/db";
 import { fechaCorta } from "@/lib/fechas";
+import { revisarConexionFacturapi } from "@/lib/facturacion/proveedor";
 import { urlBase } from "@/lib/pacientes/links";
 import { PLAN, periodoValido, nombrePeriodo } from "@/lib/plan";
 import { NOMBRE_ROL } from "@/lib/permisos";
@@ -132,4 +133,17 @@ export async function avisarPago(_: EstadoConfig, form: FormData): Promise<Estad
   });
   refresh();
   return { ok: "Gracias: confirmamos tu pago en un día hábil y te avisamos por correo." };
+}
+
+// ── Conexión con el servicio de timbrado ────────────────────────────────────
+
+export async function revisarConexion(): Promise<void> {
+  const { profesional } = await requerirProfesional("configuracion");
+  try {
+    const p = await db.profesional.findUniqueOrThrow({ where: { id: profesional.id }, select: { id: true, facturapiOrgId: true } });
+    await revisarConexionFacturapi(p);
+  } catch (e) {
+    console.error("Configuración: no se pudo revisar la conexión con FacturAPI", e instanceof Error ? e.message : e);
+  }
+  refresh();
 }

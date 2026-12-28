@@ -2,6 +2,20 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Etiqueta, Tarjeta } from "@/components/ui";
+import type { EstadoOrganizacion } from "@/lib/facturacion/facturapi";
+
+const PENDIENTE: Record<EstadoOrganizacion["pendientes"][number], string> = {
+  legal: "datos fiscales",
+  certificate: "sellos (CSD)",
+  manifiesto: "carta manifiesto",
+};
+/** El id de la organización no es secreto, pero tampoco hace falta mostrarlo completo. */
+function organizacionEnPalabras(id: string | null): string {
+  if (!id) return "Aún sin organización de timbrado (no ha terminado el alta).";
+  if (id.startsWith("sim_")) return "Simulador de Fissa (pruebas).";
+  if (id === "fapi_org_unica") return "FacturAPI, organización única de Fissa (sin su propio RFC).";
+  return `FacturAPI, su propia organización (…${id.slice(-6)}).`;
+}
 import { requerirUsuario } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { pesos } from "@/lib/dinero";
@@ -155,6 +169,21 @@ export default async function Cliente({ params }: PageProps<"/admin/clientes/[id
                 ))}
               </tbody>
             </table>
+          </Tarjeta>
+          <Tarjeta className="space-y-2">
+            <h2 className="text-lg font-semibold">Timbrado</h2>
+            <p className="text-sm">{organizacionEnPalabras(p.facturapiOrgId)}</p>
+            {(() => {
+              const est = p.facturapiEstado as EstadoOrganizacion | null;
+              if (!est) return <p className="text-sm text-gris">Sin consultar el estado en FacturAPI.</p>;
+              return (
+                <p className="text-sm text-gris">
+                  {est.listaParaProduccion ? "Lista para producción" : `Le falta: ${est.pendientes.map((k) => PENDIENTE[k]).join(", ") || "—"}`}
+                  {est.rfc && ` · RFC en FacturAPI ${est.rfc}`}
+                  {p.facturapiRevisado && ` · revisado el ${fechaCorta(p.facturapiRevisado)}`}
+                </p>
+              );
+            })()}
           </Tarjeta>
           <Tarjeta>
             <FormularioNota profesionalId={p.id} nota={p.notaAdmin ?? ""} />

@@ -7,10 +7,13 @@ import { pesos } from "@/lib/dinero";
 import { fechaConAnio, fechaCorta } from "@/lib/fechas";
 import { urlBase } from "@/lib/pacientes/links";
 import { descifrar } from "@/lib/cifrado";
+import { URL_CARTA_MANIFIESTO, modoFacturapi } from "@/lib/facturacion/facturapi";
+import { proveedorFacturacion, revisarConexionFacturapi, usaOrganizacionUnica, type EstadoOrganizacion } from "@/lib/facturacion/proveedor";
 import { ETIQUETA_ESTADO, PLAN, nombrePeriodo, periodoPorPagar, periodoSiguiente } from "@/lib/plan";
 import { cuentaDe, datosTransferencia } from "@/lib/plan-datos";
 import { NOMBRE_ROL, puede } from "@/lib/permisos";
 import { CopiarLink } from "../pacientes/formularios";
+import { revisarConexion } from "./acciones";
 import { BotonCambioUsuario, BotonCancelarInvitacion, FormularioAvisoPago, FormularioContrasena, FormularioInvitar } from "./formularios";
 
 export const metadata: Metadata = { title: "Configuración" };
@@ -29,6 +32,8 @@ export default async function Configuracion() {
 
       {esDueno && <Plan profesionalId={profesional.id} ahora={ahora} />}
       {esDueno && <Usuarios profesionalId={profesional.id} yo={usuario.id} ahora={ahora} />}
+
+      {esDueno && proveedorFacturacion().nombre === "facturapi" && <Timbrado profesionalId={profesional.id} ahora={ahora} />}
 
       {esDueno && (
         <Tarjeta className="space-y-3">
@@ -255,6 +260,104 @@ async function Usuarios({ profesionalId, yo, ahora }: { profesionalId: string; y
         <h3 className="font-semibold">Invitar a alguien</h3>
         <FormularioInvitar precioAdicional={pesos(PLAN.profesionalAdicional)} />
       </div>
+    </Tarjeta>
+  );
+}
+
+const PASO: Record<EstadoOrganizacion["pendientes"][number], { t: string; d: string; href: string; externo?: boolean }> = {
+  legal: { t: "Tus datos fiscales", d: "Tu nombre, régimen y código postal como en tu constancia.", href: "/app/alta/datos-fiscales" },
+  certificate: { t: "Tus sellos para facturar", d: "El certificado (.cer) y la llave (.key) de tu sello digital.", href: "/app/alta/datos-fiscales" },
+  manifiesto: {
+    t: "Firmar la carta manifiesto",
+    d: "Con ella autorizas al servicio de timbrado a firmar tus facturas ante el SAT. Se firma una vez, con tu e.firma, en el sitio de FacturAPI; Fissa no la ve.",
+    href: URL_CARTA_MANIFIESTO,
+    externo: true,
+  },
+};
+
+async function Timbrado({ profesionalId, ahora }: { profesionalId: string; ahora: Date }) {
+  const p = await db.profesional.findUniqueOrThrow({
+    where: { id: profesionalId },
+    select: { id: true, facturapiOrgId: true, facturapiEstado: true, facturapiRevisado: true },
+  });
+  let estado = p.facturapiEstado as EstadoOrganizacion | null;
+  let revisado = p.facturapiRevisado;
+  // Se consulta a lo más una vez al día al entrar; «Revisar de nuevo» lo hace al momento.
+  if (!revisado || ahora.getTime() - revisado.getTime() > 24 * 3600 * 1000) {
+    try {
+      estado = (await revisarConexionFacturapi(p)) ?? estado;
+      revisado = ahora;
+    } catch (e) {
+      console.error("Configuración: no se pudo consultar FacturAPI", e instanceof Error ? e.message : e);
+    }
+  }
+  const pruebas = modoFacturapi() === "pruebas";
+  const unica = usaOrganizacionUnica();
+  return (
+    <Tarjeta className="space-y-4" aria-labelledby="titulo-timbrado">
+      <div className="flex flex-wrap items-start justify-between gap-2">
+        <div>
+          <h2 id="titulo-timbrado" className="text-lg font-semibold">
+            Conexión para timbrar
+          </h2>
+          <p className="text-sm text-gris">Tus facturas se timbran con FacturAPI, un proveedor autorizado por el SAT.</p>
+        </div>
+        <Etiqueta tono={pruebas ? "ambar" : "verde"}>{pruebas ? "Modo de prueba" : "Producción"}</Etiqueta>
+      </div>
+      {pruebas && (
+        <Aviso tipo="aviso">
+          Las facturas que timbres ahora son de prueba: no van al SAT y no tienen validez fiscal.
+          {unica && " Por ahora salen con el RFC de prueba del servicio, no con el tuyo."}
+        </Aviso>
+      )}
+      {unica ? (
+        <p className="text-sm text-gris">
+          {estado?.listaParaProduccion
+            ? "La cuenta de timbrado de Fissa está lista."
+            : "Por ahora todas las cuentas timbran con la cuenta de timbrado de Fissa. Cuando se conecte la tuya, aquí verás si te falta algo."}
+        </p>
+      ) : !estado ? (
+        <p className="text-sm text-gris">
+          {p.facturapiOrgId
+            ? "No pudimos consultar el servicio de timbrado. Intenta de nuevo en unos minutos."
+            : "Tu cuenta se conecta al servicio de timbrado cuando guardas tus datos fiscales y tus sellos."}
+        </p>
+      ) : estado.pendientes.length === 0 ? (
+        <p className="text-sm">
+          ✓ Tu cuenta tiene todo lo necesario para timbrar con {estado.rfc ? `el RFC ${estado.rfc}` : "tu RFC"}
+          {estado.sello && `; tu sello vence el ${fechaConAnio(new Date(estado.sello.vence))}`}.
+        </p>
+      ) : (
+        <div className="space-y-2">
+          <p className="text-sm">Para timbrar con tu RFC en producción te falta:</p>
+          <ul className="divide-y divide-linea text-sm">
+            {estado.pendientes.map((k) => {
+              const paso = PASO[k];
+              return (
+                <li key={k}>
+                  <a
+                    href={paso.href}
+                    {...(paso.externo ? { target: "_blank", rel: "noopener noreferrer" } : {})}
+                    className="flex items-center justify-between gap-3 py-3 hover:text-verde"
+                  >
+                    <span>
+                      <span className="block font-medium">{paso.t}</span>
+                      <span className="text-gris">{paso.d}</span>
+                    </span>
+                    <span aria-hidden>{paso.externo ? "↗" : "→"}</span>
+                  </a>
+                </li>
+              );
+            })}
+          </ul>
+        </div>
+      )}
+      <form action={revisarConexion} className="flex flex-wrap items-center gap-3 text-sm text-gris">
+        <button type="submit" className="rounded-lg border border-linea px-3 py-1.5 font-medium text-tinta hover:border-verde hover:text-verde">
+          Revisar de nuevo
+        </button>
+        {revisado && <span>Revisado el {fechaCorta(revisado)}.</span>}
+      </form>
     </Tarjeta>
   );
 }

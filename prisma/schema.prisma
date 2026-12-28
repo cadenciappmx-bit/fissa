@@ -403,27 +403,30 @@ model ReglaFiscal {
 // ──────────────────── Cuenta y operación ────────────────────
 
 model Profesional {
-  id                 String             @id @default(cuid())
-  nombre             String
-  profesion          String // profesion_id del catálogo (POD, NUT…): solo orienta el menú
-  rfc                String?
-  razonSocial        String?
-  regimenFiscal      String? // 612 o 626
-  cpFiscal           String?
-  plan               String             @default("fissa")
-  pasoAlta           Int                @default(1) // 1..3; 4 = alta terminada
-  logoUrl            String?
-  facturapiOrgId     String? // id de la organización en el proveedor de timbrado (simulador o FacturAPI)
-  facturapiLlave     String? // cifrada (ver src/lib/cifrado.ts)
-  noCertificado      String? // número del sello digital (CSD) vigente; el sello mismo vive en el proveedor
-  sellosVencen       DateTime?
-  periodicidadGlobal Periodicidad       @default(MENSUAL) // cada cuánto se timbra la factura global de las ventas al público
-  titulo             TituloProfesional? // lo declara el profesional; la profesión no lo implica
-  cedula             String? // cédula profesional
-  vendeProductos     Boolean? // null: aún no lo dice
-  pruebaHasta        DateTime? // fin de la prueba gratis (30 días desde el registro)
-  notaAdmin          String? // nota interna de administración de Fissa
-  creado             DateTime           @default(now())
+  id                       String             @id @default(cuid())
+  nombre                   String
+  profesion                String // profesion_id del catálogo (POD, NUT…): solo orienta el menú
+  rfc                      String?
+  razonSocial              String?
+  regimenFiscal            String? // 612 o 626
+  cpFiscal                 String?
+  plan                     String             @default("fissa")
+  pasoAlta                 Int                @default(1) // 1..3; 4 = alta terminada
+  logoUrl                  String?
+  facturapiOrgId           String? // id de la organización en el proveedor de timbrado (simulador o FacturAPI)
+  facturapiLlave           String? // llave Test de su organización en FacturAPI, cifrada (ver src/lib/cifrado.ts)
+  facturapiLlaveProduccion String? // llave Live de su organización, cifrada; se crea al pasar a producción
+  facturapiEstado          Json? // último estado de su organización en FacturAPI: lista para producción y pasos pendientes
+  facturapiRevisado        DateTime? // cuándo se consultó ese estado
+  noCertificado            String? // número del sello digital (CSD) vigente; el sello mismo vive en el proveedor
+  sellosVencen             DateTime?
+  periodicidadGlobal       Periodicidad       @default(MENSUAL) // cada cuánto se timbra la factura global de las ventas al público
+  titulo                   TituloProfesional? // lo declara el profesional; la profesión no lo implica
+  cedula                   String? // cédula profesional
+  vendeProductos           Boolean? // null: aún no lo dice
+  pruebaHasta              DateTime? // fin de la prueba gratis (30 días desde el registro)
+  notaAdmin                String? // nota interna de administración de Fissa
+  creado                   DateTime           @default(now())
 
   usuarios       Usuario[]
   consultorios   Consultorio[]

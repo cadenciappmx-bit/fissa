@@ -14,7 +14,7 @@ Once bloques, en orden; cada uno se termina antes de abrir el siguiente. Todo co
 | 8 | Resumen del mes y deducibles del paciente | Hecho |
 | 9 | Ayuda, usuario de recepción, panel de administración, suscripciones | Hecho |
 | 10 | Pruebas: un caso por concepto y regla, más errores | Hecho |
-| 11 | FacturAPI: modo de pruebas y luego producción | En curso: modo de pruebas hecho |
+| 11 | FacturAPI: modo de pruebas y luego producción | Hecho en modo de prueba, con una organización por profesional; producción espera la llave de usuario y la primera factura real |
 
 ## Bloques 1 y 2: lo que quedó
 
@@ -474,16 +474,34 @@ La matriz completa, en palabras, está en [`docs/matriz-de-pruebas.md`](matriz-d
 - **Correo del paciente:** FacturAPI rechaza correos de dominios de prueba. De todos modos ya no se le manda: Fissa entrega la factura, y es un dato personal menos con terceros.
 - **Emisor en pruebas:** con la organización de pruebas, el emisor es el RFC de prueba de FacturAPI (XIA190128J61, régimen 601), no el del profesional. Por eso las retenciones salen en el XML pero el régimen del emisor es de persona moral.
 
-### Falta para producción (segunda fase del bloque 11)
+## Bloque 11, fase 2: una organización por profesional
 
-- **Una organización por profesional:** necesita la User Secret Key de FacturAPI como secreto del servidor, nunca en el entorno de desarrollo. Con ella:
-  - crear la organización al terminar el alta;
-  - mandar sus datos fiscales;
-  - subir su .cer, .key y contraseña directo a FacturAPI (Fissa no los guarda);
-  - guardar cifrada la llave de su organización (`Profesional.facturapiLlave`, ya existe).
+- **Con la llave de usuario** de FacturAPI (`FACTURAPI_LLAVE_USUARIO`), cada profesional tiene su propia organización en FacturAPI, con su RFC y sus sellos. Esa llave va solo como secreto del servidor, nunca en el repositorio ni en el entorno de desarrollo.
+  - Formas de las peticiones tomadas de la especificación oficial (`https://docs.facturapi.io/redocusaurus/api-es.yaml`).
+- **Al guardar datos fiscales y sellos** (alta o Configuración), Fissa:
+  - crea la organización (una sola vez: si algo falla y se reintenta, se reusa);
+  - manda los datos fiscales (FacturAPI toma el RFC del sello);
+  - sube el .cer, el .key y la contraseña directo a FacturAPI (Fissa no los guarda);
+  - guarda cifrada la llave Test de esa organización.
+- **Errores:** si FacturAPI no acepta los sellos, su mensaje sale en el campo del certificado y los sellos de la cuenta no cambian. Si no hay conexión, no se guarda nada y lo dice.
+- **Llave Live:** la de cada organización se crea hasta la primera vez que se timbre en producción, y solo si `FACTURAPI_MODO=produccion`. Se guarda cifrada (`facturapiLlaveProduccion`). Fissa revisa que cada llave sea del modo correcto (sk_test / sk_live).
+- **Cuentas de antes:** una cuenta que venía del simulador o de la organización única no timbra con llave de usuario. Se le pide volver a subir sus sellos («Subir mis sellos»).
+  - Las facturas guardan con qué organización se timbraron (`test_p_…` la propia, `test_…` la única), así descargar o cancelar una vieja usa la llave correcta.
+- **Configuración → «Conexión para timbrar»:**
+  - dice si está en modo de prueba;
+  - dice qué le falta para producción (datos fiscales, sellos, carta manifiesto), con enlaces;
+  - la carta manifiesto se firma en el sitio de FacturAPI con la e.firma y Fissa no la ve;
+  - se consulta a lo más una vez al día, o con «Revisar de nuevo».
 
-  Hoy todas las cuentas timbran con la misma organización de pruebas.
+  La ficha del cliente en administración muestra lo mismo.
+- **Pruebas:**
+  - sin red (`tests/facturapi.test.ts`, 17 casos);
+  - de punta a punta con un FacturAPI falso (`tests/e2e/facturapi-falso.cjs` + `tests/e2e/bloque-11-organizaciones.cjs`, 29 comprobaciones). El falso imita la especificación oficial para las organizaciones y manda el timbrado al FacturAPI de prueba real.
+
+### Lo que falta para producción
+
+- **La llave de usuario en el servidor donde se publique Fissa.** Hasta entonces, todas las cuentas timbran con la organización única de prueba. Con ella, también hay que probar contra FacturAPI real (no el falso) la creación de organizaciones y la subida de sellos.
+- **Probar con sellos de verdad:** contra FacturAPI real hay que usar los CSD de prueba que publica el SAT; los sellos falsos del repositorio (hechos con openssl) solo sirven con el falso.
 - **Programar las tareas:** el cron de cancelaciones (cada hora) junto al de la factura global.
-- **Primera factura real:** con el profesional, una consulta de monto chico, y revisarla en el portal del SAT antes de abrir a más cuentas.
+- **Primera factura real:** con el profesional, una consulta de monto chico, y revisarla en el portal del SAT antes de abrir a más cuentas (`FACTURAPI_MODO=produccion`).
 - Que un contador revise la matriz de pruebas (pendiente del bloque 10).
-

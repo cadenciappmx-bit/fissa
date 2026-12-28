@@ -2,7 +2,13 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   cancelarEnFacturapi,
+  crearLlaveProduccion,
+  crearOrganizacionFacturapi,
   datosDelXml,
+  datosFiscalesFacturapi,
+  estadoOrganizacionFacturapi,
+  llavePruebasDeOrganizacion,
+  subirSelloFacturapi,
   deIdGuardado,
   ErrorConexionFacturapi,
   esDeFacturapiPruebas,
@@ -47,8 +53,12 @@ describe("FacturAPI: modo y ids", () => {
   it("cada comprobante recuerda si fue de prueba", () => {
     expect(idGuardado("abc", "pruebas")).toBe("test_abc");
     expect(idGuardado("abc", "produccion")).toBe("abc");
-    expect(deIdGuardado("test_abc")).toEqual({ id: "abc", modo: "pruebas" });
-    expect(deIdGuardado("abc")).toEqual({ id: "abc", modo: "produccion" });
+    expect(deIdGuardado("test_abc")).toEqual({ id: "abc", modo: "pruebas", propia: false });
+    expect(deIdGuardado("abc")).toEqual({ id: "abc", modo: "produccion", propia: false });
+    // …y si fue con la organización propia del profesional o con la organización única
+    expect(idGuardado("abc", "pruebas", true)).toBe("test_p_abc");
+    expect(deIdGuardado("test_p_abc")).toEqual({ id: "abc", modo: "pruebas", propia: true });
+    expect(deIdGuardado("p_abc")).toEqual({ id: "abc", modo: "produccion", propia: true });
     expect(esDeFacturapiPruebas("test_abc")).toBe(true);
     expect(esDeFacturapiPruebas("sim_inv_1")).toBe(false);
   });
@@ -71,6 +81,13 @@ describe("FacturAPI: timbrar", () => {
     expect(llamadas[0].url).toMatch(/\/v2\/invoices$/);
     expect((llamadas[0].init.headers as Record<string, string>).Authorization).toBe("Bearer sk_test_llave");
     expect(llamadas[1].url).toMatch(/\/invoices\/f1\/xml$/);
+  });
+
+  it("con la llave de la organización del profesional, el id lo recuerda", async () => {
+    conRespuestas(respuesta({ id: "f1", uuid: "AAA", total: 580, date: "2026-12-28T20:00:00Z", livemode: false, status: "valid" }), respuesta(XML));
+    const t = await timbrarEnFacturapi(cfdi, "sk_test_de_su_org");
+    expect(t.id).toBe("test_p_f1");
+    expect(llamadas.map((l) => (l.init.headers as Record<string, string>).Authorization)).toEqual(["Bearer sk_test_de_su_org", "Bearer sk_test_de_su_org"]);
   });
 
   it("si FacturAPI timbró en producción estando en pruebas, se detiene", async () => {
@@ -114,5 +131,86 @@ describe("FacturAPI: cancelar", () => {
     expect(llamadas[0].init.method).toBe("DELETE");
     conRespuestas(respuesta({ id: "f2", status: "valid", cancellation_status: "pending" }));
     expect(await cancelarEnFacturapi("test_f2", "02")).toBe("pendiente");
+  });
+});
+
+describe("FacturAPI: organizaciones (llave de usuario)", () => {
+  const ORG = {
+    id: "org1",
+    is_production_ready: false,
+    pending_steps: [
+      { type: "logo", description: "Sube tu logo" },
+      { type: "certificate", description: "Sube tu CSD" },
+      { type: "manifiesto", description: "Firma Carta Manifiesto" },
+    ],
+    legal: { tax_id: "CACX7605101P8" },
+    certificate: { has_certificate: false },
+  };
+  const autorizacion = (i: number) => (llamadas[i].init.headers as Record<string, string>).Authorization;
+
+  it("sin llave de usuario no intenta crear nada", async () => {
+    conRespuestas();
+    await expect(crearOrganizacionFacturapi("Uno")).rejects.toThrow(/FACTURAPI_LLAVE_USUARIO/);
+    expect(llamadas).toHaveLength(0);
+  });
+
+  it("crea la organización y trae su llave Test, con la llave de usuario", async () => {
+    vi.stubEnv("FACTURAPI_LLAVE_USUARIO", "sk_user_llave");
+    conRespuestas(respuesta(ORG), respuesta(JSON.stringify("sk_test_org1")));
+    expect(await crearOrganizacionFacturapi("Xochilt Casas · abc123")).toBe("org1");
+    expect(await llavePruebasDeOrganizacion("org1")).toBe("sk_test_org1");
+    expect(llamadas[0]).toMatchObject({ url: expect.stringMatching(/\/v2\/organizations$/), init: { method: "POST", body: JSON.stringify({ name: "Xochilt Casas · abc123" }) } });
+    expect(llamadas[1].url).toMatch(/\/organizations\/org1\/apikeys\/test$/);
+    expect([autorizacion(0), autorizacion(1)]).toEqual(["Bearer sk_user_llave", "Bearer sk_user_llave"]);
+  });
+
+  it("manda los datos fiscales sin RFC (FacturAPI lo toma del sello) y lee los pasos que faltan, sin el logo", async () => {
+    vi.stubEnv("FACTURAPI_LLAVE_USUARIO", "sk_user_llave");
+    conRespuestas(respuesta(ORG));
+    const e = await datosFiscalesFacturapi("org1", { nombreComercial: "XOCHILT", razonSocial: "XOCHILT CASAS CHAVEZ", regimenFiscal: "612", codigoPostal: "36257" });
+    expect(llamadas[0].init.method).toBe("PUT");
+    expect(llamadas[0].url).toMatch(/\/organizations\/org1\/legal$/);
+    expect(JSON.parse(String(llamadas[0].init.body))).toEqual({ name: "XOCHILT", legal_name: "XOCHILT CASAS CHAVEZ", tax_system: "612", address: { zip: "36257" } });
+    expect(e).toEqual({ listaParaProduccion: false, pendientes: ["certificate", "manifiesto"], rfc: "CACX7605101P8", sello: null });
+  });
+
+  it("sube el sello como formulario con los campos cer, key y password", async () => {
+    vi.stubEnv("FACTURAPI_LLAVE_USUARIO", "sk_user_llave");
+    conRespuestas(
+      respuesta({ ...ORG, pending_steps: [{ type: "manifiesto", description: "" }], certificate: { has_certificate: true, expires_at: "2027-05-18T00:00:00Z", serial_number: "300010" } }),
+    );
+    const e = await subirSelloFacturapi("org1", { cer: Buffer.from("CER"), key: Buffer.from("KEY"), contrasena: "12345678a" });
+    const f = llamadas[0].init.body as FormData;
+    expect(llamadas[0].url).toMatch(/\/organizations\/org1\/certificate$/);
+    expect(llamadas[0].init.method).toBe("PUT");
+    expect(f).toBeInstanceOf(FormData);
+    expect([...f.keys()]).toEqual(["cer", "key", "password"]);
+    expect(await (f.get("cer") as Blob).text()).toBe("CER");
+    expect(f.get("password")).toBe("12345678a");
+    // El tipo lo pone fetch (con el separador del formulario), no Fissa.
+    expect((llamadas[0].init.headers as Record<string, string>)["Content-Type"]).toBeUndefined();
+    expect(e.sello).toEqual({ vence: "2027-05-18T00:00:00Z", serie: "300010" });
+  });
+
+  it("si FacturAPI no acepta el sello, es un ErrorTimbrado con su mensaje", async () => {
+    vi.stubEnv("FACTURAPI_LLAVE_USUARIO", "sk_user_llave");
+    conRespuestas(respuesta({ message: "La contraseña de la llave privada es incorrecta.", status: 400, ok: false, code: "x" }, 400));
+    await expect(subirSelloFacturapi("org1", { cer: Buffer.from("C"), key: Buffer.from("K"), contrasena: "x" })).rejects.toEqual(
+      new ErrorTimbrado("proveedor", "La contraseña de la llave privada es incorrecta."),
+    );
+  });
+
+  it("el estado de la organización única sale de /organizations/me con su propia llave", async () => {
+    conRespuestas(respuesta({ ...ORG, pending_steps: [{ type: "legal", description: "" }] }));
+    expect((await estadoOrganizacionFacturapi(null)).pendientes).toEqual(["legal"]);
+    expect(llamadas[0].url).toMatch(/\/organizations\/me$/);
+    expect(autorizacion(0)).toBe("Bearer sk_test_llave");
+  });
+
+  it("crear una llave Live es un PUT aparte", async () => {
+    vi.stubEnv("FACTURAPI_LLAVE_USUARIO", "sk_user_llave");
+    conRespuestas(respuesta(JSON.stringify("sk_live_org1")));
+    expect(await crearLlaveProduccion("org1")).toBe("sk_live_org1");
+    expect(llamadas[0]).toMatchObject({ url: expect.stringMatching(/\/organizations\/org1\/apikeys\/live$/), init: { method: "PUT" } });
   });
 });

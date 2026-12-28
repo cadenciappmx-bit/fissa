@@ -6,6 +6,11 @@
 //
 // Cada comprobante recuerda con qué modo se timbró: en Fissa su id se guarda como «test_<id>» si fue de prueba.
 // Así descargarlo o cancelarlo va siempre con la llave correcta, aunque después se cambie de modo.
+//
+// Organizaciones: con la llave de usuario (FACTURAPI_LLAVE_USUARIO, solo en el servidor) cada profesional tiene su
+// propia organización, con su RFC y sus sellos, y Fissa guarda cifradas las llaves de esa organización. Sin llave de
+// usuario, todas las cuentas timbran con una sola organización (FACTURAPI_LLAVE_PRUEBAS / _PRODUCCION).
+// Formas de las peticiones: especificación oficial https://docs.facturapi.io/redocusaurus/api-es.yaml
 import { ErrorTimbrado } from "./revision";
 import type { CfdiEntrada, CfdiPago } from "./cfdi";
 
@@ -18,7 +23,8 @@ export function modoFacturapi(): ModoFacturapi {
   return process.env.FACTURAPI_MODO === "produccion" ? "produccion" : "pruebas";
 }
 
-function llave(modo: ModoFacturapi): string {
+/** La llave de la organización única (sin llave de usuario). */
+export function llaveGlobal(modo: ModoFacturapi): string {
   const v = modo === "produccion" ? process.env.FACTURAPI_LLAVE_PRODUCCION : process.env.FACTURAPI_LLAVE_PRUEBAS;
   if (!v) throw new Error(`Falta la llave de FacturAPI para ${modo} (${modo === "produccion" ? "FACTURAPI_LLAVE_PRODUCCION" : "FACTURAPI_LLAVE_PRUEBAS"}).`);
   if (modo === "produccion" && v.startsWith("sk_test_")) throw new Error("FACTURAPI_LLAVE_PRODUCCION es una llave de prueba.");
@@ -27,22 +33,39 @@ function llave(modo: ModoFacturapi): string {
 }
 
 /** El id como se guarda en Fissa (con el modo) y como lo conoce FacturAPI. */
-export const idGuardado = (id: string, modo: ModoFacturapi) => (modo === "pruebas" ? PREFIJO_PRUEBAS + id : id);
-export function deIdGuardado(guardado: string): { id: string; modo: ModoFacturapi } {
-  return guardado.startsWith(PREFIJO_PRUEBAS) ? { id: guardado.slice(PREFIJO_PRUEBAS.length), modo: "pruebas" } : { id: guardado, modo: "produccion" };
+/** Marca de las timbradas con la organización propia del profesional; sin ella, con la organización única. */
+const PREFIJO_PROPIA = "p_";
+export const idGuardado = (id: string, modo: ModoFacturapi, propia = false) =>
+  (modo === "pruebas" ? PREFIJO_PRUEBAS : "") + (propia ? PREFIJO_PROPIA : "") + id;
+export function deIdGuardado(guardado: string): { id: string; modo: ModoFacturapi; propia: boolean } {
+  const modo: ModoFacturapi = guardado.startsWith(PREFIJO_PRUEBAS) ? "pruebas" : "produccion";
+  let id = modo === "pruebas" ? guardado.slice(PREFIJO_PRUEBAS.length) : guardado;
+  const propia = id.startsWith(PREFIJO_PROPIA);
+  if (propia) id = id.slice(PREFIJO_PROPIA.length);
+  return { id, modo, propia };
 }
 export const esDeFacturapiPruebas = (guardado: string | null | undefined) => Boolean(guardado?.startsWith(PREFIJO_PRUEBAS));
 
 /** Error de configuración o de conexión: no es un rechazo del comprobante. */
 export class ErrorConexionFacturapi extends Error {}
 
-async function pedir(modo: ModoFacturapi, metodo: "GET" | "POST" | "DELETE", ruta: string, cuerpo?: unknown): Promise<Response> {
+export function hayLlaveDeUsuario(): boolean {
+  return Boolean(process.env.FACTURAPI_LLAVE_USUARIO);
+}
+function llaveDeUsuario(): string {
+  const v = process.env.FACTURAPI_LLAVE_USUARIO;
+  if (!v) throw new Error("Falta FACTURAPI_LLAVE_USUARIO para crear y configurar organizaciones.");
+  return v;
+}
+
+async function pedir(llave: string, metodo: "GET" | "POST" | "PUT" | "DELETE", ruta: string, cuerpo?: unknown): Promise<Response> {
   let res: Response;
+  const formulario = cuerpo instanceof FormData;
   try {
     res = await fetch(BASE + ruta, {
       method: metodo,
-      headers: { Authorization: `Bearer ${llave(modo)}`, ...(cuerpo ? { "Content-Type": "application/json" } : {}) },
-      body: cuerpo ? JSON.stringify(cuerpo) : undefined,
+      headers: { Authorization: `Bearer ${llave}`, ...(cuerpo && !formulario ? { "Content-Type": "application/json" } : {}) },
+      body: cuerpo ? (formulario ? cuerpo : JSON.stringify(cuerpo)) : undefined,
       signal: AbortSignal.timeout(45_000),
     });
   } catch (e) {
@@ -90,20 +113,26 @@ export function datosDelXml(xml: string): DatosDelXml {
 
 export type TimbradoFacturapi = { id: string; uuid: string; fecha: Date; total: number; xml: string; datos: DatosDelXml };
 
-/** Timbra una factura, una global o un complemento de pago y trae su XML. */
-export async function timbrarEnFacturapi(cfdi: CfdiEntrada | CfdiPago): Promise<TimbradoFacturapi> {
+/**
+ * Timbra una factura, una global o un complemento de pago y trae su XML.
+ * `llave`: la de la organización del profesional en el modo actual; sin ella, la de la organización única.
+ */
+export async function timbrarEnFacturapi(cfdi: CfdiEntrada | CfdiPago, llave?: string): Promise<TimbradoFacturapi> {
   const modo = modoFacturapi();
-  const f = (await (await pedir(modo, "POST", "/invoices", cfdi)).json()) as FacturaFacturapi;
+  const k = llave ?? llaveGlobal(modo);
+  const f = (await (await pedir(k, "POST", "/invoices", cfdi)).json()) as FacturaFacturapi;
   if (f.livemode !== (modo === "produccion")) {
     throw new ErrorConexionFacturapi(`FacturAPI timbró en ${f.livemode ? "producción" : "pruebas"} pero Fissa está en ${modo}: revisa las llaves.`);
   }
-  const xml = await descargarXmlFacturapi(idGuardado(f.id, modo));
-  return { id: idGuardado(f.id, modo), uuid: f.uuid, fecha: new Date(f.date), total: f.total, xml, datos: datosDelXml(xml) };
+  const guardado = idGuardado(f.id, modo, llave !== undefined);
+  const xml = await descargarXmlFacturapi(guardado, k);
+  return { id: guardado, uuid: f.uuid, fecha: new Date(f.date), total: f.total, xml, datos: datosDelXml(xml) };
 }
 
-export async function descargarXmlFacturapi(guardado: string): Promise<string> {
+/** `llave`: la de la organización en el modo en que se timbró (lo dice el id guardado). */
+export async function descargarXmlFacturapi(guardado: string, llave?: string): Promise<string> {
   const { id, modo } = deIdGuardado(guardado);
-  return (await pedir(modo, "GET", `/invoices/${encodeURIComponent(id)}/xml`)).text();
+  return (await pedir(llave ?? llaveGlobal(modo), "GET", `/invoices/${encodeURIComponent(id)}/xml`)).text();
 }
 
 export type EstadoCancelacion = "cancelada" | "pendiente" | "rechazada" | "vigente";
@@ -116,14 +145,96 @@ function estadoDe(f: FacturaFacturapi): EstadoCancelacion {
 }
 
 /** Pide la cancelación. Con motivo 01 va el folio fiscal de la sustituta. */
-export async function cancelarEnFacturapi(guardado: string, motivo: string, sustitucion?: string): Promise<EstadoCancelacion> {
+export async function cancelarEnFacturapi(guardado: string, motivo: string, sustitucion?: string, llave?: string): Promise<EstadoCancelacion> {
   const { id, modo } = deIdGuardado(guardado);
   const q = new URLSearchParams({ motive: motivo, ...(sustitucion ? { substitution: sustitucion } : {}) });
-  return estadoDe((await (await pedir(modo, "DELETE", `/invoices/${encodeURIComponent(id)}?${q}`)).json()) as FacturaFacturapi);
+  return estadoDe((await (await pedir(llave ?? llaveGlobal(modo), "DELETE", `/invoices/${encodeURIComponent(id)}?${q}`)).json()) as FacturaFacturapi);
 }
 
 /** Cómo va una cancelación pendiente (el receptor la acepta o la rechaza en el portal del SAT). */
-export async function estadoCancelacionFacturapi(guardado: string): Promise<EstadoCancelacion> {
+export async function estadoCancelacionFacturapi(guardado: string, llave?: string): Promise<EstadoCancelacion> {
   const { id, modo } = deIdGuardado(guardado);
-  return estadoDe((await (await pedir(modo, "GET", `/invoices/${encodeURIComponent(id)}`)).json()) as FacturaFacturapi);
+  return estadoDe((await (await pedir(llave ?? llaveGlobal(modo), "GET", `/invoices/${encodeURIComponent(id)}`)).json()) as FacturaFacturapi);
 }
+
+// ── Organizaciones (llave de usuario) ──
+
+type OrganizacionFacturapi = {
+  id: string;
+  is_production_ready?: boolean;
+  pending_steps?: { type: "legal" | "logo" | "certificate" | "manifiesto"; description: string }[];
+  legal?: { tax_id?: string; legal_name?: string; tax_system?: string };
+  certificate?: { has_certificate?: boolean; expires_at?: string; serial_number?: string };
+};
+
+/** Lo que Fissa guarda del estado de una organización (sin datos sensibles). */
+export type EstadoOrganizacion = {
+  listaParaProduccion: boolean;
+  /** Pasos que faltan para timbrar en producción, sin el logo (Fissa hace su propio PDF). */
+  pendientes: ("legal" | "certificate" | "manifiesto")[];
+  rfc: string | null;
+  sello: { vence: string; serie: string } | null;
+};
+
+function estadoDeOrganizacion(o: OrganizacionFacturapi): EstadoOrganizacion {
+  const pendientes = (o.pending_steps ?? []).map((p) => p.type).filter((t): t is EstadoOrganizacion["pendientes"][number] => t !== "logo");
+  return {
+    listaParaProduccion: Boolean(o.is_production_ready),
+    pendientes,
+    rfc: o.legal?.tax_id || null,
+    sello: o.certificate?.has_certificate && o.certificate.expires_at ? { vence: o.certificate.expires_at, serie: o.certificate.serial_number ?? "" } : null,
+  };
+}
+
+/** Crea la organización de un profesional. El nombre es solo para reconocerla en el panel de FacturAPI. */
+export async function crearOrganizacionFacturapi(nombre: string): Promise<string> {
+  const o = (await (await pedir(llaveDeUsuario(), "POST", "/organizations", { name: nombre.slice(0, 100) })).json()) as OrganizacionFacturapi;
+  return o.id;
+}
+
+/** La llave Test de una organización (FacturAPI la devuelve como texto JSON). */
+export async function llavePruebasDeOrganizacion(organizacionId: string): Promise<string> {
+  return (await (await pedir(llaveDeUsuario(), "GET", `/organizations/${encodeURIComponent(organizacionId)}/apikeys/test`)).json()) as string;
+}
+
+/** Crea una llave Live nueva para la organización (no invalida las anteriores). Solo al pasar a producción. */
+export async function crearLlaveProduccion(organizacionId: string): Promise<string> {
+  return (await (await pedir(llaveDeUsuario(), "PUT", `/organizations/${encodeURIComponent(organizacionId)}/apikeys/live`)).json()) as string;
+}
+
+/** Datos fiscales del emisor. El RFC no va aquí: FacturAPI lo toma del sello digital. */
+export async function datosFiscalesFacturapi(
+  organizacionId: string,
+  d: { nombreComercial: string; razonSocial: string; regimenFiscal: string; codigoPostal: string },
+): Promise<EstadoOrganizacion> {
+  const o = (await (
+    await pedir(llaveDeUsuario(), "PUT", `/organizations/${encodeURIComponent(organizacionId)}/legal`, {
+      name: d.nombreComercial,
+      legal_name: d.razonSocial,
+      tax_system: d.regimenFiscal,
+      address: { zip: d.codigoPostal },
+    })
+  ).json()) as OrganizacionFacturapi;
+  return estadoDeOrganizacion(o);
+}
+
+/** Sube el sello digital (CSD) directo a FacturAPI. Fissa no lo guarda. */
+export async function subirSelloFacturapi(organizacionId: string, s: { cer: Buffer; key: Buffer; contrasena: string }): Promise<EstadoOrganizacion> {
+  const f = new FormData();
+  f.append("cer", new Blob([new Uint8Array(s.cer)]), "sello.cer");
+  f.append("key", new Blob([new Uint8Array(s.key)]), "sello.key");
+  f.append("password", s.contrasena);
+  const o = (await (await pedir(llaveDeUsuario(), "PUT", `/organizations/${encodeURIComponent(organizacionId)}/certificate`, f)).json()) as OrganizacionFacturapi;
+  return estadoDeOrganizacion(o);
+}
+
+/** Cómo va la organización: con la llave de usuario si es de un profesional; si no, la organización única. */
+export async function estadoOrganizacionFacturapi(organizacionId: string | null): Promise<EstadoOrganizacion> {
+  const o = organizacionId
+    ? ((await (await pedir(llaveDeUsuario(), "GET", `/organizations/${encodeURIComponent(organizacionId)}`)).json()) as OrganizacionFacturapi)
+    : ((await (await pedir(llaveGlobal(modoFacturapi()), "GET", "/organizations/me")).json()) as OrganizacionFacturapi);
+  return estadoDeOrganizacion(o);
+}
+
+/** El sitio de FacturAPI donde el profesional firma la carta manifiesto con su e.firma (Fissa no la toca). */
+export const URL_CARTA_MANIFIESTO = "https://www.facturapi.io/manifiesto";

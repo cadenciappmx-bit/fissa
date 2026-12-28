@@ -143,7 +143,7 @@ export async function timbrarGlobal(globalId: string): Promise<ResultadoGlobal> 
     timbrada = await proveedorFacturacion().timbrar(g.profesional.facturapiOrgId, cfdi);
   } catch (e) {
     await devolverFolio();
-    if (e instanceof ErrorTimbrado) return soltar(`El servicio de timbrado la rechazó: ${e.message}`);
+    if (e instanceof ErrorTimbrado) return soltar(e.codigo === "organizacion" ? e.message : `El servicio de timbrado la rechazó: ${e.message}`);
     return soltar("No pudimos conectar con el servicio de timbrado. Se vuelve a intentar sola en unas horas.");
   }
 
