@@ -1,3 +1,4 @@
+import Link from "next/link";
 import type { Metadata } from "next";
 import { Logotipo } from "@/components/marca";
 import { Tarjeta } from "@/components/ui";
@@ -54,7 +55,10 @@ export default async function DatosDelPaciente({ params }: PageProps<"/datos/[to
             <p className="text-xs leading-relaxed text-gris">
               <strong>Aviso de privacidad.</strong> {link.profesional.nombre} es responsable de tus datos fiscales y los usa
               solo para hacer tus facturas; fissa los guarda por su cuenta y no los comparte con nadie más. Tu constancia se lee
-              para llenar los campos y no se guarda.
+              para llenar los campos y no se guarda.{" "}
+              <Link href="/privacidad/pacientes" target="_blank" className="font-semibold text-verde underline">
+                Aviso completo
+              </Link>
             </p>
           </>
         )}

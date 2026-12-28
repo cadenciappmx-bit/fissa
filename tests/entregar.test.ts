@@ -1,3 +1,5 @@
+import { readFileSync } from "node:fs";
+import { PDFDocument, PDFName, PDFRawStream } from "pdf-lib";
 import { describe, expect, it } from "vitest";
 import { extractText } from "unpdf";
 import catalogos from "../data/sat/catalogos.json";
@@ -196,6 +198,21 @@ describe("PDF de la factura", () => {
     expect(text).not.toContain("PRUEBA");
     expect(totalPages).toBeGreaterThan(1);
     expect(text).toContain("Consulta 40");
+  });
+
+  it("con el logo del profesional arriba, sin tapar su nombre", async () => {
+    const imagenes = async (pdf: Uint8Array) => {
+      const doc = await PDFDocument.load(pdf);
+      return doc.context.enumerateIndirectObjects().filter(([, o]) => o instanceof PDFRawStream && o.dict.get(PDFName.of("Subtype")) === PDFName.of("Image")).length;
+    };
+    const r = calcularFactura(entrada({}));
+    const sin = await pdfFactura(comprobante(r), timbreSimulado(UUID, FECHA), { simulado: true });
+    for (const [archivo, tipo] of [["logo.png", "image/png"], ["logo.jpg", "image/jpeg"]] as const) {
+      const datos = new Uint8Array(readFileSync(`tests/fixtures/logos/${archivo}`));
+      const con = await pdfFactura(comprobante(r), timbreSimulado(UUID, FECHA), { simulado: true, logo: { datos, tipo } });
+      expect(await imagenes(con)).toBeGreaterThan(await imagenes(sin));
+      expect((await extractText(con, { mergePages: true })).text).toContain("XOCHILT CASAS CHAVEZ");
+    }
   });
 
   it("no falla con caracteres que la fuente no tiene", async () => {

@@ -164,6 +164,7 @@ const ok = (c, m) => { if (!c) throw new Error('FALLÓ: ' + m); console.log('✓
   await ajena.fill('input[name=nombre]', 'Otra Cuenta');
   await ajena.fill('input[name=email]', `otra${Date.now()}@ejemplo.mx`);
   await ajena.fill('input[name=contrasena]', 'contrasena-segura');
+  await ajena.check('input[name=acepto]');
   await ajena.click('button[type=submit]');
   await ajena.waitForURL(B + '/app/alta/profesion');
   const antes = errores.length;

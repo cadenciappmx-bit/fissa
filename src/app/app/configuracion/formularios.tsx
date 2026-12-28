@@ -4,7 +4,7 @@ import { useActionState } from "react";
 import { enviarSinReiniciar } from "@/components/enviar";
 import { Aviso, Boton, Campo, Selector } from "@/components/ui";
 import { CopiarLink } from "../pacientes/formularios";
-import { avisarPago, cambiar, cambiarContrasena, cancelar, invitar, type EstadoConfig } from "./acciones";
+import { avisarPago, cambiar, cambiarContrasena, cancelar, invitar, subirLogo, type EstadoConfig } from "./acciones";
 
 function Mensaje({ estado }: { estado: EstadoConfig }) {
   if (estado.error) return <Aviso tipo="error">{estado.error}</Aviso>;
@@ -109,6 +109,29 @@ export function FormularioAvisoPago({ periodos, monto }: { periodos: { valor: st
       <Mensaje estado={estado} />
       <Boton type="submit" variante="secundario" disabled={pendiente}>
         {pendiente ? "Enviando…" : "Ya transferí"}
+      </Boton>
+    </form>
+  );
+}
+
+export function FormularioLogo({ tieneLogo }: { tieneLogo: boolean }) {
+  const [estado, accion, pendiente] = useActionState<EstadoConfig, FormData>(subirLogo, {});
+  return (
+    <form action={accion} className="space-y-3" key={estado.ok}>
+      <label className="block text-sm">
+        <span className="mb-1 block font-medium">{tieneLogo ? "Cambiar por otra imagen" : "Imagen de tu logo"}</span>
+        <input
+          type="file"
+          name="logo"
+          accept="image/png,image/jpeg"
+          required
+          className="block w-full text-sm file:mr-3 file:rounded-lg file:border file:border-linea file:bg-white file:px-3 file:py-1.5 file:font-medium file:text-tinta hover:file:border-verde"
+        />
+        <span className="mt-1 block text-gris">PNG o JPG de hasta 300 KB. Se ve mejor horizontal y con fondo transparente o blanco.</span>
+      </label>
+      <Mensaje estado={estado} />
+      <Boton type="submit" variante="secundario" disabled={pendiente}>
+        {pendiente ? "Subiendo…" : "Subir logo"}
       </Boton>
     </form>
   );

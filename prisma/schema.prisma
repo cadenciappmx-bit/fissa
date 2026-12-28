@@ -412,7 +412,6 @@ model Profesional {
   cpFiscal                 String?
   plan                     String             @default("fissa")
   pasoAlta                 Int                @default(1) // 1..3; 4 = alta terminada
-  logoUrl                  String?
   facturapiOrgId           String? // id de la organización en el proveedor de timbrado (simulador o FacturAPI)
   facturapiLlave           String? // llave Test de su organización en FacturAPI, cifrada (ver src/lib/cifrado.ts)
   facturapiLlaveProduccion String? // llave Live de su organización, cifrada; se crea al pasar a producción
@@ -428,22 +427,23 @@ model Profesional {
   notaAdmin                String? // nota interna de administración de Fissa
   creado                   DateTime           @default(now())
 
-  usuarios       Usuario[]
-  consultorios   Consultorio[]
-  conceptos      ConceptoPersonal[]
-  articulos      Articulo[]
-  proveedores    ArticuloProveedor[]
-  compras        CompraXml[]
-  solicitudes    SolicitudRevision[]
-  pacientes      Paciente[]
-  links          LinkPaciente[]
-  facturas       Factura[]
-  facturasGlobal FacturaGlobal[]
-  suscripciones  Suscripcion[]
-  gastos         GastoMes[]
-  deducibles     EnvioDeducibles[]
-  invitaciones   InvitacionUsuario[]
-  mensajes       MensajeAyuda[]
+  usuarios         Usuario[]
+  consultorios     Consultorio[]
+  conceptos        ConceptoPersonal[]
+  articulos        Articulo[]
+  proveedores      ArticuloProveedor[]
+  compras          CompraXml[]
+  solicitudes      SolicitudRevision[]
+  pacientes        Paciente[]
+  links            LinkPaciente[]
+  facturas         Factura[]
+  facturasGlobal   FacturaGlobal[]
+  suscripciones    Suscripcion[]
+  gastos           GastoMes[]
+  deducibles       EnvioDeducibles[]
+  invitaciones     InvitacionUsuario[]
+  mensajes         MensajeAyuda[]
+  logoProfesionals LogoProfesional[]
 }
 
 model Usuario {
@@ -457,6 +457,8 @@ model Usuario {
   profesional   Profesional? @relation(fields: [profesionalId], references: [id], onDelete: Cascade)
   creado        DateTime     @default(now())
   ultimoAcceso  DateTime?
+  versionLegal  String? // versión del aviso de privacidad y los términos que aceptó (src/lib/legal.ts)
+  aceptoLegal   DateTime? // cuándo la aceptó
 
   @@index([profesionalId])
 }
@@ -957,4 +959,15 @@ model MensajeAyuda {
 
   @@index([estado, creado])
   @@index([profesionalId])
+}
+
+/// Logo del profesional para el PDF de sus facturas. Tabla aparte para no cargar la imagen con cada consulta.
+model LogoProfesional {
+  profesionalId String      @id
+  profesional   Profesional @relation(fields: [profesionalId], references: [id], onDelete: Cascade)
+  datos         Bytes // PNG o JPG, hasta 300 KB (src/lib/logo.ts)
+  tipo          String // image/png o image/jpeg
+  ancho         Int // en píxeles
+  alto          Int
+  actualizado   DateTime    @default(now()) @updatedAt
 }

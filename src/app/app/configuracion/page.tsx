@@ -13,8 +13,8 @@ import { ETIQUETA_ESTADO, PLAN, nombrePeriodo, periodoPorPagar, periodoSiguiente
 import { cuentaDe, datosTransferencia } from "@/lib/plan-datos";
 import { NOMBRE_ROL, puede } from "@/lib/permisos";
 import { CopiarLink } from "../pacientes/formularios";
-import { revisarConexion } from "./acciones";
-import { BotonCambioUsuario, BotonCancelarInvitacion, FormularioAvisoPago, FormularioContrasena, FormularioInvitar } from "./formularios";
+import { quitarLogo, revisarConexion } from "./acciones";
+import { FormularioLogo, BotonCambioUsuario, BotonCancelarInvitacion, FormularioAvisoPago, FormularioContrasena, FormularioInvitar } from "./formularios";
 
 export const metadata: Metadata = { title: "Configuración" };
 
@@ -34,6 +34,8 @@ export default async function Configuracion() {
       {esDueno && <Usuarios profesionalId={profesional.id} yo={usuario.id} ahora={ahora} />}
 
       {esDueno && proveedorFacturacion().nombre === "facturapi" && <Timbrado profesionalId={profesional.id} ahora={ahora} />}
+
+      {esDueno && <TuLogo profesionalId={profesional.id} />}
 
       {esDueno && (
         <Tarjeta className="space-y-3">
@@ -358,6 +360,34 @@ async function Timbrado({ profesionalId, ahora }: { profesionalId: string; ahora
         </button>
         {revisado && <span>Revisado el {fechaCorta(revisado)}.</span>}
       </form>
+    </Tarjeta>
+  );
+}
+
+async function TuLogo({ profesionalId }: { profesionalId: string }) {
+  const logo = await db.logoProfesional.findUnique({ where: { profesionalId }, select: { actualizado: true, ancho: true, alto: true } });
+  return (
+    <Tarjeta className="space-y-4" aria-labelledby="titulo-logo">
+      <div>
+        <h2 id="titulo-logo" className="text-lg font-semibold">
+          Tu logo
+        </h2>
+        <p className="text-sm text-gris">Sale arriba a la izquierda en el PDF de tus facturas, arriba de tu nombre.</p>
+      </div>
+      {logo && (
+        <div className="flex flex-wrap items-center gap-4">
+          <div className="flex h-20 w-48 items-center justify-center rounded-lg border border-linea bg-white p-2">
+            {/* eslint-disable-next-line @next/next/no-img-element -- imagen privada servida por la app */}
+            <img src={`/app/configuracion/logo?v=${logo.actualizado.getTime()}`} alt="Tu logo actual" className="max-h-full max-w-full object-contain" />
+          </div>
+          <form action={quitarLogo}>
+            <button type="submit" className="text-sm font-semibold text-verde hover:underline">
+              Quitar logo
+            </button>
+          </form>
+        </div>
+      )}
+      <FormularioLogo tieneLogo={!!logo} />
     </Tarjeta>
   );
 }

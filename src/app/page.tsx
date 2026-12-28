@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { Logotipo, Simbolo } from "@/components/marca";
 import { BotonLink } from "@/components/ui";
+import { EnlacesLegales } from "@/components/legal";
 import { PROFESIONES } from "@/lib/profesiones";
 
 const FRICCIONES = [
@@ -111,7 +112,7 @@ export default function Inicio() {
 
       <footer className="mx-auto flex w-full max-w-6xl items-center justify-between px-5 py-8 text-sm text-gris">
         <Logotipo className="text-lg" />
-        <span>Facturación para la salud.</span>
+        <EnlacesLegales />
       </footer>
     </div>
   );

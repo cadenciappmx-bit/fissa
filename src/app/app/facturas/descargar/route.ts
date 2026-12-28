@@ -8,6 +8,7 @@ import {
   nombreArchivo,
   nombreArchivoGlobal,
   nombreArchivoPago,
+  logoDe,
   pdfDeFactura,
   pdfDeGlobal,
   pdfDePago,
@@ -52,21 +53,22 @@ export async function GET(request: Request) {
   if (!facturas.length && !globales.length && !pagos.length) return new Response("No hay facturas timbradas en ese mes", { status: 404 });
 
   const archivos: Record<string, Uint8Array> = {};
+  const logo = await logoDe(profesional.id);
   const texto = (xml: string) => new TextEncoder().encode(xml);
   for (const f of facturas) {
     const xml = await xmlDeFactura(f);
     archivos[`xml/${nombreArchivo(f, "xml")}`] = texto(xml);
-    archivos[`pdf/${nombreArchivo(f, "pdf")}`] = await pdfDeFactura(f, xml);
+    archivos[`pdf/${nombreArchivo(f, "pdf")}`] = await pdfDeFactura(f, xml, logo);
   }
   for (const g of globales) {
     const xml = await xmlDeGlobal(g);
     archivos[`globales/${nombreArchivoGlobal(g, "xml")}`] = texto(xml);
-    archivos[`globales/${nombreArchivoGlobal(g, "pdf")}`] = await pdfDeGlobal(g, xml);
+    archivos[`globales/${nombreArchivoGlobal(g, "pdf")}`] = await pdfDeGlobal(g, xml, logo);
   }
   for (const p of pagos) {
     const xml = await xmlDePago(p);
     archivos[`pagos/${nombreArchivoPago(p, "xml")}`] = texto(xml);
-    archivos[`pagos/${nombreArchivoPago(p, "pdf")}`] = await pdfDePago(p, xml);
+    archivos[`pagos/${nombreArchivoPago(p, "pdf")}`] = await pdfDePago(p, xml, logo);
   }
   return respuestaArchivo(zipSync(archivos, { level: 6 }), `Facturas_${mes}.zip`, "application/zip");
 }

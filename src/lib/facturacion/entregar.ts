@@ -10,8 +10,15 @@ import { pdfFactura, pdfPago } from "./pdf";
 import { esDeFacturapiPruebas } from "./facturapi";
 import { proveedorDe } from "./proveedor";
 import { leerTimbre } from "./xml";
+import type { Logo, TipoLogo } from "@/lib/logo";
 
 // Entregar la factura timbrada: PDF y XML, link de descarga para el paciente, correo y WhatsApp.
+
+/** El logo del profesional para sus PDF (null si no subió uno). En el ZIP del mes se busca una sola vez. */
+export async function logoDe(profesionalId: string): Promise<Logo | null> {
+  const l = await db.logoProfesional.findUnique({ where: { profesionalId }, select: { datos: true, tipo: true } });
+  return l ? { datos: new Uint8Array(l.datos), tipo: l.tipo as TipoLogo } : null;
+}
 
 /** Cuánto dura el link de descarga que se le manda al paciente; se puede renovar desde la factura. */
 export const VIGENCIA_DESCARGA_DIAS = 90;
@@ -41,11 +48,12 @@ export async function xmlDeFactura(f: FacturaParaEntregar): Promise<string> {
   return proveedorDe(f.facturapiId).descargarXml(f.profesional.facturapiOrgId, f.facturapiId);
 }
 
-export async function pdfDeFactura(f: FacturaParaEntregar, xml?: string): Promise<Uint8Array> {
+export async function pdfDeFactura(f: FacturaParaEntregar, xml?: string, logo?: Logo | null): Promise<Uint8Array> {
   const timbre = leerTimbre(xml ?? (await xmlDeFactura(f)));
   return pdfFactura(comprobanteDeFactura(f, f.profesional.noCertificado, f.sustituye?.uuid), timbre, {
     simulado: esDePrueba(f),
     cancelada: f.estado === "CANCELADA",
+    logo: logo === undefined ? await logoDe(f.profesionalId) : logo,
   });
 }
 
@@ -58,7 +66,7 @@ async function xmlDelProveedor(c: ConOrganizacion): Promise<string> {
   return proveedorDe(c.facturapiId).descargarXml(c.profesional.facturapiOrgId, c.facturapiId);
 }
 
-type GlobalParaEntregar = GlobalGuardada & ConOrganizacion & { estado: string; ventas: VentaParaGlobal[] };
+type GlobalParaEntregar = GlobalGuardada & ConOrganizacion & { profesionalId: string; estado: string; ventas: VentaParaGlobal[] };
 
 export const incluirGlobalParaEntregar = {
   ventas: { include: { renglones: true } },
@@ -67,11 +75,12 @@ export const incluirGlobalParaEntregar = {
 
 export const xmlDeGlobal = (g: GlobalParaEntregar) => xmlDelProveedor(g);
 
-export async function pdfDeGlobal(g: GlobalParaEntregar, xml?: string): Promise<Uint8Array> {
+export async function pdfDeGlobal(g: GlobalParaEntregar, xml?: string, logo?: Logo | null): Promise<Uint8Array> {
   const timbre = leerTimbre(xml ?? (await xmlDeGlobal(g)));
   return pdfFactura(comprobanteDeGlobal(g, g.ventas, g.profesional.noCertificado), timbre, {
     simulado: esDePrueba(g),
     cancelada: g.estado === "CANCELADA",
+    logo: logo === undefined ? await logoDe(g.profesionalId) : logo,
   });
 }
 
@@ -84,11 +93,12 @@ export const incluirPagoParaEntregar = { factura: { include: incluirParaEntregar
 
 export const xmlDePago = (p: PagoParaEntregar) => xmlDelProveedor({ facturapiId: p.facturapiId, profesional: p.factura.profesional });
 
-export async function pdfDePago(p: PagoParaEntregar, xml?: string): Promise<Uint8Array> {
+export async function pdfDePago(p: PagoParaEntregar, xml?: string, logo?: Logo | null): Promise<Uint8Array> {
   const timbre = leerTimbre(xml ?? (await xmlDePago(p)));
   return pdfPago(comprobanteDePago(p, p.factura, p.factura.profesional.noCertificado), timbre, {
     simulado: esDePrueba(p),
     cancelada: Boolean(p.cancelado),
+    logo: logo === undefined ? await logoDe(p.factura.profesionalId) : logo,
   });
 }
 

@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { Logotipo } from "@/components/marca";
+import { EnlacesLegales } from "@/components/legal";
 
 export default function LayoutCuenta({ children }: { children: React.ReactNode }) {
   return (
@@ -8,6 +9,9 @@ export default function LayoutCuenta({ children }: { children: React.ReactNode }
         <Logotipo className="text-3xl" />
       </Link>
       <main className="w-full max-w-md">{children}</main>
+      <footer className="mt-8 text-sm text-gris">
+        <EnlacesLegales className="justify-center" />
+      </footer>
     </div>
   );
 }

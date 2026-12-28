@@ -10,6 +10,7 @@ import { PrismaClient } from "../src/generated/prisma/client";
 import { edicionVigente, publicarEdicion } from "../src/lib/catalogo/base";
 import { agregarServiciosDePlantilla } from "../src/lib/catalogo/cuenta";
 import { finDePrueba } from "../src/lib/plan";
+import { VERSION_LEGAL } from "../src/lib/legal";
 import { crearIndice } from "../src/lib/catalogo/indice";
 import { cargarDatos } from "../src/lib/catalogo/base";
 
@@ -65,6 +66,11 @@ async function main() {
     });
     console.log(`Podóloga de ejemplo: ${demoEmail} / fissa1234 (${n} servicios). Recepción: recepcion@fissa.local / fissa1234`);
   }
+  // Las cuentas de ejemplo ya aceptaron el aviso de privacidad y los términos vigentes.
+  await db.usuario.updateMany({
+    where: { email: { in: [demoEmail, "recepcion@fissa.local"] } },
+    data: { versionLegal: VERSION_LEGAL, aceptoLegal: new Date() },
+  });
   const demo = await db.usuario.findUniqueOrThrow({ where: { email: demoEmail } });
   await prepararDemo(demo.profesionalId!, vigente.edicion);
 }

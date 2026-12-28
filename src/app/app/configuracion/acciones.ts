@@ -8,6 +8,7 @@ import { correoSencillo, enviarCorreo } from "@/lib/correo";
 import { db } from "@/lib/db";
 import { fechaCorta } from "@/lib/fechas";
 import { revisarConexionFacturapi } from "@/lib/facturacion/proveedor";
+import { revisarLogo } from "@/lib/logo";
 import { urlBase } from "@/lib/pacientes/links";
 import { PLAN, periodoValido, nombrePeriodo } from "@/lib/plan";
 import { NOMBRE_ROL } from "@/lib/permisos";
@@ -145,5 +146,26 @@ export async function revisarConexion(): Promise<void> {
   } catch (e) {
     console.error("Configuración: no se pudo revisar la conexión con FacturAPI", e instanceof Error ? e.message : e);
   }
+  refresh();
+}
+
+// ── Logo para el PDF de las facturas ────────────────────────────────────────
+
+export async function subirLogo(_: EstadoConfig, form: FormData): Promise<EstadoConfig> {
+  const { profesional } = await requerirProfesional("configuracion");
+  const archivo = form.get("logo");
+  if (!(archivo instanceof File) || archivo.size === 0) return { error: "Elige la imagen de tu logo." };
+  const datos = new Uint8Array(await archivo.arrayBuffer());
+  const r = await revisarLogo(datos);
+  if (!r.ok) return { error: r.error };
+  const guardar = { datos, tipo: r.tipo, ancho: r.ancho, alto: r.alto };
+  await db.logoProfesional.upsert({ where: { profesionalId: profesional.id }, create: { profesionalId: profesional.id, ...guardar }, update: guardar });
+  refresh();
+  return { ok: "Listo: tu logo ya sale en el PDF de tus facturas." };
+}
+
+export async function quitarLogo(): Promise<void> {
+  const { profesional } = await requerirProfesional("configuracion");
+  await db.logoProfesional.deleteMany({ where: { profesionalId: profesional.id } });
   refresh();
 }

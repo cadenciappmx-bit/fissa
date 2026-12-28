@@ -48,6 +48,35 @@ export function FormularioRegistro({ profesiones, profesionInicial }: { profesio
         minLength={8}
         required
       />
+      <div>
+        <label className="flex items-start gap-2.5 text-sm">
+          <input
+            type="checkbox"
+            name="acepto"
+            defaultChecked={v.acepto === "on"}
+            required
+            aria-invalid={!!estado.campos?.acepto}
+            aria-describedby={estado.campos?.acepto ? "error-acepto" : undefined}
+            className="mt-0.5 h-4 w-4 shrink-0 accent-verde"
+          />
+          <span>
+            Leí y acepto el{" "}
+            <Link href="/privacidad" target="_blank" className="font-semibold text-verde underline">
+              aviso de privacidad
+            </Link>{" "}
+            y los{" "}
+            <Link href="/terminos" target="_blank" className="font-semibold text-verde underline">
+              términos de uso
+            </Link>
+            .
+          </span>
+        </label>
+        {estado.campos?.acepto && (
+          <p id="error-acepto" className="mt-1 text-sm text-error">
+            {estado.campos.acepto}
+          </p>
+        )}
+      </div>
       <Boton type="submit" className="w-full" disabled={pendiente}>
         {pendiente ? "Creando tu cuenta…" : "Crear mi cuenta"}
       </Boton>

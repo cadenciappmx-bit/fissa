@@ -177,7 +177,7 @@ Once bloques, en orden; cada uno se termina antes de abrir el siguiente. Todo co
 
 ### Pendiente de bloques posteriores
 
-- Logo del profesional en el PDF (la tabla ya tiene `logoUrl`): con Configuración, bloque 9.
+- ~~Logo del profesional en el PDF.~~ Hecho (ver «Pendientes sueltos» al final).
 - Elegir proveedor de correo y dominio de envío (antes de lanzar).
 
 ## Después del bloque 6: claves del SAT en palabras e Inicio como tablero
@@ -414,7 +414,7 @@ Detalle completo en [catalogo.md](catalogo.md).
 - **Facturar la suscripción:** sigue «por decidir» en el documento maestro, porque falta el alta en el SAT de quien cobra. La pantalla no promete factura.
 - **Pasarela de pago con tarjeta:** cuando haya volumen.
 - **Recuperar contraseña por correo y límite de intentos al entrar:** siguen pendientes desde el bloque 4. Por ahora la ayuda dice que escriban desde otro usuario de la cuenta.
-- **Logo del profesional en el PDF:** pendiente del bloque 6. Se puede agregar en Configuración cuando se decida dónde guardar las imágenes.
+- ~~**Logo del profesional en el PDF:** pendiente del bloque 6.~~ Hecho (ver «Pendientes sueltos» al final).
 
 ## Bloque 10: lo que quedó
 
@@ -505,3 +505,23 @@ La matriz completa, en palabras, está en [`docs/matriz-de-pruebas.md`](matriz-d
 - **Programar las tareas:** el cron de cancelaciones (cada hora) junto al de la factura global.
 - **Primera factura real:** con el profesional, una consulta de monto chico, y revisarla en el portal del SAT antes de abrir a más cuentas (`FACTURAPI_MODO=produccion`).
 - Que un contador revise la matriz de pruebas (pendiente del bloque 10).
+
+## Pendientes sueltos: aviso de privacidad, términos de uso y logo
+
+- **Aviso de privacidad y términos de uso** (`src/lib/legal.ts`, páginas `/privacidad`, `/privacidad/pacientes` y `/terminos`):
+  - borrador con lo que Fissa hace hoy: responsable de los datos del profesional, encargado de los de sus pacientes, qué se guarda y qué no, con quién se comparte, derechos ARCO y una sola cookie;
+  - lo que falta llenar se ve en amarillo, y cada página dice que está en revisión legal;
+  - qué falta y qué debe confirmar el abogado: `docs/legal.md`.
+- **Aceptación:**
+  - casilla obligatoria al crear la cuenta y línea de texto al aceptar una invitación;
+  - se guarda la versión aceptada y cuándo (`Usuario.versionLegal`, `aceptoLegal`);
+  - si cambia `VERSION_LEGAL`, la app pide aceptarla de nuevo al entrar.
+- **Enlaces:** en el pie de la página de inicio y de entrar/registro; el aviso corto del link del paciente enlaza al completo.
+- **Logo del profesional en el PDF:**
+  - se sube en Configuración → «Tu logo» (PNG o JPG, hasta 300 KB, de 50 a 2,000 px por lado);
+  - se guarda en la base, en la tabla `LogoProfesional`, aparte para no cargarlo en cada consulta;
+  - sale arriba a la izquierda en facturas, globales y complementos de pago; se puede cambiar o quitar;
+  - se quitó la columna sin usar `Profesional.logoUrl`.
+- **Hallazgo de seguridad:** pdf-lib se queda en un ciclo sin fin con un PNG cortado, lo que trabaría el servidor. Fissa revisa antes, a mano, que el PNG esté completo: cada bloque con su suma de control, la cabecera, el cierre y los datos completos. Al JPG le pide su marca de cierre.
+- **Pruebas:** `tests/logo-y-legal.test.ts`, el caso del logo en `tests/entregar.test.ts` y `tests/e2e/legal-y-logo.cjs` (22 comprobaciones). Imágenes de prueba ficticias en `tests/fixtures/logos/`.
+

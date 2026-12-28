@@ -6,6 +6,7 @@ import { cerrarSesion, cifrarContrasena, compararContrasena, iniciarSesion } fro
 import { db } from "@/lib/db";
 import { agregarServiciosDePlantilla } from "@/lib/catalogo/cuenta";
 import { indiceVigenteONulo } from "@/lib/catalogo/servidor";
+import { VERSION_LEGAL } from "@/lib/legal";
 import { finDePrueba } from "@/lib/plan";
 import { profesionPorClave } from "@/lib/profesiones";
 
@@ -20,6 +21,7 @@ const esquemaRegistro = z.object({
   email: z.string().trim().toLowerCase().email("Revisa tu correo."),
   contrasena: z.string().min(8, "Usa al menos 8 caracteres."),
   profesion: z.string().refine((p) => !!profesionPorClave(p), "Elige tu profesión."),
+  acepto: z.literal("on", { error: "Para crear tu cuenta, acepta el aviso de privacidad y los términos de uso." }),
 });
 
 function erroresDeCampos(e: z.ZodError) {
@@ -32,7 +34,7 @@ function erroresDeCampos(e: z.ZodError) {
 }
 
 export async function registrar(_: EstadoFormulario, form: FormData): Promise<EstadoFormulario> {
-  const valores = Object.fromEntries(["nombre", "email", "profesion"].map((k) => [k, String(form.get(k) ?? "")]));
+  const valores = Object.fromEntries(["nombre", "email", "profesion", "acepto"].map((k) => [k, String(form.get(k) ?? "")]));
   const r = esquemaRegistro.safeParse(Object.fromEntries(form));
   if (!r.success) return { campos: erroresDeCampos(r.error), valores };
 
@@ -48,6 +50,8 @@ export async function registrar(_: EstadoFormulario, form: FormData): Promise<Es
       nombre,
       passwordHash,
       rol: "DUENO",
+      versionLegal: VERSION_LEGAL,
+      aceptoLegal: new Date(),
       profesional: { create: { nombre, profesion, pruebaHasta: finDePrueba(new Date()) } },
     },
     select: { id: true, rol: true, profesionalId: true },

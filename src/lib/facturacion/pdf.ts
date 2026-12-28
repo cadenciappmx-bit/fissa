@@ -11,6 +11,7 @@ import { importeConLetra, pesos } from "../dinero";
 import { fechaConHora, fechaCorta } from "../fechas";
 import { nombreRegimen, nombreUso } from "../pacientes/datos";
 import { NOMBRE_PERIODICIDAD } from "../fiscal/periodos";
+import { medidaEnCaja, type Logo } from "../logo";
 import { cadenaOriginalTimbre, resumenImpuestos, urlVerificacion, type DatosComprobante, type DatosPago, type Timbre } from "./xml";
 
 export const VERDE = rgb(11 / 255, 110 / 255, 91 / 255);
@@ -144,7 +145,9 @@ export async function incrustarFuentes(doc: PDFDocument): Promise<Fuentes> {
   };
 }
 
-export type OpcionesPdf = { simulado: boolean; cancelada?: boolean };
+export type OpcionesPdf = { simulado: boolean; cancelada?: boolean; /** Logo del profesional, arriba a la izquierda. */ logo?: Logo | null };
+/** Caja del logo en el encabezado, en puntos. */
+const LOGO_CAJA = { ancho: 130, alto: 44 };
 
 const PERIODICIDAD_POR_CLAVE = { "01": "DIARIA", "02": "SEMANAL", "03": "QUINCENAL", "04": "MENSUAL", "05": "BIMESTRAL" } as const;
 const MESES = ["enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto", "septiembre", "octubre", "noviembre", "diciembre"];
@@ -289,6 +292,12 @@ export async function pdfFactura(d: DatosComprobante, t: Timbre, opciones: Opcio
 
   // ── Encabezado: emisor a la izquierda, folio a la derecha
   let yIzq = y - 4;
+  if (opciones.logo) {
+    const img = opciones.logo.tipo === "image/png" ? await doc.embedPng(opciones.logo.datos) : await doc.embedJpg(opciones.logo.datos);
+    const m = medidaEnCaja(img.width, img.height, LOGO_CAJA.ancho, LOGO_CAJA.alto);
+    pagina.drawImage(img, { x: M, y: y + 6 - m.alto, width: m.ancho, height: m.alto });
+    yIzq = y + 6 - m.alto - 16;
+  }
   yIzq = parrafo(d.emisor.nombre, M, yIzq, 290, 14, f.marca, TINTA, 1.25) - 2;
   yIzq = parrafo(`RFC ${d.emisor.rfc}`, M, yIzq, 290, 8.5, f.normal, GRIS);
   yIzq = parrafo(`Régimen ${d.emisor.regimen} · ${nombreRegimen(d.emisor.regimen)}`, M, yIzq, 290, 8.5, f.normal, GRIS);

@@ -24,10 +24,12 @@ const ok = (c, m) => { if (!c) { throw new Error('FALLÓ: ' + m); } console.log(
   await p.fill('input[name=nombre]', 'Laura Nutrióloga');
   await p.fill('input[name=email]', 'demo@fissa.local');
   await p.fill('input[name=contrasena]', 'contrasena-segura');
+  await p.check('input[name=acepto]');
   await p.click('button[type=submit]');
   await p.getByText('Ya hay una cuenta con este correo').waitFor();
   ok(true, 'registro rechaza correo repetido y conserva lo escrito');
   ok(await p.locator('input[name=nombre]').inputValue() === 'Laura Nutrióloga', 'conserva el nombre tras el error');
+  ok(await p.locator('input[name=acepto]').isChecked(), 'y la aceptación del aviso y los términos');
 
   // Registro correcto
   const email = `laura${Date.now()}@ejemplo.mx`;

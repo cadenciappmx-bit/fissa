@@ -27,6 +27,7 @@ const ok = (c, m) => { if (!c) throw new Error('FALLÓ: ' + m); console.log('✓
   await p.fill('input[name=nombre]', 'Carlos Podólogo');
   await p.fill('input[name=email]', `carlos${Date.now()}@ejemplo.mx`);
   await p.fill('input[name=contrasena]', 'contrasena-segura');
+  await p.check('input[name=acepto]');
   await p.click('button[type=submit]');
   await p.waitForURL(B + '/app/alta/profesion');
   ok(true, 'al registrarse entra al paso 1 del alta');
