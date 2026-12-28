@@ -31,19 +31,37 @@ const ok = (c, m) => { if (!c) throw new Error('FALLÓ: ' + m); console.log('✓
   await p.waitForURL(B + '/app/alta/profesion');
   ok(true, 'al registrarse entra al paso 1 del alta');
 
-  // Paso 1: sin precios no avanza
+  // Paso 1: profesión, título y servicios propuestos (sin productos)
+  ok(await p.getByLabel('Precio de Consulta podológica').isVisible(), 'propone los servicios de podología');
+  ok((await p.getByLabel(/Precio de Crema/).count()) === 0, 'los productos no se agregan solos');
+  await p.selectOption('select[name=titulo]', 'OTRO');
+  await p.getByRole('button', { name: 'Guardar profesión' }).click();
+  await p.getByText(/no se borró nada/).waitFor();
+  ok(true, 'guarda el título sin borrar nada');
   await p.click('text=Guardar y seguir');
   await p.getByText('Pon el precio de al menos uno de tus servicios').waitFor();
   ok(true, 'paso 1 exige precio de al menos un servicio');
-
+  await p.getByLabel('Precio de Consulta podológica').fill('0');
+  await p.click('text=Guardar y seguir');
+  await p.getByText(/Revisa los campos marcados/).waitFor();
+  ok(true, 'un precio de cero no se acepta');
   await p.getByLabel('Precio de Consulta podológica').fill('600');
-  await p.getByText('El paciente paga $600.00: $517.24 + IVA $82.76').waitFor();
-  ok(true, 'muestra el desglose del IVA del 16% con precio que incluye IVA');
-  const material = p.locator('li', { hasText: 'Material de curación vendido aparte' });
-  await material.getByLabel('Lo ofrezco').uncheck();
-  ok(await material.locator('p.line-through').isVisible(), 'quitar un concepto lo tacha');
-  ok(await p.getByText('Medicamento aplicado durante la consulta: va dentro del precio del servicio').isVisible(), 'explica lo que va dentro del servicio');
+  const curacion = p.locator('li', { has: p.locator('input[value="Curación de pie diabético"]') });
+  await curacion.getByLabel('Lo ofrezco').uncheck();
+  await p.click('text=Guardar y seguir');
+  await p.getByText('Dinos si vendes productos.').waitFor();
+  ok(true, 'pregunta si vende productos');
+  await p.check('input[name=vendeProductos][value=si]');
+  ok(await p.getByText(/podrás traerlos de tus compras/).isVisible(), 'si vende productos, le explica que los trae de sus compras');
+  ok(await p.getByText('¿El servicio corresponde a la atención ordinaria descrita en tu perfil?').first().isVisible(), 'pregunta una vez por servicio, sin claves del SAT');
+  ok((await p.getByText(/85121703|E48/).count()) === 0, 'no muestra claves del SAT');
   await p.screenshot({ path: out + 'alta-1.png', fullPage: true });
+  const antes = await p.getByRole('button', { name: 'Sí, es mi atención ordinaria' }).count();
+  await p.getByRole('button', { name: 'Sí, es mi atención ordinaria' }).first().click();
+  await p.waitForFunction((n) => [...document.querySelectorAll('button')].filter((b) => b.textContent === 'Sí, es mi atención ordinaria').length === n - 1, antes);
+  ok(true, 'la respuesta se guarda una vez y esa pregunta ya no aparece');
+  await p.check('input[name=vendeProductos][value=si]');
+  await p.getByLabel('Precio de Consulta podológica').fill('600');
   await p.click('text=Guardar y seguir');
   await p.waitForURL(B + '/app/alta/consultorios');
   ok(true, 'paso 1 guardado, pasa a consultorios');
@@ -58,9 +76,10 @@ const ok = (c, m) => { if (!c) throw new Error('FALLÓ: ' + m); console.log('✓
   await p.getByText('Dinos si ya presentaste el aviso').waitFor();
   ok(await p.locator('input[name=nombre]').inputValue() === 'Consultorio Tijuana', 'exige responder el aviso y conserva lo escrito');
   await p.check('input[name=aviso][value=si]');
+  await p.fill('input[name=acuse]', 'ACUSE-PRUEBA-1');
   await p.screenshot({ path: out + 'alta-2-frontera.png', fullPage: true });
   await p.click('text=Guardar consultorio');
-  await p.getByText('Con aviso: lo que va al 16% aquí se factura al 8%.').waitFor();
+  await p.getByText('Con aviso y acuse: lo que va al 16% aquí se factura al 8%.').waitFor();
   ok(true, 'consultorio fronterizo con aviso: factura al 8%');
 
   // CP inexistente
@@ -115,8 +134,9 @@ const ok = (c, m) => { if (!c) throw new Error('FALLÓ: ' + m); console.log('✓
   ok(await p.getByText('Aún no has facturado').isVisible(), 'el inicio invita a su primera factura');
   await p.goto(B + '/app/catalogo');
   ok(await p.locator('main input[name=precio][value="600"]').first().isVisible(), 'el catálogo guarda el precio');
-  const quitado = p.locator('section[id]', { has: p.locator('input[value^="Material de curación"]') });
-  ok(await quitado.getByText('No lo ofreces').isVisible(), 'el concepto quitado queda como «No lo ofreces»');
+  const quitado = p.locator('li', { has: p.locator('input[value="Curación de pie diabético"]') });
+  ok(!(await quitado.locator('input[name=activo]').isChecked()), 'el servicio quitado queda como no ofrecido');
+  ok(await p.getByText(/Listo para facturar · IVA 16%/).first().isVisible(), 'la consulta confirmada queda lista con su IVA');
 
   // Revisitar: se conserva todo
   await p.goto(B + '/app/alta/datos-fiscales');

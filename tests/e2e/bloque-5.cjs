@@ -48,7 +48,7 @@ const ok = (c, m) => { if (!c) throw new Error('FALLÓ: ' + m); console.log('✓
   ok(await total(p) === '$600.00', 'el total es lo que paga el paciente: $600.00');
   ok(await p.getByText('$517.24 + IVA $82.76').isVisible(), 'desglosa la base y el IVA del 16%');
   ok(await p.getByLabel('Uso de la factura').inputValue() === 'D01', 'el uso viene del paciente: gastos médicos');
-  ok(await p.getByText('Por verificar:').first().isVisible(), 'muestra la nota del concepto por verificar');
+  ok(!(await p.getByText(/85121703/).count()), 'no muestra claves del SAT');
   await p.getByRole('radio', { name: 'Efectivo' }).click();
   ok(await p.getByText('no podrá deducirla').isVisible(), 'en efectivo avisa que no es deducible');
   await p.getByRole('radio', { name: 'Tarjeta de débito' }).click();
@@ -84,24 +84,18 @@ const ok = (c, m) => { if (!c) throw new Error('FALLÓ: ' + m); console.log('✓
   await p.waitForURL(/\?nueva=1$/);
   ok(await p.getByText('¡Factura timbrada!').isVisible() && (await p.getByText('Retención de ISR').isVisible()), 'la factura timbrada guarda las retenciones');
 
-  // ── Concepto «Según artículo»: se elige en palabras ahí mismo, sin ir al catálogo ──
+  // ── Catálogo: cada concepto con su estado y «Por qué» ──
   await p.goto(B + '/app/catalogo');
-  ok(await p.getByText('Es general: al facturarlo te preguntamos').first().isVisible(), 'el catálogo explica los conceptos generales');
+  ok(await p.getByText(/Listo para facturar · IVA 16%/).first().isVisible(), 'el catálogo dice qué está listo y con qué IVA');
   await p.evaluate(() => window.scrollTo(0, 0));
   await p.screenshot({ path: out + 'catalogo.png', fullPage: true });
 
   await p.goto(B + '/app/facturar');
-  await p.getByRole('button', { name: /\+ Plantillas u órtesis/ }).click();
-  const pregunta = p.getByRole('group', { name: '¿Qué le vendes?' });
-  ok(await pregunta.isVisible(), 'un concepto general pregunta qué es, en palabras');
-  ok(await boton(p).isDisabled(), 'sin decir qué es no se puede timbrar');
-  await pregunta.getByRole('button', { name: /^Plantillas/ }).click();
-  await pregunta.waitFor({ state: 'detached' });
-  ok(await p.getByLabel('Descripción de Plantillas', { exact: true }).inputValue() === 'Plantillas', 'el renglón queda como «Plantillas»');
+  await p.getByRole('button', { name: /\+ Quiropodia/ }).click();
   await elegirPaciente(p, 'Cecilia');
   await p.getByRole('radio', { name: 'Todavía no me paga' }).click();
   ok(await p.getByText('complemento de pago').isVisible(), 'pago pendiente: avisa del complemento');
-  ok(await total(p) === '$1,800.00', 'servicio y producto: $1,800.00');
+  ok(await total(p) === '$1,050.00', 'consulta y quiropodia: $1,050.00');
   await boton(p).click();
   await p.waitForURL(/\?nueva=1$/);
   ok(await p.getByText('Pago pendiente (en parcialidades o diferido)').isVisible(), 'se timbra como pago pendiente');

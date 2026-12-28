@@ -1,183 +1,274 @@
 "use client";
 
-import { useActionState, useRef, useState } from "react";
-import { enviarSinReiniciar } from "@/components/enviar";
-import { Aviso, Boton, Campo, Etiqueta, Selector } from "@/components/ui";
-import { ETIQUETA_IVA } from "@/lib/fiscal/etiquetas";
-import type { IvaMaestro, TipoConcepto } from "@/lib/fiscal/catalogo-parser";
-import { sugerirProductos, type SugerenciaUI } from "../productos/acciones";
-import { guardarConcepto, type EstadoConcepto } from "./acciones";
+import Link from "next/link";
+import { useActionState, useState } from "react";
+import { Aviso, Boton, Etiqueta, Tarjeta } from "@/components/ui";
+import type { PreguntaServicio } from "@/lib/catalogo/decision";
+import {
+  agregarServicioAccion,
+  cambiarRespuestaAccion,
+  confirmarServicioAccion,
+  crearVarianteAccion,
+  guardarConcepto,
+  pedirConceptoAccion,
+  type EstadoCatalogo,
+} from "./acciones";
 
-type ConceptoCatalogo = {
+function Mensaje({ estado }: { estado: EstadoCatalogo }) {
+  if (estado.error) return <Aviso tipo="error">{estado.error}</Aviso>;
+  if (estado.ok) return <p className="text-sm text-verde">{estado.ok}</p>;
+  return null;
+}
+
+export type ConceptoCatalogo = {
   id: string;
   nombre: string;
-  tipo: TipoConcepto;
-  iva: IvaMaestro;
-  ivaMaestro: IvaMaestro;
-  precio: number;
+  tipo: "SERVICIO" | "PRODUCTO";
+  precio: number | null;
   precioConIva: boolean;
-  claveSat: string;
-  descripcionClave: string | null;
-  claveConEstimulo: boolean;
-  unidad: string;
-  frecuente: boolean;
+  favorito: boolean;
   activo: boolean;
-  porVerificar: string | null;
-  /** Concepto general («Según …»): al facturar se pregunta qué es exactamente. */
-  general: { pregunta: string; opciones: { nombre: string; clave: string; descripcion: string }[] } | null;
+  listo: boolean;
+  motivo: string | null;
+  faltantes: { texto: string; href?: string }[];
+  pregunta: PreguntaServicio | null;
+  porque: string[];
+  nota: string | null;
+  iva: string | null;
+  articuloHref: string | null;
+  /** Ya contestó y su respuesta lo mandó a revisión o lo bloqueó: puede cambiarla. */
+  puedeCambiar: boolean;
 };
 
-export function FormularioConcepto({ concepto: c, unidades }: { concepto: ConceptoCatalogo; unidades: { clave: string; nombre: string }[] }) {
-  const [estado, accion, guardando] = useActionState<EstadoConcepto, FormData>(guardarConcepto, {});
-  const [clave, setClave] = useState(c.claveSat);
-  const [descripcion, setDescripcion] = useState<string | null>(c.descripcionClave);
-  const [sinEstimulo, setSinEstimulo] = useState(!c.claveConEstimulo);
-  const [cambiando, setCambiando] = useState(false);
-  const [busqueda, setBusqueda] = useState("");
-  const [resultados, setResultados] = useState<SugerenciaUI[]>([]);
-  const [activo, setActivo] = useState(c.activo);
-  const espera = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const campos = estado.campos ?? {};
+const plano = (t: string) => t.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
 
-  function buscar(texto: string) {
-    setBusqueda(texto);
-    if (espera.current) clearTimeout(espera.current);
-    espera.current = setTimeout(async () => setResultados(texto.trim().length >= 3 ? await sugerirProductos(texto, c.id) : []), 250);
-  }
-
-  function elegir(nueva: string, desc: string, sinEstimuloNueva = false) {
-    setClave(nueva);
-    setDescripcion(desc);
-    setSinEstimulo(sinEstimuloNueva);
-    setBusqueda("");
-    setResultados([]);
-    setCambiando(false);
-  }
-
+/** Servicios y productos de la cuenta, con buscador que filtra sin recargar. */
+export function ListaCatalogo({ filas, resolver }: { filas: ConceptoCatalogo[]; resolver: string | null }) {
+  const [filtro, setFiltro] = useState("");
+  const f = plano(filtro.trim());
   return (
-    <form onSubmit={enviarSinReiniciar(accion)} className="space-y-4" noValidate>
-      <input type="hidden" name="id" value={c.id} />
-      <div className="flex flex-wrap items-center gap-2">
-        <Etiqueta tono="verde">{c.ivaMaestro === "VARIABLE" ? ETIQUETA_IVA[c.iva] + " (elegido)" : `IVA ${ETIQUETA_IVA[c.iva]}`}</Etiqueta>
-        {c.porVerificar && <Etiqueta tono="ambar">Por verificar</Etiqueta>}
-        {!activo && <Etiqueta>No lo ofreces</Etiqueta>}
-      </div>
-      <div className="grid gap-4 sm:grid-cols-[1fr_10rem]">
-        <Campo etiqueta="Nombre en la factura" name="nombre" defaultValue={c.nombre} error={campos.nombre} />
-        <Campo etiqueta="Precio" name="precio" inputMode="decimal" defaultValue={c.precio ? String(c.precio) : ""} error={campos.precio} />
-      </div>
-      {c.ivaMaestro === "VARIABLE" && (
-        <Selector etiqueta="IVA de este estudio" name="iva" defaultValue={c.iva === "VARIABLE" ? "" : c.iva} error={campos.iva}>
-          <option value="">Elige</option>
-          <option value="TASA_16">16%</option>
-          <option value="EXENTO">Exento (lo presta y factura un médico)</option>
-        </Selector>
+    <div className="space-y-4">
+      {filas.length > 6 && (
+        <input
+          value={filtro}
+          onChange={(e) => setFiltro(e.target.value)}
+          placeholder="Buscar en mi catálogo"
+          aria-label="Buscar en mi catálogo"
+          className="w-full rounded-xl border border-linea bg-white px-3 py-2.5 outline-none focus:border-verde"
+        />
       )}
-      <input type="hidden" name="claveSat" value={clave} />
-      <div className="space-y-2 rounded-xl bg-hueso p-3 text-sm">
-        {clave && descripcion ? (
-          <div className="flex flex-wrap items-baseline justify-between gap-2">
-            <p>
-              <span className="text-gris">Así lo registra el SAT: </span>
-              <span className="font-medium">{descripcion}</span>
-              <span className="ml-2 font-mono text-xs text-gris">{clave}</span>
-              {sinEstimulo && <span className="block text-xs text-gris">En la frontera también va al 16% (el SAT no le da estímulo).</span>}
-            </p>
-            {!cambiando && (
-              <button type="button" onClick={() => setCambiando(true)} className="font-semibold text-verde hover:underline">
-                Cambiar
-              </button>
-            )}
-          </div>
-        ) : c.general ? (
-          <div className="flex flex-wrap items-baseline justify-between gap-2">
-            <p className="text-gris">
-              Es general: al facturarlo te preguntamos «{c.general.pregunta.replace(/[¿?]/g, "")}» y lo guardamos aparte con lo que elijas.
-            </p>
-            {!cambiando && (
-              <button type="button" onClick={() => setCambiando(true)} className="font-semibold text-verde hover:underline">
-                Elegir ya
-              </button>
-            )}
-          </div>
-        ) : (
-          <p className="font-medium text-error">Falta decir qué es exactamente para poder facturarlo.</p>
-        )}
-        {campos.claveSat && <p className="text-error">{campos.claveSat}</p>}
-        {(cambiando || (!clave && !c.general)) && (
-          <div className="space-y-2">
-            {c.general && c.general.opciones.length > 0 && (
-              <div className="flex flex-wrap gap-2">
-                {c.general.opciones.map((o) => (
-                  <button
-                    key={o.clave}
-                    type="button"
-                    onClick={() => elegir(o.clave, o.descripcion)}
-                    className="rounded-full border border-linea bg-white px-3 py-1 hover:border-verde"
-                  >
-                    {o.nombre}
-                  </button>
-                ))}
-              </div>
-            )}
-            <input
-              type="search"
-              value={busqueda}
-              onChange={(e) => buscar(e.target.value)}
-              placeholder="Escribe qué es, por ejemplo «plantillas» o «ultrasonido»"
-              aria-label={`Qué es exactamente: ${c.nombre}`}
-              className="w-full rounded-lg border border-linea bg-white px-3 py-2 outline-none focus:border-verde"
-            />
-            {resultados.length > 0 && (
-              <ul className="max-h-56 divide-y divide-linea overflow-y-auto rounded-lg border border-linea bg-white">
-                {resultados.map((r) => (
-                  <li key={r.clave}>
-                    <button type="button" onClick={() => elegir(r.clave, r.descripcion, r.sinEstimulo)} className="block w-full px-3 py-1.5 text-left hover:bg-menta">
-                      {r.descripcion}
-                    </button>
-                  </li>
+      {(["SERVICIO", "PRODUCTO"] as const).map((tipo) => {
+        const lista = filas.filter((x) => x.tipo === tipo && (!f || plano(x.nombre).includes(f)));
+        return (
+          <Tarjeta key={tipo} className="p-0">
+            <div className="flex items-center justify-between p-5 pb-3">
+              <h2 className="text-lg font-semibold">{tipo === "SERVICIO" ? "Servicios" : "Productos"}</h2>
+              <span className="text-sm text-gris">{lista.length}</span>
+            </div>
+            {lista.length === 0 ? (
+              <p className="px-5 pb-5 text-sm text-gris">
+                {tipo === "PRODUCTO" ? (
+                  <>
+                    ¿Vendes productos?{" "}
+                    <Link href="/app/productos" className="text-verde underline">
+                      Tráelos de tus compras, escanéalos o escríbelos
+                    </Link>
+                    .
+                  </>
+                ) : (
+                  "Sin servicios."
+                )}
+              </p>
+            ) : (
+              <ul className="divide-y divide-linea border-t border-linea">
+                {lista.map((c) => (
+                  <FilaConcepto key={c.id} c={c} abierto={resolver === c.id} />
                 ))}
               </ul>
             )}
-            {cambiando && (
-              <button type="button" onClick={() => setCambiando(false)} className="text-xs font-semibold text-gris hover:underline">
-                Dejarlo como estaba
-              </button>
-            )}
-          </div>
-        )}
+          </Tarjeta>
+        );
+      })}
+    </div>
+  );
+}
+
+export function FilaConcepto({ c, abierto }: { c: ConceptoCatalogo; abierto: boolean }) {
+  const [estado, accion, pendiente] = useActionState<EstadoCatalogo, FormData>(guardarConcepto, {});
+  const [variante, setVariante] = useState(false);
+  return (
+    <li id={`concepto-${c.id}`} className={`space-y-3 p-5 ${c.activo ? "" : "bg-hueso/60"} ${abierto ? "ring-2 ring-inset ring-verde" : ""}`}>
+      <form action={accion} className="grid gap-3 sm:grid-cols-[1fr_auto_auto_auto] sm:items-end">
+        <input type="hidden" name="id" value={c.id} />
+        <label className="block">
+          <span className="mb-1 block text-xs text-gris">{c.tipo === "SERVICIO" ? "Servicio" : "Producto"} · nombre en tu factura</span>
+          <input name="nombre" defaultValue={c.nombre} className="w-full rounded-xl border border-linea px-3 py-2 font-medium outline-none focus:border-verde" />
+        </label>
+        <label className="block">
+          <span className="mb-1 block text-xs text-gris">Precio{c.precioConIva ? " con IVA" : " antes de IVA"}</span>
+          <span className="flex w-36 items-center rounded-xl border border-linea bg-white">
+            <span className="pl-3 text-gris">$</span>
+            <input name="precio" defaultValue={c.precio ?? ""} inputMode="decimal" placeholder="Sin precio" aria-label={`Precio de ${c.nombre}`} className="w-full rounded-xl px-2 py-2 outline-none" />
+          </span>
+        </label>
+        <div className="flex gap-3 pb-2 text-sm">
+          <label className="flex items-center gap-1">
+            <input type="checkbox" name="favorito" defaultChecked={c.favorito} className="h-4 w-4 accent-verde" /> Favorito
+          </label>
+          <label className="flex items-center gap-1">
+            <input type="checkbox" name="activo" defaultChecked={c.activo} className="h-4 w-4 accent-verde" /> Lo ofrezco
+          </label>
+        </div>
+        <Boton type="submit" variante="secundario" disabled={pendiente}>
+          Guardar
+        </Boton>
+      </form>
+      <Mensaje estado={estado} />
+
+      <div className="flex flex-wrap items-center gap-2 text-sm">
+        {c.listo ? <Etiqueta tono="verde">Listo para facturar{c.iva ? ` · IVA ${c.iva}` : ""}</Etiqueta> : <Etiqueta tono="ambar">Falta algo</Etiqueta>}
+        {!c.listo && c.motivo && <span className="text-gris">{c.motivo}</span>}
       </div>
-      {c.tipo === "PRODUCTO" && (
-        <Selector etiqueta="Se vende por" name="unidad" defaultValue={c.unidad} error={campos.unidad} className="sm:max-w-xs">
-          {unidades.map((u) => (
-            <option key={u.clave} value={u.clave}>
-              {u.nombre}
+      {!c.listo && c.pregunta && <PreguntaDeServicio id={c.id} pregunta={c.pregunta} />}
+      {!c.listo && !c.pregunta && c.faltantes.length > 0 && (
+        <ul className="space-y-1 text-sm">
+          {c.faltantes.map((f) => (
+            <li key={f.texto}>
+              {f.href && !f.href.startsWith("/app/catalogo") ? (
+                <a href={f.href} className="text-verde underline">
+                  {f.texto}
+                </a>
+              ) : (
+                f.texto
+              )}
+            </li>
+          ))}
+        </ul>
+      )}
+      {!c.listo && c.puedeCambiar && <CambiarRespuesta id={c.id} />}
+      {c.articuloHref && (
+        <a href={c.articuloHref} className="text-sm text-verde">
+          Ver el producto
+        </a>
+      )}
+
+      <div className="flex flex-wrap gap-3 text-sm">
+        <details className="text-gris">
+          <summary className="cursor-pointer text-verde">Por qué se clasificó así</summary>
+          <ul className="mt-2 list-disc space-y-1 pl-5">
+            {c.porque.map((l) => (
+              <li key={l}>{l}</li>
+            ))}
+            {c.nota && <li>{c.nota}</li>}
+          </ul>
+        </details>
+        <button type="button" onClick={() => setVariante(!variante)} className="text-verde">
+          {variante ? "Cancelar variante" : "Agregar variante con otro precio"}
+        </button>
+      </div>
+      {variante && <Variante id={c.id} nombre={c.nombre} />}
+    </li>
+  );
+}
+
+function CambiarRespuesta({ id }: { id: string }) {
+  const [estado, accion, pendiente] = useActionState<EstadoCatalogo, FormData>(cambiarRespuestaAccion, {});
+  return (
+    <form action={accion} className="flex items-center gap-2 text-sm">
+      <input type="hidden" name="id" value={id} />
+      <button type="submit" disabled={pendiente} className="text-verde underline">
+        Me equivoqué: cambiar mi respuesta
+      </button>
+      <Mensaje estado={estado} />
+    </form>
+  );
+}
+
+function Variante({ id, nombre }: { id: string; nombre: string }) {
+  const [estado, accion, pendiente] = useActionState<EstadoCatalogo, FormData>(crearVarianteAccion, {});
+  return (
+    <form action={accion} className="flex flex-wrap items-end gap-2 rounded-xl bg-hueso p-3">
+      <input type="hidden" name="id" value={id} />
+      <label className="block flex-1 text-sm">
+        <span className="mb-1 block">Nombre de la variante</span>
+        <input name="nombre" placeholder={`${nombre} a domicilio`} className="w-full rounded-xl border border-linea px-3 py-2" />
+      </label>
+      <label className="block text-sm">
+        <span className="mb-1 block">Precio</span>
+        <input name="precio" inputMode="decimal" placeholder="Sin precio" className="w-32 rounded-xl border border-linea px-3 py-2" />
+      </label>
+      <Boton type="submit" disabled={pendiente}>
+        Agregar
+      </Boton>
+      <div className="w-full">
+        <Mensaje estado={estado} />
+      </div>
+    </form>
+  );
+}
+
+export function PreguntaDeServicio({ id, pregunta }: { id: string; pregunta: PreguntaServicio }) {
+  const [estado, accion, pendiente] = useActionState<EstadoCatalogo, FormData>(confirmarServicioAccion, {});
+  return (
+    <form action={accion} className="space-y-2 rounded-xl bg-menta p-3">
+      <input type="hidden" name="id" value={id} />
+      <input type="hidden" name="campo" value={pregunta.campo} />
+      <p className="font-medium">{pregunta.texto}</p>
+      {pregunta.ayuda && <p className="text-sm text-gris">{pregunta.ayuda}</p>}
+      <div className="flex flex-wrap gap-2">
+        {pregunta.opciones.map((o) => (
+          <Boton key={o.valor} type="submit" name="valor" value={o.valor} variante="secundario" disabled={pendiente}>
+            {o.etiqueta}
+          </Boton>
+        ))}
+      </div>
+      <Mensaje estado={estado} />
+    </form>
+  );
+}
+
+export function AgregarServicio({ opciones }: { opciones: { id: string; nombre: string; sugerido: boolean }[] }) {
+  const [estado, accion, pendiente] = useActionState<EstadoCatalogo, FormData>(agregarServicioAccion, {});
+  if (!opciones.length) return null;
+  return (
+    <form action={accion} className="flex flex-wrap items-end gap-2">
+      <label className="block flex-1 text-sm">
+        <span className="mb-1 block font-medium">Agregar un servicio del catálogo</span>
+        <select name="conceptoId" className="w-full rounded-xl border border-linea bg-white px-3 py-2.5">
+          {opciones.map((o) => (
+            <option key={o.id} value={o.id}>
+              {o.nombre}
+              {o.sugerido ? " (de tu profesión)" : ""}
             </option>
           ))}
-        </Selector>
-      )}
-      {c.porVerificar && <p className="rounded-lg bg-ambar-claro px-3 py-2 text-sm">{c.porVerificar}</p>}
-      <div className="flex flex-wrap items-center gap-x-5 gap-y-2 text-sm">
-        <label className="flex items-center gap-2">
-          <input type="checkbox" name="precioConIva" defaultChecked={c.precioConIva} className="accent-verde" />
-          El precio incluye IVA
-        </label>
-        <label className="flex items-center gap-2">
-          <input type="checkbox" name="activo" checked={activo} onChange={(e) => setActivo(e.target.checked)} className="accent-verde" />
-          Lo ofrezco
-        </label>
-        <label className="flex items-center gap-2">
-          <input type="checkbox" name="frecuente" defaultChecked={c.frecuente} disabled={!activo} className="accent-verde" />
-          Lo uso seguido
-        </label>
-        <div className="ml-auto flex items-center gap-3">
-          {estado.ok && <span className="text-verde">Guardado</span>}
-          <Boton type="submit" variante="secundario" disabled={guardando}>
-            {guardando ? "Guardando…" : "Guardar"}
-          </Boton>
-        </div>
+        </select>
+      </label>
+      <Boton type="submit" variante="secundario" disabled={pendiente}>
+        Agregar
+      </Boton>
+      <div className="w-full">
+        <Mensaje estado={estado} />
       </div>
-      {estado.error && <Aviso tipo="error">{estado.error}</Aviso>}
+    </form>
+  );
+}
+
+export function PedirConcepto() {
+  const [estado, accion, pendiente] = useActionState<EstadoCatalogo, FormData>(pedirConceptoAccion, {});
+  return (
+    <form action={accion} className="space-y-2">
+      <p className="text-sm font-medium">¿Cobras algo que no está en la lista?</p>
+      <div className="flex flex-wrap gap-2">
+        <input name="descripcion" placeholder="Descríbelo en pocas palabras" className="min-w-0 flex-1 rounded-xl border border-linea px-3 py-2" />
+        <select name="tipo" className="rounded-xl border border-linea bg-white px-2 py-2 text-sm" aria-label="Tipo">
+          <option value="SERVICIO">Servicio</option>
+          <option value="PRODUCTO">Producto</option>
+        </select>
+        <Boton type="submit" variante="secundario" disabled={pendiente}>
+          Pedirlo a Fissa
+        </Boton>
+      </div>
+      <Mensaje estado={estado} />
     </form>
   );
 }

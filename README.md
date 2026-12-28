@@ -34,19 +34,19 @@ Cuentas de ejemplo después de sembrar:
 
 ## Catálogo fiscal
 
-Las reglas fiscales viven en la hoja «catalogo fiscal» y el código las lee como datos.
-`data/catalogo-fiscal/catalogo.json` y `reglas.json` son la copia de la hoja (revisión del 11 de diciembre de 2026).
-
-Para actualizar después de editar la hoja: descarga cada pestaña como CSV y corre
+El catálogo maestro (`data/catalogo-fiscal/Fissa_catalogo_v1.xlsx` y su `.json`) se carga por **ediciones**.
+Solo administración las publica, con su vigencia. El profesional no busca claves: sus servicios llegan por
+profesión y sus productos se reconocen desde sus facturas de compra (XML), el código de barras o el empaque.
+Todo está explicado en [docs/catalogo.md](docs/catalogo.md): arquitectura, rutas de resolución de cada
+excepción, cómo actualizar la base cuando cambie el Excel y la cobertura de las 19 reglas.
 
 ```bash
-npm run catalogo:importar -- --catalogo Catalogo.csv --reglas Reglas.csv --revisar   # solo valida
-npm run catalogo:importar -- --catalogo Catalogo.csv --reglas Reglas.csv             # importa
+npm run catalogo:validar                      # revisa sin escribir nada
+npm run catalogo:importar                     # carga la edición (idempotente, no la publica)
 ```
 
-Si una fila tiene un error (IVA, clave SAT o confianza desconocidos), no se importa nada y se dice qué fila falla.
-Las filas que desaparecen de la hoja se desactivan, no se borran. Qué filas recibe cada profesión se define en
-`data/catalogo-fiscal/profesiones.json`.
+Para probar la importación de compras hay dos XML ficticios en `data/ejemplos/compras/`: súbelos en
+Productos → «Traer de mis compras» con la cuenta demo.
 
 ## Datos del SAT
 
@@ -63,7 +63,7 @@ python3 scripts/sat/generar_catalogos.py catCFDI_V_4_AAAAMMDD.xls
 | --- | --- |
 | `npm run preparar` | Crea `.env` si falta, actualiza las tablas y carga catálogo y cuentas de ejemplo |
 | `npm run dev` | App en modo desarrollo |
-| `npm test` | Pruebas unitarias (catálogo, sesión, RFC, códigos postales, IVA, sellos, pacientes, constancia, motor de reglas, comprobante, XML, PDF, factura global, pagos y cancelaciones) |
+| `npm test` | Pruebas unitarias y con PostgreSQL (base `fissa_pruebas`): catálogo por ediciones, decisión por renglón, compras XML, identificación de productos, expedientes, sesión, RFC, códigos postales, IVA, sellos, pacientes, constancia, motor de reglas, comprobante, XML, PDF, factura global, pagos y cancelaciones) |
 | `npm run lint` | Revisión de estilo |
 | `npm run build` | Compilación de producción |
 | `npm run db:migrar` | Crea una migración tras cambiar `prisma/schema.prisma` |
@@ -71,16 +71,19 @@ python3 scripts/sat/generar_catalogos.py catCFDI_V_4_AAAAMMDD.xls
 ## Estructura
 
 ```
-data/catalogo-fiscal/   Copia de la hoja del catálogo fiscal + profesiones
+data/catalogo-fiscal/   Catálogo maestro (Excel y JSON), flujos de preguntas y nombres de las profesiones
+data/ejemplos/compras/  Facturas de compra ficticias para probar la importación
 data/fuentes/           Inter y Sora para el PDF de la factura (licencia OFL)
 data/sat/               Catálogos oficiales del SAT (códigos postales, regímenes, usos, claves de producto, unidades)
-prisma/                 Modelo de datos (13 tablas) y migraciones
-scripts/                Importar catálogo, sembrar datos de prueba
+prisma/                 Modelo de datos (30 tablas) y migraciones
+scripts/                Herramienta del catálogo (validar, Excel→JSON, diferencias, importar, publicar), sembrar datos de prueba
 src/app/                Pantallas: inicio público, (cuenta) registro y entrar, app/ del profesional, admin/, datos/ (link del paciente)
-src/lib/fiscal/         Lectura del catálogo, precarga por profesión, IVA por consultorio, motor de reglas al facturar
+src/lib/catalogo/       Ediciones, índice, decisión por renglón, catálogo de la cuenta y expedientes de servicios
+src/lib/compras/        XML de compra seguro, GTIN, identificación de artículos, lotes y expedientes de productos
+src/lib/fiscal/         IVA por consultorio, motor de reglas al facturar y cobertura de las reglas
 src/lib/sat/            RFC, códigos postales, revisión de sellos, lectura de la constancia
 src/lib/pacientes/      Datos fiscales del paciente y links con vencimiento
 src/lib/facturacion/    Comprobante, XML, PDF, entrega y servicio de timbrado (simulador hasta el bloque 11)
 src/lib/auth.ts         Sesión, usuario actual y permisos por rol
-tests/                  Pruebas unitarias; tests/e2e/ las de punta a punta por bloque (node tests/e2e/bloque-7.cjs con la app corriendo; tests/e2e/claves-y-tablero.cjs para productos e Inicio)
+tests/                  Pruebas unitarias; tests/e2e/ las de punta a punta por bloque (node tests/e2e/bloque-7.cjs con la app corriendo; tests/e2e/catalogo-automatizado.cjs para compras, preguntas y expedientes)
 ```

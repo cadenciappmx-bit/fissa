@@ -1,8 +1,10 @@
-// Motor de reglas para facturar. Puro: recibe los datos y devuelve importes, impuestos y avisos.
-// Lo usan la pantalla (vista previa al instante) y el servidor (que vuelve a calcular antes de timbrar).
-// Cada aviso cita la clave de su regla en la hoja «Reglas al facturar» (ver catalogo-parser.ts).
-import { ivaEnConsultorio, TASA, type TratamientoIva, type ZonaConsultorio } from "./iva";
-import type { IvaMaestro, TipoConcepto } from "./catalogo-parser";
+// Motor de reglas para facturar. Puro: recibe los renglones ya decididos (clave, unidad e IVA base
+// salen de src/lib/catalogo/decision.ts) y devuelve importes, impuestos y avisos de la operación:
+// pago, uso de la factura, retenciones y estímulo fronterizo. Lo usan la pantalla (vista previa) y el
+// servidor (que vuelve a decidir y calcular antes de timbrar). Cada aviso cita su regla del catálogo (R002…).
+import { faltantesEstimulo, ivaEnConsultorio, TASA, type IvaBase, type TratamientoIva, type ZonaConsultorio } from "./iva";
+
+export type TipoConcepto = "SERVICIO" | "PRODUCTO";
 
 export const RFC_PUBLICO_GENERAL = "XAXX010101000";
 
@@ -10,11 +12,21 @@ export type Persona = "FISICA" | "MORAL";
 
 export type UsoParaMotor = { clave: string; fisica: boolean; moral: boolean; regimenes: string[] };
 
+/** Qué hace falta para resolver un renglón bloqueado, con la acción que lo resuelve. */
+export type Faltante = {
+  tipo: "CONFIRMAR" | "PERFIL" | "ARTICULO" | "REVISION" | "PRECIO" | "QUITAR" | "CATALOGO" | "CONSULTORIO";
+  texto: string;
+  href?: string;
+};
+
 export type RenglonEntrada = {
-  conceptoId?: string | null;
+  conceptoId?: string | null; // concepto de la cuenta (ConceptoPersonal)
+  conceptoRef?: string | null; // concepto del catálogo (C002…)
+  perfilId?: string | null;
   descripcion: string;
   tipo: TipoConcepto;
-  iva: IvaMaestro;
+  /** IVA base que decidió el catálogo; null si el renglón está bloqueado. */
+  iva: IvaBase | null;
   claveSat: string | null;
   unidad: string | null;
   /** Marca del SAT para la clave: null si la clave no está en el catálogo. */
@@ -22,13 +34,16 @@ export type RenglonEntrada = {
   cantidad: number;
   precio: number;
   precioConIva: boolean;
-  porVerificar?: string | null; // nota del concepto «Por verificar»
+  /** Renglón que el catálogo no deja emitir todavía: motivo y cómo resolverlo. */
+  bloqueo?: { motivo: string; faltantes: Faltante[] } | null;
+  /** Copia de la decisión del catálogo, para guardarla con el renglón timbrado. */
+  copia?: { conceptoRef: string; edicion: string; perfilId: string; control: string; reglas: string[]; decision: Record<string, unknown> } | null;
 };
 
 export type FormaDePago = "01" | "02" | "03" | "04" | "28" | "29";
 
 export type EntradaMotor = {
-  emisor: { regimen: string; profesion: string; tituloMedico: boolean; sellosVencen: Date | null };
+  emisor: { regimen: string; cedula: string | null; sellosVencen: Date | null };
   consultorio: ZonaConsultorio & { codigoPostal: string };
   /** null: venta al público en general (va a la factura global). */
   receptor: { rfc: string; nombre: string; regimen: string; codigoPostal: string; persona: Persona } | null;
@@ -40,7 +55,13 @@ export type EntradaMotor = {
 };
 
 export type NivelAviso = "bloqueo" | "aviso" | "info";
-export type Aviso = { regla: string; nivel: NivelAviso; texto: string; renglon?: number };
+/** emision: impide timbrar; deducibilidad: afecta la deducción del paciente, no la emisión. */
+export type CategoriaAviso = "emision" | "deducibilidad" | "informativo";
+export type Aviso = { regla: string; nivel: NivelAviso; texto: string; renglon?: number; categoria?: CategoriaAviso; faltantes?: Faltante[] };
+
+const REGLAS_DEDUCIBILIDAD = new Set(["R002", "R003", "R005", "R017", "R018"]);
+/** Perfiles de psicología y nutrición: la deducción pide título profesional registrado (R002). */
+const PERFILES_CON_TITULO_PARA_DEDUCIR = new Set(["F011", "F012", "F013", "F014", "F017", "F018"]);
 
 export type RenglonCalculado = RenglonEntrada & {
   unidad: string;
@@ -110,9 +131,12 @@ export function calcularBase(precio: number, cantidad: number, tasa: number, con
 
 export function calcularFactura(e: EntradaMotor): ResultadoMotor {
   const avisos: Aviso[] = [];
-  const bloquear = (regla: string, texto: string, renglon?: number) => avisos.push({ regla, nivel: "bloqueo", texto, renglon });
-  const avisar = (regla: string, texto: string, renglon?: number) => avisos.push({ regla, nivel: "aviso", texto, renglon });
-  const informar = (regla: string, texto: string, renglon?: number) => avisos.push({ regla, nivel: "info", texto, renglon });
+  const bloquear = (regla: string, texto: string, renglon?: number, faltantes?: Faltante[]) =>
+    avisos.push({ regla, nivel: "bloqueo", texto, renglon, categoria: "emision", ...(faltantes ? { faltantes } : {}) });
+  const avisar = (regla: string, texto: string, renglon?: number) =>
+    avisos.push({ regla, nivel: "aviso", texto, renglon, categoria: REGLAS_DEDUCIBILIDAD.has(regla) ? "deducibilidad" : "informativo" });
+  const informar = (regla: string, texto: string, renglon?: number) =>
+    avisos.push({ regla, nivel: "info", texto, renglon, categoria: REGLAS_DEDUCIBILIDAD.has(regla) ? "deducibilidad" : "informativo" });
 
   const ventaPublico = e.receptor === null;
   const receptor = e.receptor ?? {
@@ -126,27 +150,28 @@ export function calcularFactura(e: EntradaMotor): ResultadoMotor {
   const resico = e.emisor.regimen === "626";
 
   // ── Emisor ──
-  if (!e.emisor.sellosVencen) bloquear("general", "Sube tus sellos digitales en tu alta para poder timbrar.");
+  if (!e.emisor.sellosVencen) bloquear("GENERAL", "Sube tus sellos digitales en tu alta para poder timbrar.");
   else if (e.emisor.sellosVencen <= e.ahora) {
-    bloquear("general", "Tus sellos digitales vencieron. Tramita unos nuevos en el SAT y súbelos en tus datos fiscales.");
+    bloquear("GENERAL", "Tus sellos digitales vencieron. Tramita unos nuevos en el SAT y súbelos en tus datos fiscales.");
   }
 
-  if (e.renglones.length === 0) bloquear("general", "Agrega al menos un concepto.");
+  if (e.renglones.length === 0) bloquear("GENERAL", "Agrega al menos un concepto.");
 
-  // ── Renglones: IVA por concepto y por consultorio, unidad y clave ──
+  // ── Renglones: el catálogo ya decidió clave, unidad e IVA base; aquí entra el consultorio (R019) ──
   let estimuloAplicado = false;
   const renglones: RenglonCalculado[] = e.renglones.map((r, i) => {
     const unidad = r.unidad ?? (r.tipo === "SERVICIO" ? "E48" : "H87");
-    const tratamiento = ivaEnConsultorio(r.iva, e.consultorio, r.claveConEstimulo !== false);
-    if (!tratamiento) bloquear("general", `«${r.descripcion}» va dentro del precio del servicio; no se factura aparte.`, i);
-    if (!r.claveSat) bloquear("unidad-producto", `Falta decir qué es exactamente «${r.descripcion}».`, i);
-    else if (r.claveConEstimulo === null) bloquear("general", `La clave ${r.claveSat} de «${r.descripcion}» no está en el catálogo del SAT.`, i);
-    if (!(r.cantidad > 0)) bloquear("general", `La cantidad de «${r.descripcion}» debe ser mayor que cero.`, i);
-    if (!(r.precio > 0)) bloquear("general", `Pon el precio de «${r.descripcion}».`, i);
-    if (r.porVerificar) informar("por-verificar", r.porVerificar, i);
+    if (r.bloqueo) bloquear("CATALOGO", r.bloqueo.motivo, i, r.bloqueo.faltantes);
+    else if (!r.iva || !r.claveSat) bloquear("CATALOGO", `Falta resolver «${r.descripcion}» en tu catálogo.`, i);
+    else if (r.claveConEstimulo === null) bloquear("CATALOGO", `La clave ${r.claveSat} de «${r.descripcion}» no está en el catálogo del SAT vigente.`, i);
+    if (r.tipo === "SERVICIO" && unidad !== "E48") bloquear("R009", `«${r.descripcion}» es un servicio: va con unidad de servicio.`, i);
+    if (r.tipo === "PRODUCTO" && !["H87", "PR", "XBX", "XPK", "KGM", "XTU"].includes(unidad)) bloquear("R010", `La unidad de venta de «${r.descripcion}» no es válida.`, i);
+    if (!(r.cantidad > 0)) bloquear("GENERAL", `La cantidad de «${r.descripcion}» debe ser mayor que cero.`, i);
+    if (!(r.precio > 0)) bloquear("GENERAL", r.precio === 0 ? `El precio de «${r.descripcion}» no puede ser cero: si no lo cobras, quítalo de la factura.` : `Pon el precio de «${r.descripcion}».`, i);
+    const tratamiento = r.iva && !r.bloqueo ? ivaEnConsultorio(r.iva, e.consultorio, r.claveConEstimulo !== false, e.ahora) : null;
     if (tratamiento === "TASA_8") estimuloAplicado = true;
-    if (r.iva === "TASA_16" && r.claveConEstimulo === false && e.consultorio.avisoFronterizo && e.consultorio.zona !== "GENERAL") {
-      informar("estimulo-fronterizo", `La clave ${r.claveSat} no tiene estímulo fronterizo según el SAT: «${r.descripcion}» va al 16%.`, i);
+    if (r.iva === "TASA_16" && r.claveConEstimulo === false && e.consultorio.zona !== "GENERAL" && e.consultorio.avisoFronterizo) {
+      informar("R019", `La clave ${r.claveSat} no tiene estímulo fronterizo según el SAT: «${r.descripcion}» va al 16%.`, i);
     }
 
     const tasa = tratamiento ? TASA[tratamiento] : 0;
@@ -178,58 +203,61 @@ export function calcularFactura(e: EntradaMotor): ResultadoMotor {
     };
   });
 
-  if (estimuloAplicado) informar("estimulo-fronterizo", "Este consultorio tiene el estímulo fronterizo: lo que va al 16% se factura al 8%.");
+  if (estimuloAplicado) informar("R019", "Este consultorio tiene el estímulo fronterizo con acuse: lo que va al 16% se factura al 8%.");
+  else if (e.consultorio.zona !== "GENERAL" && renglones.some((r) => r.tratamiento === "TASA_16")) {
+    informar("R019", `Va al 16% general: para el 8% fronterizo falta ${faltantesEstimulo(e.consultorio, e.ahora).join(", ")}.`);
+  }
   const tipos = new Set(renglones.map((r) => r.tipo));
   if (tipos.has("SERVICIO") && tipos.has("PRODUCTO")) {
-    informar("factura-mixta", "El servicio y los productos van en renglones separados, cada uno con su propio IVA.");
+    informar("R008", "El servicio y los productos van en renglones separados, cada uno con su propio IVA. Lo que usas dentro de la consulta va en el precio del servicio.");
   }
   const tratamientos = new Set(renglones.map((r) => r.tratamiento));
-  if (e.emisor.tituloMedico && tratamientos.has("EXENTO") && tratamientos.has("TASA_0")) {
-    informar("medico-vende-medicinas", "La consulta va exenta y la medicina vendida aparte a tasa 0%, cada una en su renglón.");
+  if (tratamientos.has("EXENTO") && tratamientos.has("TASA_0")) {
+    informar("R015", "La consulta va exenta y la medicina vendida aparte a tasa 0%, cada una en su renglón.");
   }
 
   // ── Pago (reglas 3 y 4) ──
   let metodoPago: "PUE" | "PPD" = "PUE";
   let formaPago = e.pago.forma ?? "";
   if (e.pago.pendiente) {
-    if (ventaPublico) bloquear("pago-transferencia-tarjeta", "Una venta sin factura se registra cuando te pagan.");
+    if (ventaPublico) bloquear("R004", "Una venta sin factura se registra cuando te pagan.");
     metodoPago = "PPD";
     formaPago = "99";
     informar(
-      "pago-transferencia-tarjeta",
+      "R004",
       "Queda como pago pendiente. Cuando te pague, haz el complemento de pago a más tardar el día 5 del mes siguiente.",
     );
   } else if (!e.pago.forma) {
-    bloquear("general", "Elige cómo te pagó.");
+    bloquear("GENERAL", "Elige cómo te pagó.");
   }
 
   // ── Uso de la factura (reglas 2, 5 y 17) ──
   const usoCfdi = ventaPublico ? "S01" : (e.usoCfdi ?? "");
   if (!ventaPublico) {
     const uso = e.usos.find((u) => u.clave === usoCfdi);
-    if (!uso) bloquear("deduccion", "Elige para qué usará la factura.");
+    if (!uso) bloquear("R002", "Elige para qué usará la factura.");
     else if (!uso.regimenes.includes(receptor.regimen) || !(receptor.persona === "FISICA" ? uso.fisica : uso.moral)) {
       bloquear(
-        receptor.regimen === "626" && USOS_DEDUCCION.includes(usoCfdi) ? "paciente-resico" : "deduccion",
+        receptor.regimen === "626" && USOS_DEDUCCION.includes(usoCfdi) ? "R005" : "R002",
         receptor.regimen === "626" && USOS_DEDUCCION.includes(usoCfdi)
           ? "Tu paciente está en RESICO: en ese régimen no se aplican deducciones personales. Elige otro uso."
           : "Ese uso de la factura no es compatible con el régimen de tu paciente.",
       );
     }
     if (receptor.regimen === "626" && receptor.persona === "FISICA" && !USOS_DEDUCCION.includes(usoCfdi)) {
-      informar("paciente-resico", "Tu paciente está en RESICO: sus ingresos de RESICO no se reducen con deducciones personales.");
+      informar("R005", "Tu paciente está en RESICO: sus ingresos de RESICO no se reducen con deducciones personales.");
     }
     if (USOS_DEDUCCION.includes(usoCfdi)) {
       if (e.pago.forma === "01" && !e.pago.pendiente) {
-        avisar("pago-efectivo", "Pagada en efectivo, por regla general tu paciente no podrá deducirla. Con tarjeta o transferencia sí.");
+        avisar("R003", "Pagada en efectivo, por regla general tu paciente no podrá deducirla. Con tarjeta o transferencia sí.");
       }
-      if (["psicologia", "nutricion"].includes(e.emisor.profesion)) {
-        avisar("deduccion", "Para que sea deducible, la consulta debe darla alguien con título profesional registrado (cédula).");
+      if (!e.emisor.cedula && renglones.some((r) => r.perfilId && PERFILES_CON_TITULO_PARA_DEDUCIR.has(r.perfilId))) {
+        avisar("R002", "Para que sea deducible, la consulta debe darla alguien con título profesional registrado: agrega tu cédula en tu perfil.");
       }
       renglones.forEach((r, i) => {
-        if (r.tipo === "PRODUCTO" && /lente/i.test(r.descripcion)) {
+        if (r.conceptoRef === "C035" || r.conceptoRef === "C036") {
           avisar(
-            "lentes-graduados",
+            "R018",
             "En la descripción pon las características de los lentes graduados. El tope deducible es de $2,500 por persona al año.",
             i,
           );
@@ -238,7 +266,7 @@ export function calcularFactura(e: EntradaMotor): ResultadoMotor {
     }
     if (usoCfdi === "D02") {
       avisar(
-        "discapacidad-d02",
+        "R017",
         "Para deducir como gasto por incapacidad o discapacidad, tu paciente necesita el certificado de una institución pública.",
       );
     }
@@ -247,7 +275,7 @@ export function calcularFactura(e: EntradaMotor): ResultadoMotor {
   // ── Empresa como cliente (reglas 6, 7 y 14) ──
   if (empresa && renglones.some((r) => r.isrRetenido > 0 || r.ivaRetenido > 0)) {
     informar(
-      resico ? "retencion-626" : renglones.some((r) => r.tratamiento === "EXENTO") ? "retencion-medico-empresa" : "retencion-612",
+      resico ? "R007" : renglones.some((r) => r.tratamiento === "EXENTO") ? "R014" : "R006",
       resico
         ? "Le facturas a una empresa: te retiene 1.25% de ISR" +
             (renglones.some((r) => r.ivaRetenido > 0) ? " y dos terceras partes del IVA del servicio." : ".")
@@ -255,7 +283,7 @@ export function calcularFactura(e: EntradaMotor): ResultadoMotor {
             (renglones.some((r) => r.ivaRetenido > 0) ? " y dos terceras partes del IVA." : "."),
     );
   }
-  if (ventaPublico) informar("factura-global", "Sin factura a nombre del paciente: la venta se junta en tu factura global.");
+  if (ventaPublico) informar("R011", "Sin factura a nombre del paciente: la venta se junta en tu factura global.");
 
   const subtotal = r2(renglones.reduce((s, r) => s + r.importe, 0));
   // Como en el resumen del CFDI: los traslados se suman y redondean por tasa y luego se juntan;
@@ -264,7 +292,7 @@ export function calcularFactura(e: EntradaMotor): ResultadoMotor {
   const isrRetenido = r2(renglones.reduce((s, r) => s + r.isrRetenido, 0));
   const ivaRetenido = r2(renglones.reduce((s, r) => s + r.ivaRetenido, 0));
   const total = r2(subtotal + iva - isrRetenido - ivaRetenido);
-  if (renglones.length && !(total > 0)) bloquear("general", "El total debe ser mayor que cero.");
+  if (renglones.length && !(total > 0)) bloquear("GENERAL", "El total debe ser mayor que cero.");
 
   return {
     renglones,

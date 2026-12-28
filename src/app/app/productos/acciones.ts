@@ -1,182 +1,170 @@
 "use server";
 
-// Agregar productos sin saberse claves: se describe en palabras y Fissa pone la clave, la unidad y el IVA.
+import { refresh } from "next/cache";
+import { redirect } from "next/navigation";
 import { z } from "zod";
 import { requerirProfesional } from "@/lib/auth";
-import { db } from "@/lib/db";
-import { conceptoParaPantalla, INCLUIR_MAESTRO, type ConceptoUI } from "@/lib/facturacion/conceptos";
-import { buscarClave, UNIDADES_PRODUCTO } from "@/lib/sat/claves";
+import { indiceVigente, SinCatalogo } from "@/lib/catalogo/servidor";
+import { verificadorConfigurado } from "@/lib/compras/cfdi-compra";
+import { LIMITE_BYTES } from "@/lib/compras/xml-seguro";
 import {
-  claveDentroDe,
-  nombreDesdeSat,
-  sugerirClaves,
-  tasaCeroPermitida,
-  tipoSugerido,
-  unidadSugerida,
-  varianteDe,
-  type TipoProducto,
-} from "@/lib/sat/sugerencias";
+  confirmarConEmpaque,
+  decidirLote,
+  importarCompras,
+  nuevoArticulo,
+  PREGUNTA_REVENTA,
+  responderArticulo,
+  vincularGtin,
+  type DecisionLote,
+  type ResultadoArchivo,
+  type Resumen,
+} from "@/lib/compras/servicio";
+import { db } from "@/lib/db";
 
-export type SugerenciaUI = {
-  clave: string;
-  /** Cómo lo registra el SAT. */
-  descripcion: string;
-  nombre: string;
-  unidad: string;
-  tipo: TipoProducto;
-  /** El SAT no le da el estímulo fronterizo: va al 16% también en la frontera. */
-  sinEstimulo: boolean;
-};
+export type EstadoProductos = { error?: string; ok?: string; resumen?: Resumen; archivos?: ResultadoArchivo[] };
 
-export type ResultadoProducto = { ok: true; concepto: ConceptoUI } | { ok: false; error: string };
+const MAX_ARCHIVOS = 30;
+const DECISIONES = PREGUNTA_REVENTA.opciones.map((o) => o.valor) as [DecisionLote, ...DecisionLote[]];
 
-const MAESTRO_MEDICINA = "Medicina de patente vendida aparte (ej. antimicótico)";
-const MAESTRO_ALIMENTO = "Alimentos no preparados (fruta, verdura, despensa)";
-
-function limpiarNombre(texto: unknown): string {
-  const t = String(texto ?? "").replace(/\s+/g, " ").trim().slice(0, 120);
-  return t.charAt(0).toUpperCase() + t.slice(1);
+function errorDe(e: unknown): EstadoProductos {
+  if (e instanceof SinCatalogo) return { error: e.message };
+  if (e instanceof Error && /no válida|no tiene una pregunta|código|unidad/i.test(e.message)) return { error: e.message };
+  console.error(e);
+  return { error: "No pudimos guardarlo. Intenta de nuevo." };
 }
 
-function precioValido(precio: unknown): number | null {
-  const n = Number(precio);
-  return Number.isFinite(n) && n >= 0 && n <= 9_999_999 ? Math.round(n * 100) / 100 : null;
-}
-
-/**
- * Propuestas del SAT para lo que escribió. Con `desdeId` (un concepto «Según …») solo busca
- * en la familia que le corresponde, para que el IVA del concepto siga siendo el correcto.
- */
-export async function sugerirProductos(texto: string, desdeId?: string | null): Promise<SugerenciaUI[]> {
-  const { profesional } = await requerirProfesional("facturar");
-  const q = String(texto ?? "").slice(0, 80);
-  let dentro = null;
-  let servicio = false;
-  if (desdeId) {
-    const desde = await db.concepto.findFirst({ where: { id: desdeId, profesionalId: profesional.id }, include: INCLUIR_MAESTRO });
-    if (!desde) return [];
-    dentro = varianteDe(desde.maestro?.concepto);
-    servicio = desde.tipo === "SERVICIO";
+/** Facturas de compra (XML): se leen aquí y no se guarda el archivo, solo los datos con su procedencia. */
+export async function importarXml(_: EstadoProductos, form: FormData): Promise<EstadoProductos> {
+  const { profesional: sesion } = await requerirProfesional("catalogo");
+  const profesional = await db.profesional.findUniqueOrThrow({ where: { id: sesion.id }, select: { id: true, rfc: true } });
+  if (!profesional.rfc) return { error: "Primero registra tu RFC en tus datos fiscales: las compras se validan contra él." };
+  const archivos = form.getAll("xml").filter((f): f is File => f instanceof File && f.size > 0);
+  if (!archivos.length) return { error: "Elige uno o más archivos XML de tus compras." };
+  if (archivos.length > MAX_ARCHIVOS) return { error: `Sube hasta ${MAX_ARCHIVOS} archivos a la vez.` };
+  const leidos: { nombre: string; contenido: string }[] = [];
+  const rechazados: ResultadoArchivo[] = [];
+  for (const f of archivos) {
+    if (f.size > LIMITE_BYTES) rechazados.push({ archivo: f.name, resultado: "rechazada", error: "Pasa de 4 MB." });
+    else if (!/\.xml$/i.test(f.name)) rechazados.push({ archivo: f.name, resultado: "rechazada", error: "No es un archivo .xml." });
+    else leidos.push({ nombre: f.name.slice(0, 120), contenido: await f.text() });
   }
-  return sugerirClaves(q, { dentro, soloProductos: !servicio, limite: 6 }).map((s) => ({
-    clave: s.clave,
-    descripcion: s.descripcion,
-    nombre: nombreDesdeSat(s.descripcion),
-    unidad: servicio ? "E48" : unidadSugerida(s.clave, s.descripcion),
-    tipo: tipoSugerido(s.clave),
-    sinEstimulo: !s.estimuloFronterizo,
-  }));
+  try {
+    const r = await importarCompras(db, { profesionalId: profesional.id, rfc: profesional.rfc, indice: await indiceVigente(), verificador: verificadorConfigurado(), archivos: leidos });
+    if (r.archivos.some((a) => a.resultado === "importada")) await db.profesional.update({ where: { id: profesional.id }, data: { vendeProductos: true } });
+    refresh();
+    return { resumen: r.resumen, archivos: [...r.archivos, ...rechazados] };
+  } catch (e) {
+    return errorDe(e);
+  }
 }
 
-const esquemaElegir = z.object({
-  desdeId: z.string().min(1),
-  clave: z.string().regex(/^\d{8}$/),
-  nombre: z.string().max(200).optional(),
-  precio: z.number().optional(),
+const esquemaLote = z.object({
+  articuloIds: z.array(z.string().min(1)).min(1).max(500),
+  decision: z.enum(DECISIONES),
+  excepciones: z.record(z.string(), z.enum(DECISIONES)).default({}),
+  precios: z.record(z.string(), z.number().positive().max(9_999_999).nullable()).default({}),
 });
 
-/**
- * Del concepto general («Medicina de patente…») a uno concreto («Clotrimazol»): se guarda en el
- * catálogo con su clave para que la próxima vez salga directo. Si ya existía, se reutiliza.
- */
-export async function elegirProducto(entrada: z.input<typeof esquemaElegir>): Promise<ResultadoProducto> {
-  const { profesional } = await requerirProfesional("facturar");
-  const datos = esquemaElegir.safeParse(entrada);
-  if (!datos.success) return { ok: false, error: "No entendimos qué elegiste. Intenta de nuevo." };
-  const { desdeId, clave } = datos.data;
-
-  const desde = await db.concepto.findFirst({ where: { id: desdeId, profesionalId: profesional.id }, include: INCLUIR_MAESTRO });
-  if (!desde) return { ok: false, error: "Ese concepto ya no está en tu catálogo." };
-  const sat = buscarClave(clave);
-  const variante = varianteDe(desde.maestro?.concepto);
-  if (!sat || !claveDentroDe(clave, variante)) return { ok: false, error: "Esa opción no corresponde a este concepto. Elige otra." };
-
-  const opcion = variante?.opciones.find((o) => o.clave === clave);
-  const nombre = limpiarNombre(datos.data.nombre) || opcion?.nombre || nombreDesdeSat(sat.descripcion);
-  if (nombre.length < 2) return { ok: false, error: "Escribe cómo se llama." };
-  const unidad = desde.tipo === "SERVICIO" ? "E48" : (opcion?.unidad ?? unidadSugerida(clave, sat.descripcion));
-  const precio = precioValido(datos.data.precio) || Number(desde.precio);
-
-  const existente = await db.concepto.findFirst({
-    where: { profesionalId: profesional.id, maestroId: desde.maestroId, claveSat: clave, tipo: desde.tipo },
-    include: INCLUIR_MAESTRO,
-  });
-  if (existente) {
-    const c = existente.activo ? existente : await db.concepto.update({ where: { id: existente.id }, data: { activo: true }, include: INCLUIR_MAESTRO });
-    return { ok: true, concepto: conceptoParaPantalla(c) };
+/** «¿Los vendes tal como los compras?» para todo el lote, con excepciones por artículo. */
+export async function decidirLoteAccion(_: EstadoProductos, form: FormData): Promise<EstadoProductos> {
+  const { usuario, profesional } = await requerirProfesional("catalogo");
+  let datos: z.infer<typeof esquemaLote>;
+  try {
+    datos = esquemaLote.parse(JSON.parse(String(form.get("datos") ?? "")));
+  } catch {
+    return { error: "No entendimos la respuesta. Recarga la página." };
   }
-
-  const creado = await db.concepto.create({
-    data: {
-      profesionalId: profesional.id,
-      maestroId: desde.maestroId,
-      nombre,
-      tipo: desde.tipo,
-      iva: desde.iva,
-      claveSat: clave,
-      unidad,
-      precio,
-      precioConIva: desde.precioConIva,
-      orden: desde.orden,
-    },
-    include: INCLUIR_MAESTRO,
-  });
-  return { ok: true, concepto: conceptoParaPantalla(creado) };
+  try {
+    const conteo = await decidirLote(db, { profesionalId: profesional.id, ...datos, indice: await indiceVigente(), quien: usuario.email });
+    refresh();
+    const n = Object.values(conteo).reduce((s, x) => s + x, 0);
+    return { ok: `Listo: ${n} ${n === 1 ? "artículo" : "artículos"}.` };
+  } catch (e) {
+    return errorDe(e);
+  }
 }
 
-const esquemaNuevo = z.object({
-  nombre: z.string().max(200),
-  clave: z.string().regex(/^\d{8}$/),
-  unidad: z.enum(UNIDADES_PRODUCTO),
-  tipo: z.enum(["medicina", "alimento", "otro"]),
-  precio: z.number().optional(),
-});
+const precio = z
+  .string()
+  .trim()
+  .transform((v) => v.replace(/[$,\s]/g, ""))
+  .refine((v) => v === "" || /^\d{1,7}(\.\d{1,2})?$/.test(v), "Precio no válido")
+  .transform((v) => (v === "" ? null : Number(v)))
+  .refine((v) => v === null || v > 0, "Si no lo cobras, déjalo sin precio.");
 
-/** Un producto que no estaba en el catálogo de su profesión. */
-export async function crearProducto(entrada: z.input<typeof esquemaNuevo>): Promise<ResultadoProducto> {
-  const { profesional } = await requerirProfesional("facturar");
-  const datos = esquemaNuevo.safeParse(entrada);
-  if (!datos.success) return { ok: false, error: "Revisa el nombre, cómo lo registra el SAT y la unidad." };
-  const { clave, unidad, tipo } = datos.data;
-  const nombre = limpiarNombre(datos.data.nombre);
-  if (nombre.length < 2) return { ok: false, error: "Escribe cómo se llama el producto." };
-
-  const sat = buscarClave(clave);
-  if (!sat || Number(clave.slice(0, 2)) >= 70) return { ok: false, error: "Elige cómo lo registra el SAT de la lista." };
-  if (tipo !== "otro" && !tasaCeroPermitida(clave)) {
-    return { ok: false, error: "Para el 0% el SAT debe registrarlo como medicina o alimento. Elige otra opción de la lista o márcalo como «Otro producto»." };
+export async function responderAccion(_: EstadoProductos, form: FormData): Promise<EstadoProductos> {
+  const { usuario, profesional } = await requerirProfesional("catalogo");
+  const p = precio.safeParse(String(form.get("precio") ?? ""));
+  if (!p.success) return { error: p.error.issues[0].message };
+  const valor = String(form.get("valor") ?? "").trim();
+  if (!valor) return { error: "Elige una opción o escribe qué es." };
+  try {
+    await responderArticulo(db, { profesionalId: profesional.id, articuloId: String(form.get("articuloId") ?? ""), valor, indice: await indiceVigente(), quien: usuario.email, precio: p.data });
+    refresh();
+    return { ok: "Guardado." };
+  } catch (e) {
+    return errorDe(e);
   }
+}
 
-  // Si es medicina o alimento, se liga al concepto general para heredar sus notas «Por verificar».
-  const maestro =
-    tipo === "otro"
-      ? null
-      : await db.conceptoMaestro.findFirst({ where: { concepto: tipo === "medicina" ? MAESTRO_MEDICINA : MAESTRO_ALIMENTO, activo: true } });
-
-  const existente = await db.concepto.findFirst({
-    where: { profesionalId: profesional.id, claveSat: clave, nombre: { equals: nombre, mode: "insensitive" } },
-    include: INCLUIR_MAESTRO,
-  });
-  if (existente) {
-    const c = existente.activo ? existente : await db.concepto.update({ where: { id: existente.id }, data: { activo: true }, include: INCLUIR_MAESTRO });
-    return { ok: true, concepto: conceptoParaPantalla(c) };
+export async function confirmarEmpaqueAccion(_: EstadoProductos, form: FormData): Promise<EstadoProductos> {
+  const { profesional } = await requerirProfesional("catalogo");
+  try {
+    await confirmarConEmpaque(db, { profesionalId: profesional.id, articuloId: String(form.get("articuloId") ?? ""), indice: await indiceVigente() });
+    refresh();
+    return {};
+  } catch (e) {
+    return errorDe(e);
   }
+}
 
-  const ultimo = await db.concepto.aggregate({ where: { profesionalId: profesional.id }, _max: { orden: true } });
-  const creado = await db.concepto.create({
-    data: {
-      profesionalId: profesional.id,
-      maestroId: maestro?.id ?? null,
-      nombre,
-      tipo: "PRODUCTO",
-      iva: tipo === "otro" ? "TASA_16" : "TASA_0",
-      claveSat: clave,
-      unidad,
-      precio: precioValido(datos.data.precio) ?? 0,
-      precioConIva: true,
-      orden: (ultimo._max.orden ?? 0) + 1,
-    },
-    include: INCLUIR_MAESTRO,
-  });
-  return { ok: true, concepto: conceptoParaPantalla(creado) };
+/** Buscar o agregar por nombre o código de barras. Un código conocido abre su artículo sin preguntas. */
+export async function buscarArticulo(_: EstadoProductos, form: FormData): Promise<EstadoProductos> {
+  const { profesional } = await requerirProfesional("catalogo");
+  const texto = String(form.get("texto") ?? "").trim().slice(0, 200);
+  if (texto.length < 2) return { error: "Escribe el nombre del producto o escanea su código." };
+  const esCodigo = /^\d{8,14}$/.test(texto);
+  let id: string;
+  try {
+    const r = await nuevoArticulo(db, { profesionalId: profesional.id, nombre: esCodigo ? `Código ${texto}` : texto, gtin: esCodigo ? texto : null, indice: await indiceVigente() });
+    if (esCodigo && r.nuevo) {
+      // Un código que la cuenta no conoce no dice qué es: el artículo nuevo pide el nombre del empaque
+      await db.articulo.update({ where: { id: r.articuloId }, data: { motivo: "Este código aún no está vinculado: escribe el nombre del empaque una sola vez." } });
+    }
+    id = r.articuloId;
+  } catch (e) {
+    return errorDe(e);
+  }
+  await db.profesional.update({ where: { id: profesional.id }, data: { vendeProductos: true } });
+  redirect(`/app/productos/${id}`);
+}
+
+export async function vincularGtinAccion(_: EstadoProductos, form: FormData): Promise<EstadoProductos> {
+  const { usuario, profesional } = await requerirProfesional("catalogo");
+  const r = await vincularGtin(db, { profesionalId: profesional.id, articuloId: String(form.get("articuloId") ?? ""), gtin: String(form.get("gtin") ?? ""), quien: usuario.email });
+  if (!r.ok) return { error: r.error };
+  refresh();
+  return { ok: "Código vinculado: la próxima vez que lo escanees aparece solo." };
+}
+
+export async function guardarPrecioArticulo(_: EstadoProductos, form: FormData): Promise<EstadoProductos> {
+  const { profesional } = await requerirProfesional("catalogo");
+  const p = precio.safeParse(String(form.get("precio") ?? ""));
+  if (!p.success) return { error: p.error.issues[0].message };
+  const presentacion = String(form.get("presentacion") ?? "").trim().slice(0, 80) || null;
+  const articuloId = String(form.get("articuloId") ?? "");
+  const a = await db.articulo.findFirst({ where: { id: articuloId, profesionalId: profesional.id } });
+  if (!a) return { error: "Ese artículo no es de tu cuenta." };
+  await db.$transaction([
+    db.articulo.update({ where: { id: a.id }, data: { presentacion } }),
+    db.conceptoPersonal.updateMany({ where: { articuloId: a.id, profesionalId: profesional.id }, data: { precio: p.data } }),
+  ]);
+  refresh();
+  return { ok: "Guardado." };
+}
+
+export async function venderProductos(form: FormData) {
+  const { profesional } = await requerirProfesional("catalogo");
+  await db.profesional.update({ where: { id: profesional.id }, data: { vendeProductos: form.get("vende") === "si" } });
+  refresh();
 }

@@ -21,6 +21,11 @@ if (!existsSync(".env")) {
   writeFileSync(".env", env);
 } else {
   paso("El archivo .env ya existe; se conserva");
+  // Variables nuevas de bloques posteriores: se agregan sin tocar las que ya tienes
+  const actual = readFileSync(".env", "utf8");
+  if (!/^VERIFICACION_CFDI=/m.test(actual)) {
+    writeFileSync(".env", `${actual.trimEnd()}\n\n# Verificación de facturas de compra: "simulador" solo en desarrollo (ver .env.example)\nVERIFICACION_CFDI="simulador"\n`);
+  }
 }
 
 // 2. Base de datos (la levanta «docker compose up -d»)
@@ -48,7 +53,7 @@ await new Promise((r) => setTimeout(r, 2000)); // PostgreSQL acepta conexiones u
 // 3. Tablas, catálogo y cuentas de ejemplo
 paso("Creando o actualizando las tablas");
 correr("npx prisma migrate deploy");
-paso("Cargando el catálogo fiscal");
+paso("Cargando el catálogo fiscal (la edición se importa sin publicar; db:sembrar la publica solo en desarrollo)");
 correr("npm run catalogo:importar");
 paso("Cargando las cuentas de ejemplo");
 correr("npm run db:sembrar");
@@ -61,4 +66,5 @@ y abre http://localhost:3000 en tu navegador.
   Recepción:               recepcion@fissa.local / fissa1234
   Administración:          admin@fissa.local (la contraseña sale arriba la primera vez)
   Correos de prueba:       http://localhost:8025
+  Compras para probar:     data/ejemplos/compras (súbelas en Productos → Traer de mis compras)
 `);

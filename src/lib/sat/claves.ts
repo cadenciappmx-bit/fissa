@@ -4,7 +4,10 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import unidadesSat from "../../../data/sat/unidades.json";
 
-export type ClaveProducto = { clave: string; descripcion: string; estimuloFronterizo: boolean };
+export type ClaveProducto = { clave: string; descripcion: string; estimuloFronterizo: boolean; sinonimos?: string };
+
+/** De dónde sale la copia local del catálogo: se guarda con cada decisión que la usa. */
+export const CATALOGO_SAT = { origen: "SAT · catCFDI_V_4_20261204.xls (c_ClaveProdServ)", revision: "20261204", fecha: "2026-12-04" } as const;
 
 let indice: Map<string, ClaveProducto> | undefined;
 
@@ -16,6 +19,14 @@ function cargar(): Map<string, ClaveProducto> {
     if (!linea || linea.startsWith("#")) continue;
     const [clave, estimulo, descripcion] = linea.split("|");
     indice.set(clave, { clave, descripcion, estimuloFronterizo: estimulo !== "0" });
+  }
+  // «Palabras similares» del mismo catálogo: ayudan a reconocer sinónimos, nunca deciden la clave
+  const similares = readFileSync(join(process.cwd(), "data", "sat", "claves-sinonimos.txt"), "utf8");
+  for (const linea of similares.split("\n")) {
+    if (!linea || linea.startsWith("#")) continue;
+    const corte = linea.indexOf("|");
+    const c = indice.get(linea.slice(0, corte));
+    if (c) c.sinonimos = linea.slice(corte + 1);
   }
   return indice;
 }
@@ -34,7 +45,12 @@ function plano(texto: string): string {
   return texto.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
 }
 
-/** Búsqueda por palabras para ayudar a elegir la clave (todas las palabras deben aparecer). */
+/** Que la clave exista en la copia local del catálogo y no sea la genérica «No existe en el catálogo». */
+export function claveVigente(clave: string | null | undefined): boolean {
+  return Boolean(clave && clave !== "01010101" && buscarClave(clave));
+}
+
+/** Búsqueda por palabras (descripción y palabras similares del SAT); solo propone, nunca decide. */
 export function buscarClaves(consulta: string, limite = 15): ClaveProducto[] {
   const q = consulta.trim();
   if (/^\d{8}$/.test(q)) return [buscarClave(q)].filter((c): c is ClaveProducto => c !== null);
@@ -43,7 +59,7 @@ export function buscarClaves(consulta: string, limite = 15): ClaveProducto[] {
   const resultado: ClaveProducto[] = [];
   for (const c of cargar().values()) {
     if (c.clave === "01010101") continue;
-    const d = plano(c.descripcion);
+    const d = plano(c.descripcion + " " + (c.sinonimos ?? ""));
     if (palabras.every((p) => d.includes(p))) {
       resultado.push(c);
       if (resultado.length >= limite) break;

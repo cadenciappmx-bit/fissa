@@ -14,6 +14,7 @@ export type ConsultorioVista = {
   estadoNombre: string | null;
   zona: Zona;
   avisoFronterizo: boolean;
+  acuseEstimulo: string | null;
   serie: string;
   folioSiguiente: number;
 };
@@ -58,7 +59,11 @@ export function Consultorios({ consultorios, sugerenciaSerie }: { consultorios: 
                 <div className="flex flex-wrap items-center gap-2 pt-1">
                   <Etiqueta tono="ambar">{NOMBRE_ZONA[c.zona]}</Etiqueta>
                   <span className="text-sm">
-                    {c.avisoFronterizo ? "Con aviso: lo que va al 16% aquí se factura al 8%." : "Sin aviso: aquí se factura al 16%."}
+                    {c.avisoFronterizo && c.acuseEstimulo
+                      ? "Con aviso y acuse: lo que va al 16% aquí se factura al 8%."
+                      : c.avisoFronterizo
+                        ? "Falta el folio del acuse del aviso: mientras, aquí se factura al 16%."
+                        : "Sin aviso: aquí se factura al 16%."}
                   </span>
                 </div>
               )}
@@ -195,6 +200,19 @@ function FormularioConsultorio({
               </label>
             </div>
             {estado.campos?.aviso && <p className="text-sm text-error">{estado.campos.aviso}</p>}
+            {aviso === "si" && (
+              <label className="block text-sm">
+                <span className="mb-1 block font-medium">Folio del acuse del aviso</span>
+                <input
+                  name="acuse"
+                  defaultValue={estado.valores?.acuse ?? consultorio?.acuseEstimulo ?? ""}
+                  placeholder="Viene en el acuse que te dio el SAT"
+                  className="w-full rounded-xl border border-linea bg-white px-3 py-2"
+                />
+                <span className="mt-1 block text-xs text-gris">Es la evidencia para aplicar el 8%. Sin acuse, se factura al 16%.</span>
+                {estado.campos?.acuse && <span className="block text-error">{estado.campos.acuse}</span>}
+              </label>
+            )}
             <p className="text-xs text-gris">El estímulo se revisa cada año: el decreto de 2026 fue una prórroga.</p>
           </fieldset>
         )}

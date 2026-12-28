@@ -5,7 +5,8 @@ import { redirect } from "next/navigation";
 import { z } from "zod";
 import { requerirProfesional } from "@/lib/auth";
 import { db } from "@/lib/db";
-import { precargarCatalogo } from "@/lib/fiscal/catalogo";
+import { agregarServiciosDePlantilla } from "@/lib/catalogo/cuenta";
+import { indiceVigenteONulo } from "@/lib/catalogo/servidor";
 import { proveedorFacturacion } from "@/lib/facturacion/proveedor";
 import { profesionPorClave } from "@/lib/profesiones";
 import { buscarCodigoPostal, type CodigoPostal } from "@/lib/sat/codigos-postales";
@@ -32,22 +33,25 @@ async function avanzarA(profesionalId: string, paso: number) {
   await db.profesional.updateMany({ where: { id: profesionalId, pasoAlta: { lt: paso } }, data: { pasoAlta: paso } });
 }
 
-// ───────────── Paso 1: profesión y catálogo ─────────────
+// ───────────── Paso 1: profesión, título y servicios ─────────────
 
-export async function cambiarProfesion(_: Estado, form: FormData): Promise<Estado> {
+const TITULOS = ["MEDICO", "CIRUJANO_DENTISTA", "OTRO", "SIN_TITULO"] as const;
+
+/**
+ * Profesión, título y cédula. La profesión solo decide qué servicios se proponen primero; cambiarla
+ * agrega los de la nueva plantilla y no borra nada (precios, favoritos e historial se conservan).
+ */
+export async function guardarPerfil(_: Estado, form: FormData): Promise<Estado> {
   const { profesional } = await requerirProfesional("configuracion");
   const profesion = String(form.get("profesion") ?? "");
   if (!profesionPorClave(profesion)) return { error: "Elige una profesión de la lista." };
-  if (profesion === profesional.profesion) return {};
-  const usados = await db.conceptoFactura.count({ where: { concepto: { profesionalId: profesional.id } } });
-  if (usados > 0) {
-    return { error: "Ya facturaste con tu catálogo actual. Para cambiar de profesión, escríbenos desde Ayuda." };
-  }
-  await db.$transaction([
-    db.concepto.deleteMany({ where: { profesionalId: profesional.id } }),
-    db.profesional.update({ where: { id: profesional.id }, data: { profesion } }),
-  ]);
-  await precargarCatalogo(profesional.id, profesion);
+  const titulo = String(form.get("titulo") ?? "");
+  if (!(TITULOS as readonly string[]).includes(titulo)) return { error: "Di qué título profesional tienes.", campos: { titulo: "Elige una opción." } };
+  const cedula = String(form.get("cedula") ?? "").trim();
+  if (cedula && !/^\d{7,8}$/.test(cedula)) return { error: "La cédula profesional tiene 7 u 8 números.", campos: { cedula: "7 u 8 números" } };
+  await db.profesional.update({ where: { id: profesional.id }, data: { profesion, titulo: titulo as (typeof TITULOS)[number], cedula: cedula || null } });
+  const indice = await indiceVigenteONulo();
+  if (indice) await agregarServiciosDePlantilla(db, profesional.id, profesion, indice);
   refresh();
   return { ok: true };
 }
@@ -57,56 +61,38 @@ const precio = z
   .trim()
   .transform((v) => v.replace(/[$,\s]/g, ""))
   .refine((v) => v === "" || /^\d{1,7}(\.\d{1,2})?$/.test(v), "Precio no válido")
-  .transform((v) => (v === "" ? 0 : Number(v)));
+  .transform((v) => (v === "" ? null : Number(v)))
+  .refine((v) => v === null || v > 0, "Si aún no tienes precio, déjalo vacío.");
 
-export async function guardarCatalogo(_: Estado, form: FormData): Promise<Estado> {
+/** Precios, alias, favoritos y qué servicios ofrece; y si vende productos. */
+export async function guardarServicios(_: Estado, form: FormData): Promise<Estado> {
   const { profesional } = await requerirProfesional("configuracion");
-  const conceptos = await db.concepto.findMany({
-    where: { profesionalId: profesional.id },
-    include: { maestro: { select: { iva: true } } },
-  });
+  const conceptos = await db.conceptoPersonal.findMany({ where: { profesionalId: profesional.id, articuloId: null } });
   const precioConIva = form.get("precioConIva") === "on";
   const campos: Record<string, string> = {};
-  const cambios: { id: string; precio: number; activo: boolean; frecuente: boolean; iva?: "TASA_16" | "EXENTO" }[] = [];
-
+  const cambios: { id: string; precio: number | null; activo: boolean; favorito: boolean; nombre: string }[] = [];
   for (const c of conceptos) {
+    if (!form.has(`precio-${c.id}`)) continue;
     const p = precio.safeParse(String(form.get(`precio-${c.id}`) ?? ""));
     if (!p.success) {
       campos[`precio-${c.id}`] = p.error.issues[0].message;
       continue;
     }
-    const cambio: (typeof cambios)[number] = {
-      id: c.id,
-      precio: p.data,
-      activo: form.get(`activo-${c.id}`) === "on",
-      frecuente: form.get(`frecuente-${c.id}`) === "on",
-    };
-    // «16% o exento» (p. ej. imagenología): el profesional elige y queda registrado.
-    if (c.maestro?.iva === "VARIABLE" && cambio.activo) {
-      const iva = String(form.get(`iva-${c.id}`) ?? "");
-      if (iva !== "TASA_16" && iva !== "EXENTO") campos[`iva-${c.id}`] = "Elige si este estudio va al 16% o exento.";
-      else cambio.iva = iva;
-    }
-    cambios.push(cambio);
+    const nombre = String(form.get(`nombre-${c.id}`) ?? c.nombre).trim();
+    if (nombre.length < 2) campos[`nombre-${c.id}`] = "Ponle nombre.";
+    cambios.push({ id: c.id, precio: p.data, activo: form.get(`activo-${c.id}`) === "on", favorito: form.get(`favorito-${c.id}`) === "on", nombre });
   }
   if (Object.keys(campos).length) return { error: "Revisa los campos marcados.", campos };
+  if (!cambios.some((c) => c.activo && c.precio)) return { error: "Pon el precio de al menos uno de tus servicios para continuar." };
+  const vende = form.get("vendeProductos");
+  if (vende !== "si" && vende !== "no") return { error: "Dinos si vendes productos.", campos: { vendeProductos: "Elige una opción." } };
 
-  const serviciosConPrecio = cambios.filter((c) => {
-    const original = conceptos.find((o) => o.id === c.id)!;
-    return c.activo && original.tipo === "SERVICIO" && c.precio > 0;
-  });
-  if (serviciosConPrecio.length === 0) {
-    return { error: "Pon el precio de al menos uno de tus servicios para continuar." };
-  }
-
-  await db.$transaction(
-    cambios.map((c) =>
-      db.concepto.update({
-        where: { id: c.id },
-        data: { precio: c.precio, activo: c.activo, frecuente: c.frecuente && c.activo, precioConIva, ...(c.iva ? { iva: c.iva } : {}) },
-      }),
+  await db.$transaction([
+    ...cambios.map((c) =>
+      db.conceptoPersonal.update({ where: { id: c.id }, data: { precio: c.precio, activo: c.activo, favorito: c.favorito && c.activo, nombre: c.nombre, precioConIva } }),
     ),
-  );
+    db.profesional.update({ where: { id: profesional.id }, data: { vendeProductos: vende === "si" } }),
+  ]);
   await avanzarA(profesional.id, 2);
   redirect("/app/alta/consultorios");
 }
@@ -124,6 +110,7 @@ const esquemaConsultorio = z.object({
   codigoPostal: z.string().trim().regex(/^\d{5}$/, "El código postal tiene 5 números."),
   municipio: z.string().trim().max(80).optional(),
   aviso: z.enum(["si", "no"]).optional(),
+  acuse: z.string().trim().max(60).regex(/^[A-Za-z0-9-]+$/, "Usa solo letras, números y guiones.").optional(),
   serie: z
     .string()
     .trim()
@@ -170,6 +157,7 @@ async function guardarConsultorioSinValores(form: FormData): Promise<Estado> {
     municipio: cp.municipioNombre ?? (d.municipio || null),
     zona: cp.franja === "NORTE" ? ("FRONTERIZA_NORTE" as const) : cp.franja === "SUR" ? ("FRONTERIZA_SUR" as const) : ("GENERAL" as const),
     avisoFronterizo: !!cp.franja && d.aviso === "si",
+    acuseEstimulo: cp.franja && d.aviso === "si" ? (d.acuse ?? null) : null,
     serie: d.serie,
   };
 

@@ -12,7 +12,8 @@ export default async function LayoutAdmin({ children }: LayoutProps<"/admin">) {
           <Navegacion
             items={[
               { href: "/admin", texto: "Clientes", listo: true },
-              { href: "/admin/catalogo", texto: "Catálogo maestro", listo: true },
+              { href: "/admin/catalogo", texto: "Catálogo fiscal", listo: true },
+              { href: "/admin/revisiones", texto: "Revisiones", listo: true },
               { href: "/admin/reglas", texto: "Reglas al facturar", listo: true },
             ]}
           />

@@ -20,7 +20,7 @@ const ok = (c, m) => { if (!c) { throw new Error('FALLÓ: ' + m); } console.log(
 
   // Registro con errores
   await p.goto(B + '/registro?profesion=nutricion');
-  ok(await p.locator('select[name=profesion]').inputValue() === 'nutricion', 'registro preselecciona la profesión del enlace');
+  ok(await p.locator('select[name=profesion]').inputValue() === 'NUT', 'registro preselecciona la profesión del enlace (también con el nombre anterior)');
   await p.fill('input[name=nombre]', 'Laura Nutrióloga');
   await p.fill('input[name=email]', 'demo@fissa.local');
   await p.fill('input[name=contrasena]', 'contrasena-segura');
@@ -40,12 +40,12 @@ const ok = (c, m) => { if (!c) { throw new Error('FALLÓ: ' + m); } console.log(
   ok(await p.getByText('Antes de tu primera factura').isVisible(), 'el inicio le muestra sus pasos de alta');
   await p.goto(B + '/app/catalogo');
   const concepto = (nombre) => p.locator(`main input[name=nombre][value="${nombre}"]`);
-  ok(await concepto('Consulta de nutrición').isVisible(), 'catálogo de nutrición precargado');
-  ok(await concepto('Suplemento alimenticio').isVisible(), 'incluye productos de su profesión');
-  ok(await concepto('Medicina de patente vendida aparte (ej. antimicótico)').isVisible(), 'incluye filas de «Todas las profesiones»');
+  ok(await concepto('Consulta de nutrición').isVisible(), 'sus servicios de nutrición vienen propuestos');
+  ok((await concepto('Suplemento alimenticio').count()) === 0, 'los productos no se agregan solos: solo si los vende');
   ok((await concepto('Consulta podológica').count()) === 0, 'no incluye conceptos de otra profesión');
-  ok(await p.getByText('Por verificar').first().isVisible(), 'marca conceptos por verificar con su nota');
-  ok((await p.locator('main input[name=nombre]').first().inputValue()) === 'Consulta de nutrición', 'primero van los conceptos de su profesión');
+  ok(await p.getByText('Sin precio').first().isVisible() || (await p.locator('main input[name=precio]').first().inputValue()) === '', 'los servicios llegan sin precio: nunca $0');
+  ok((await p.locator('main input[name=nombre]').first().inputValue()) === 'Consulta de nutrición', 'primero va su servicio principal');
+  ok(await p.getByText(/Tráelos de tus compras/).isVisible(), 'productos: invita a traerlos de sus compras');
   await p.screenshot({ path: out + 'app-nutricion.png', fullPage: true });
   await p.goto(B + '/admin');
   ok(p.url() === B + '/app', 'un profesional no entra a /admin');
@@ -83,10 +83,11 @@ const ok = (c, m) => { if (!c) { throw new Error('FALLÓ: ' + m); } console.log(
   await p.waitForURL(B + '/admin');
   ok(await p.getByText(email).isVisible(), 'admin ve al cliente recién registrado');
   await p.goto(B + '/admin/catalogo');
-  ok(await p.getByText('41 conceptos importados').isVisible(), 'admin ve 41 conceptos');
+  ok(await p.getByText('Vigente').first().isVisible(), 'admin ve la edición vigente del catálogo');
+  ok(await p.getByText('Consulta de nutrición').first().isVisible(), 'y sus conceptos');
   await p.screenshot({ path: out + 'admin-catalogo.png' });
   await p.goto(B + '/admin/reglas');
-  ok(await p.getByText('21 reglas').isVisible(), 'admin ve 21 reglas');
+  ok(await p.getByText(/Las 19 reglas/).isVisible(), 'admin ve las 19 reglas con su cobertura');
   await p.goto(B + '/app'); ok(p.url() === B + '/entrar' || p.url() === B + '/admin', 'admin no entra a /app de profesional');
 
   // Móvil

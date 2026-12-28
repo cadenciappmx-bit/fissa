@@ -5,7 +5,8 @@ import { refresh } from "next/cache";
 import { z } from "zod";
 import { requerirProfesional } from "@/lib/auth";
 import { db } from "@/lib/db";
-import { calcular, renglonDeConcepto, renglonesParaGuardar, timbrarBorrador, totalesParaGuardar } from "@/lib/facturacion/emitir";
+import { SinCatalogo } from "@/lib/catalogo/servidor";
+import { calcular, renglonesDeCaptura, renglonesParaGuardar, timbrarBorrador, totalesParaGuardar } from "@/lib/facturacion/emitir";
 import type { Aviso, FormaDePago } from "@/lib/fiscal/motor";
 import { datosCompletos } from "@/lib/pacientes/datos";
 import { crearLinkPaciente, VIGENCIA_PREDETERMINADA } from "@/lib/pacientes/links";
@@ -21,7 +22,7 @@ const esquema = z.object({
       z.object({
         conceptoId: z.string().min(1),
         cantidad: z.number().positive().max(9999),
-        precio: z.number().nonnegative().max(9_999_999),
+        precio: z.number().nonnegative().max(9_999_999).nullable(), // vacío: el motor pide el precio
         descripcion: z.string().trim().max(1000),
       }),
     )
@@ -68,13 +69,14 @@ export async function facturar(_: EstadoFacturar, form: FormData): Promise<Estad
   const completo = paciente ? datosCompletos(paciente) : false;
   if (datos.accion === "timbrar" && !completo) return { error: "A este paciente le faltan sus datos fiscales: pídeselos por link." };
 
-  const conceptos = await db.concepto.findMany({
-    where: { id: { in: datos.renglones.map((r) => r.conceptoId) }, profesionalId: profesional.id, activo: true },
-    include: { maestro: { select: { confianza: true, nota: true } } },
-  });
-  const porId = new Map(conceptos.map((c) => [c.id, c]));
-  if (datos.renglones.some((r) => !porId.has(r.conceptoId))) return { error: "Uno de los conceptos ya no está en tu catálogo." };
-  const renglones = datos.renglones.map((r) => renglonDeConcepto(porId.get(r.conceptoId)!, r));
+  // El servidor vuelve a decidir cada renglón con el catálogo vigente: lo que mande la pantalla no se confía.
+  let renglones;
+  try {
+    renglones = await renglonesDeCaptura(emisor, datos.renglones);
+  } catch (e) {
+    if (e instanceof SinCatalogo) return { error: e.message };
+    throw e;
+  }
 
   const pago = { forma: datos.pago.forma as FormaDePago | null, pendiente: datos.pago.pendiente };
   const r = calcular({

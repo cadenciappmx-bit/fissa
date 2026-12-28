@@ -1,76 +1,95 @@
 import type { Metadata } from "next";
-import { Tarjeta } from "@/components/ui";
+import { Aviso, BotonLink, Etiqueta, Tarjeta } from "@/components/ui";
 import { requerirProfesional } from "@/lib/auth";
+import { decidirConcepto, INCLUIR_ARTICULO, indiceVigenteONulo, resolucionesDe } from "@/lib/catalogo/servidor";
 import { db } from "@/lib/db";
-import { buscarClave, UNIDADES_PRODUCTO } from "@/lib/sat/claves";
-import { UNIDADES_EN_PALABRAS, varianteDe } from "@/lib/sat/sugerencias";
-import { AgregarProducto } from "./agregar";
-import { FormularioConcepto } from "./formulario";
+import { ETIQUETA_IVA } from "@/lib/fiscal/etiquetas";
 import { notaParaProfesional } from "@/lib/fiscal/notas";
+import { AgregarServicio, ListaCatalogo, PedirConcepto, type ConceptoCatalogo } from "./formulario";
 
 export const metadata: Metadata = { title: "Catálogo" };
 
-export default async function Catalogo() {
-  const { profesional } = await requerirProfesional("catalogo");
-  const conceptos = await db.concepto.findMany({
-    where: { profesionalId: profesional.id, tipo: { not: "PARTE_DEL_SERVICIO" } },
-    orderBy: [{ activo: "desc" }, { orden: "asc" }],
-    include: { maestro: { select: { iva: true, confianza: true, nota: true, concepto: true } } },
+export default async function Catalogo({ searchParams }: PageProps<"/app/catalogo">) {
+  const { resolver } = await searchParams;
+  const { profesional: sesion } = await requerirProfesional("catalogo");
+  const profesional = await db.profesional.findUniqueOrThrow({ where: { id: sesion.id } });
+  const indice = await indiceVigenteONulo();
+  const [conceptos, resoluciones, solicitudes] = await Promise.all([
+    db.conceptoPersonal.findMany({ where: { profesionalId: profesional.id }, orderBy: [{ activo: "desc" }, { favorito: "desc" }, { orden: "asc" }], include: INCLUIR_ARTICULO }),
+    resolucionesDe(profesional.id),
+    db.solicitudRevision.findMany({ where: { profesionalId: profesional.id, articuloId: null }, orderBy: { creado: "desc" }, take: 20 }),
+  ]);
+  if (!indice) return <Aviso tipo="aviso">Todavía no hay una edición del catálogo publicada.</Aviso>;
+
+  const filas: ConceptoCatalogo[] = conceptos.map((c) => {
+    const d = decidirConcepto(indice, profesional, c, resoluciones);
+    const cat = indice.concepto(c.conceptoId);
+    return {
+      id: c.id,
+      nombre: c.nombre,
+      tipo: cat?.tipo ?? (c.articuloId ? "PRODUCTO" : "SERVICIO"),
+      precio: c.precio === null ? null : Number(c.precio),
+      precioConIva: c.precioConIva,
+      favorito: c.favorito,
+      activo: c.activo,
+      listo: d.ok,
+      motivo: d.ok ? null : d.motivo,
+      faltantes: d.ok ? [] : d.faltantes.map((f) => ({ texto: f.texto, href: f.href })),
+      pregunta: d.ok ? null : (d.pregunta ?? null),
+      porque: d.porque,
+      nota: notaParaProfesional(cat?.nota),
+      iva: d.ok ? ETIQUETA_IVA[d.iva] : null,
+      articuloHref: c.articuloId ? `/app/productos/${c.articuloId}` : null,
+      puedeCambiar: !d.ok && !d.pregunta && !c.articuloId && Object.keys((c.confirmacion as object | null) ?? {}).some((k) => k !== "edicion" && k !== "fecha"),
+    };
   });
-  const unidades = UNIDADES_PRODUCTO.map((u) => ({ clave: u, nombre: UNIDADES_EN_PALABRAS[u] }));
-  const grupos = [
-    { titulo: "Servicios", lista: conceptos.filter((c) => c.tipo === "SERVICIO") },
-    { titulo: "Productos", lista: conceptos.filter((c) => c.tipo === "PRODUCTO") },
-  ];
+  const tiene = new Set(conceptos.map((c) => c.conceptoId));
+  const sugeridos = new Set(indice.plantilla(profesional.profesion).map((t) => t.concepto_id));
+  const otros = indice.datos.Maestro.filter((m) => m.tipo === "SERVICIO" && !tiene.has(m.concepto_id))
+    .map((m) => ({ id: m.concepto_id, nombre: m.nombre, sugerido: sugeridos.has(m.concepto_id) }))
+    .sort((a, b) => Number(b.sugerido) - Number(a.sugerido) || a.nombre.localeCompare(b.nombre));
+  const pendientes = filas.filter((f) => f.activo && !f.listo).length;
 
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-semibold">Catálogo</h1>
-        <p className="text-gris">Tus precios y lo que vendes. El IVA y cómo lo registra el SAT los pone Fissa según tu profesión.</p>
+      <div className="flex flex-wrap items-end justify-between gap-3">
+        <div>
+          <h1 className="font-marca text-2xl font-semibold">Catálogo</h1>
+          <p className="text-gris">Tus servicios y productos con su precio. La clave y el IVA los pone Fissa con el catálogo vigente ({indice.edicion}).</p>
+        </div>
+        <BotonLink href="/app/productos" variante="secundario">
+          Mis productos
+        </BotonLink>
       </div>
-      {grupos.map(
-        (g) =>
-          g.lista.length > 0 && (
-            <section key={g.titulo} className="space-y-3">
-              <h2 className="text-lg font-semibold">{g.titulo}</h2>
-              {g.lista.map((c) => {
-                const clave = buscarClave(c.claveSat);
-                const variante = c.claveSat ? null : varianteDe(c.maestro?.concepto);
-                return (
-                  <Tarjeta key={c.id} id={c.id} className="scroll-mt-6">
-                    <FormularioConcepto
-                      concepto={{
-                        id: c.id,
-                        nombre: c.nombre,
-                        tipo: c.tipo,
-                        iva: c.iva,
-                        ivaMaestro: c.maestro?.iva ?? c.iva,
-                        precio: Number(c.precio),
-                        precioConIva: c.precioConIva,
-                        claveSat: c.claveSat ?? "",
-                        descripcionClave: clave?.descripcion ?? null,
-                        claveConEstimulo: clave?.estimuloFronterizo ?? true,
-                        unidad: c.unidad ?? (c.tipo === "SERVICIO" ? "E48" : "H87"),
-                        frecuente: c.frecuente,
-                        activo: c.activo,
-                        porVerificar: c.maestro?.confianza === "POR_VERIFICAR" ? notaParaProfesional(c.maestro.nota) : null,
-                        general: variante
-                          ? {
-                              pregunta: variante.pregunta,
-                              opciones: variante.opciones.map((o) => ({ nombre: o.nombre, clave: o.clave, descripcion: buscarClave(o.clave)?.descripcion ?? o.nombre })),
-                            }
-                          : null,
-                      }}
-                      unidades={unidades}
-                    />
-                  </Tarjeta>
-                );
-              })}
-            </section>
-          ),
+      {pendientes > 0 && (
+        <Aviso tipo="aviso">
+          {pendientes === 1 ? "Un concepto necesita" : `${pendientes} conceptos necesitan`} una respuesta antes de facturarse. Son preguntas de una sola vez.
+        </Aviso>
       )}
-      <AgregarProducto />
+
+      <ListaCatalogo filas={filas} resolver={typeof resolver === "string" ? resolver : null} />
+
+      <Tarjeta className="space-y-5">
+        <AgregarServicio opciones={otros} />
+        <PedirConcepto />
+      </Tarjeta>
+
+      {solicitudes.length > 0 && (
+        <Tarjeta>
+          <h2 className="text-lg font-semibold">Tus solicitudes a Fissa</h2>
+          <ul className="mt-2 divide-y divide-linea text-sm">
+            {solicitudes.map((s) => (
+              <li key={s.id} className="flex flex-wrap items-center justify-between gap-2 py-2">
+                <span>
+                  {s.descripcion}
+                  <span className="block text-gris">{s.estado === "ABIERTA" ? s.motivo : s.respuesta}</span>
+                </span>
+                <Etiqueta tono={s.estado === "ABIERTA" ? "ambar" : "verde"}>{s.estado === "ABIERTA" ? "En revisión" : "Resuelta"}</Etiqueta>
+              </li>
+            ))}
+          </ul>
+        </Tarjeta>
+      )}
     </div>
   );
 }

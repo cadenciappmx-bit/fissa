@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import { buscarCodigoPostal } from "@/lib/sat/codigos-postales";
 import { digitoVerificador, validarRfc } from "@/lib/sat/rfc";
 import { ErrorSellos, revisarSellos } from "@/lib/sat/sellos";
-import { ivaEnConsultorio } from "@/lib/fiscal/iva";
+import { faltantesEstimulo, ivaEnConsultorio } from "@/lib/fiscal/iva";
 
 const f = (n: string) => readFileSync(`tests/fixtures/sellos/${n}`);
 const sellos = (cer: string, key: string, extra: Partial<{ contrasena: string; rfc: string; ahora: Date }> = {}) => () =>
@@ -46,22 +46,29 @@ describe("códigos postales del SAT", () => {
   });
 });
 
-describe("IVA por consultorio", () => {
+describe("IVA por consultorio (R019)", () => {
+  const EN_2026 = new Date("2026-06-15T18:00:00Z");
   const general = { zona: "GENERAL", avisoFronterizo: false } as const;
-  const fronteraConAviso = { zona: "FRONTERIZA_NORTE", avisoFronterizo: true } as const;
-  const fronteraSinAviso = { zona: "FRONTERIZA_SUR", avisoFronterizo: false } as const;
-  it("el 16% baja a 8% solo en frontera con aviso", () => {
-    expect(ivaEnConsultorio("TASA_16", general)).toBe("TASA_16");
-    expect(ivaEnConsultorio("TASA_16", fronteraSinAviso)).toBe("TASA_16");
-    expect(ivaEnConsultorio("TASA_16", fronteraConAviso)).toBe("TASA_8");
+  const conAcuse = { zona: "FRONTERIZA_NORTE", avisoFronterizo: true, acuseEstimulo: "ACUSE-1" } as const;
+  const sinAcuse = { zona: "FRONTERIZA_NORTE", avisoFronterizo: true, acuseEstimulo: null } as const;
+  const sinAviso = { zona: "FRONTERIZA_SUR", avisoFronterizo: false } as const;
+  it("el 16% baja a 8% solo en frontera con aviso, acuse, vigencia y clave con estímulo", () => {
+    expect(ivaEnConsultorio("TASA_16", general, true, EN_2026)).toBe("TASA_16");
+    expect(ivaEnConsultorio("TASA_16", sinAviso, true, EN_2026)).toBe("TASA_16");
+    expect(ivaEnConsultorio("TASA_16", sinAcuse, true, EN_2026)).toBe("TASA_16");
+    expect(ivaEnConsultorio("TASA_16", conAcuse, false, EN_2026)).toBe("TASA_16");
+    expect(ivaEnConsultorio("TASA_16", conAcuse, true, EN_2026)).toBe("TASA_8");
+    expect(ivaEnConsultorio("TASA_16", conAcuse, true, new Date("2027-01-01T07:00:00Z"))).toBe("TASA_16");
+  });
+  it("la vigencia se cuenta en hora del centro de México", () => {
+    expect(ivaEnConsultorio("TASA_16", conAcuse, true, new Date("2027-01-01T05:59:00Z"))).toBe("TASA_8"); // 31 dic, 23:59
+  });
+  it("dice qué falta para el estímulo", () => {
+    expect(faltantesEstimulo(sinAcuse, EN_2026).join(" ")).toMatch(/acuse/);
   });
   it("exento y tasa 0% no cambian en la frontera", () => {
-    expect(ivaEnConsultorio("EXENTO", fronteraConAviso)).toBe("EXENTO");
-    expect(ivaEnConsultorio("TASA_0", fronteraConAviso)).toBe("TASA_0");
-  });
-  it("lo que va dentro del servicio o falta elegir no se resuelve solo", () => {
-    expect(ivaEnConsultorio("SEGUN_SERVICIO", general)).toBeNull();
-    expect(ivaEnConsultorio("VARIABLE", general)).toBeNull();
+    expect(ivaEnConsultorio("EXENTO", conAcuse, true, EN_2026)).toBe("EXENTO");
+    expect(ivaEnConsultorio("TASA_0", conAcuse, true, EN_2026)).toBe("TASA_0");
   });
 });
 

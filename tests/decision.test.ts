@@ -1,0 +1,211 @@
+import { describe, expect, it } from "vitest";
+import catalogos from "../data/sat/catalogos.json";
+import { decidir, ivaDeFactor, renglonDeDecision, type ArticuloParaDecision, type Confirmacion, type Resolucion } from "@/lib/catalogo/decision";
+import { crearIndice } from "@/lib/catalogo/indice";
+import { calcularFactura, type EntradaMotor } from "@/lib/fiscal/motor";
+import { buscarClave } from "@/lib/sat/claves";
+import { archivo, indice } from "./ayuda/catalogo";
+
+const FECHA = new Date("2026-12-11T18:00:00Z");
+const podologo = { titulo: "OTRO" as const, cedula: null };
+const medico = { titulo: "MEDICO" as const, cedula: "12345678" };
+
+function d(conceptoId: string, extra: { confirmacion?: Confirmacion; articulo?: ArticuloParaDecision | null; emisor?: typeof medico | typeof podologo; resoluciones?: Resolucion[]; idx?: typeof indice } = {}) {
+  return decidir({
+    indice: extra.idx ?? indice,
+    profesionalId: "p1",
+    emisor: extra.emisor ?? podologo,
+    concepto: { id: `cp-${conceptoId}`, nombre: indice.concepto(conceptoId)?.nombre ?? conceptoId, conceptoId, confirmacion: extra.confirmacion ?? null, articulo: extra.articulo ?? null },
+    resoluciones: extra.resoluciones ?? [],
+    fecha: FECHA,
+  });
+}
+
+const articulo = (conceptoId: string, claveSat: string, unidadVenta = "H87", estado: ArticuloParaDecision["estado"] = "IDENTIFICADO"): ArticuloParaDecision => ({
+  id: `a-${claveSat}`, estado, conceptoId, claveSat, unidadVenta, fuenteClave: "XML_PROVEEDOR", version: 1, motivo: null,
+});
+
+const resolucion = (conceptoId: string, supuesto: string, extra: Partial<Resolucion> = {}): Resolucion => ({
+  id: "r1", conceptoId, supuesto, profesionalId: null, claveSat: "85121807", unidad: "E48", factor: "Tasa", tasa: 0.16, documento: "Oficio de prueba 1", vigenteDesde: new Date("2026-01-01"), vigenteHasta: null, version: 1, ...extra,
+});
+
+function motor(renglones: EntradaMotor["renglones"], cambios: Partial<EntradaMotor> = {}) {
+  return calcularFactura({
+    emisor: { regimen: "612", cedula: null, sellosVencen: new Date("2030-01-01") },
+    consultorio: { zona: "GENERAL", avisoFronterizo: false, codigoPostal: "06700" },
+    receptor: { rfc: "MISC491214B86", nombre: "CECILIA MIRANDA SANCHEZ", regimen: "605", codigoPostal: "06300", persona: "FISICA" },
+    renglones,
+    pago: { forma: "28", pendiente: false },
+    usoCfdi: "D01",
+    usos: catalogos.usosCfdi,
+    ahora: FECHA,
+    ...cambios,
+  });
+}
+const conEstimulo = (c: string) => buscarClave(c)?.estimuloFronterizo ?? null;
+const renglon = (dec: ReturnType<typeof d>, precio = 600) => renglonDeDecision(dec, { id: "x", nombre: "x" }, { cantidad: 1, precio, precioConIva: true }, conEstimulo);
+
+describe("C002: consulta podológica ordinaria contra exención", () => {
+  it("sin confirmar se pregunta una sola vez, con su ruta", () => {
+    const r = d("C002");
+    expect(r.ok).toBe(false);
+    if (!r.ok) expect(r.pregunta?.opciones.map((o) => o.valor)).toEqual(["si", "no", "exencion_solicitada"]);
+  });
+  it("atención ordinaria: 16% sin pedir confirmación al SAT", () => {
+    expect(d("C002", { confirmacion: { ordinario: "si" } })).toMatchObject({ ok: true, claveSat: "85121703", unidad: "E48", iva: "TASA_16" });
+  });
+  it("pedir la exención abre revisión y no se aplica por la respuesta", () => {
+    const r = d("C002", { confirmacion: { ordinario: "exencion_solicitada" } });
+    expect(r.ok).toBe(false);
+    if (!r.ok) expect(r.faltantes[0].tipo).toBe("REVISION");
+  });
+});
+
+describe("C007: medicina vendida aparte", () => {
+  it("sin artículo identificado no se emite", () => {
+    expect(d("C007").ok).toBe(false);
+    expect(d("C007", { articulo: articulo("C007", "51101805", "XTU", "PREGUNTA") }).ok).toBe(false);
+  });
+  it("artículo identificado: su clave y unidad, a tasa 0%", () => {
+    expect(d("C007", { articulo: articulo("C007", "51101805", "XTU") })).toMatchObject({ ok: true, claveSat: "51101805", unidad: "XTU", iva: "TASA_0" });
+  });
+  it("artículo de otra familia no se factura con este concepto", () => {
+    expect(d("C007", { articulo: articulo("C008", "53131614") }).ok).toBe(false);
+  });
+});
+
+describe("insumo dentro de la consulta contra venta aparte", () => {
+  it("lo que se usa en la consulta va en el precio del servicio", () => {
+    const r = d("C007", { articulo: articulo("C007", "51101805", "XTU", "USO_INTERNO") });
+    expect(r.ok).toBe(false);
+    if (!r.ok) expect(r.faltantes[0].tipo).toBe("QUITAR");
+  });
+  it("vendido aparte va en su propio renglón con su IVA", () => {
+    const consulta = renglon(d("C002", { confirmacion: { ordinario: "si" } }));
+    const medicina = renglon(d("C007", { articulo: articulo("C007", "51101805", "XTU") }), 120);
+    const r = motor([consulta, medicina]);
+    expect(r.renglones.map((x) => x.tratamiento)).toEqual(["TASA_16", "TASA_0"]);
+    expect(r.avisos.map((a) => a.regla)).toContain("R008");
+    expect(r.puedeTimbrar).toBe(true);
+  });
+});
+
+describe("C013 y C040 sin resolver", () => {
+  it("medición incluida en la consulta no se cobra aparte", () => {
+    const r = d("C013", { confirmacion: { incluida: "si" } });
+    expect(r.ok).toBe(false);
+    if (!r.ok) expect(r.faltantes[0].tipo).toBe("QUITAR");
+  });
+  it("medición autónoma sin resolución documentada: bloqueo con expediente", () => {
+    expect(d("C013", { confirmacion: { incluida: "no" } }).ok).toBe(false);
+    expect(d("C013", { confirmacion: { incluida: "no" }, resoluciones: [resolucion("C013", "AUTONOMO", { claveSat: "85151600" })] })).toMatchObject({ ok: true, iva: "TASA_16" });
+  });
+  it("ultrasonido: pregunta estudio y alcance; sin resolución no se emite", () => {
+    expect(d("C040").ok).toBe(false);
+    const sinAlcance = d("C040", { confirmacion: { estudio: "ultrasonido" } });
+    if (!sinAlcance.ok) expect(sinAlcance.pregunta?.campo).toBe("alcance");
+    expect(d("C040", { confirmacion: { estudio: "ultrasonido", alcance: "DIAGNOSTICO" } }).ok).toBe(false);
+    const ok = d("C040", { confirmacion: { estudio: "ultrasonido", alcance: "DIAGNOSTICO" }, resoluciones: [resolucion("C040", "ULTRASONIDO:DIAGNOSTICO")] });
+    expect(ok).toMatchObject({ ok: true, claveSat: "85121807" });
+  });
+  it("una resolución vencida no cuenta", () => {
+    expect(d("C040", { confirmacion: { estudio: "ultrasonido", alcance: "DIAGNOSTICO" }, resoluciones: [resolucion("C040", "ULTRASONIDO:DIAGNOSTICO", { vigenteHasta: new Date("2026-06-01") })] }).ok).toBe(false);
+  });
+});
+
+describe("exento contra tasa 0", () => {
+  it("consulta médica con título, cédula y prestador: exenta (R012, R013)", () => {
+    const r = d("C024", { emisor: medico, confirmacion: { prestador: "si" } });
+    expect(r).toMatchObject({ ok: true, iva: "EXENTO" });
+    if (r.ok) expect(r.copia.reglas).toEqual(expect.arrayContaining(["R012", "R013"]));
+  });
+  it("sin título de médico no se exenta", () => {
+    const r = d("C024", { confirmacion: { prestador: "si" } });
+    expect(r.ok).toBe(false);
+    if (!r.ok) expect(r.faltantes.map((f) => f.tipo)).toEqual(["PERFIL", "PERFIL"]);
+  });
+  it("médico que vende medicina: exento y 0% en renglones separados (R015)", () => {
+    const r = motor([renglon(d("C024", { emisor: medico, confirmacion: { prestador: "si" } })), renglon(d("C007", { articulo: articulo("C007", "51101805", "XTU") }), 100)]);
+    expect(r.renglones.map((x) => x.tratamiento)).toEqual(["EXENTO", "TASA_0"]);
+    expect(r.avisos.map((a) => a.regla)).toContain("R015");
+  });
+  it("una tasa nula nunca se vuelve 0", () => {
+    expect(ivaDeFactor("Tasa", null)).toBeNull();
+    expect(ivaDeFactor("RESOLVER", null)).toBeNull();
+    expect(ivaDeFactor("Exento", 0)).toBeNull();
+  });
+});
+
+describe("frontera (R019)", () => {
+  const consulta = () => renglon(d("C002", { confirmacion: { ordinario: "si" } }));
+  it("sin acuse del aviso: 16% general con la razón", () => {
+    const r = motor([consulta()], { consultorio: { zona: "FRONTERIZA_NORTE", avisoFronterizo: true, codigoPostal: "22000" } });
+    expect(r.renglones[0].tratamiento).toBe("TASA_16");
+    expect(r.avisos.find((a) => a.regla === "R019")?.texto).toMatch(/acuse/);
+  });
+  it("con aviso, acuse y dentro de la vigencia: 8%", () => {
+    const r = motor([consulta()], { consultorio: { zona: "FRONTERIZA_NORTE", avisoFronterizo: true, acuseEstimulo: "ACUSE-123", codigoPostal: "22000" } });
+    expect(r.renglones[0].tratamiento).toBe("TASA_8");
+  });
+  it("fuera de la vigencia del decreto: 16%", () => {
+    const r = motor([consulta()], { ahora: new Date("2027-01-02T18:00:00Z"), consultorio: { zona: "FRONTERIZA_NORTE", avisoFronterizo: true, acuseEstimulo: "ACUSE-123", codigoPostal: "22000" } });
+    expect(r.renglones[0].tratamiento).toBe("TASA_16");
+  });
+});
+
+describe("bloqueos y avisos", () => {
+  it("un renglón bloqueado conserva su cargo y no deja timbrar", () => {
+    const r = motor([renglon(d("C007"), 150)]);
+    expect(r.puedeTimbrar).toBe(false);
+    expect(r.renglones[0].importe).toBeGreaterThan(0);
+    expect(r.avisos[0]).toMatchObject({ categoria: "emision", nivel: "bloqueo" });
+    expect(r.avisos[0].faltantes?.[0].href).toMatch(/catalogo|productos/);
+  });
+  it("precio en cero es un error distinto a precio faltante", () => {
+    const sin = motor([renglon(d("C002", { confirmacion: { ordinario: "si" } }), NaN)]);
+    const cero = motor([renglon(d("C002", { confirmacion: { ordinario: "si" } }), 0)]);
+    expect(sin.avisos.find((a) => a.nivel === "bloqueo")?.texto).toMatch(/Pon el precio/);
+    expect(cero.avisos.find((a) => a.nivel === "bloqueo")?.texto).toMatch(/no puede ser cero/);
+  });
+  it("los avisos de deducción van aparte de los errores de emisión", () => {
+    const nutricion = renglon(d("C011"));
+    const r = motor([nutricion], { pago: { forma: "01", pendiente: false } });
+    expect(r.puedeTimbrar).toBe(true);
+    const ded = r.avisos.filter((a) => a.categoria === "deducibilidad").map((a) => a.regla);
+    expect(ded).toEqual(expect.arrayContaining(["R002", "R003"]));
+  });
+  it("un control desconocido bloquea con mensaje claro", () => {
+    const datos = structuredClone(archivo.datos);
+    datos.Perfiles.find((p) => p.perfil_id === "F002")!.control = "NUEVO_CONTROL";
+    const r = d("C002", { idx: crearIndice("prueba", datos), confirmacion: { ordinario: "si" } });
+    expect(r.ok).toBe(false);
+    if (!r.ok) expect(r.motivo).toMatch(/no sabe aplicar/);
+  });
+  it("las retenciones a empresa se calculan una sola vez por renglón (R006, R014)", () => {
+    const empresa = { rfc: "EKU9003173C9", nombre: "ESCUELA KEMPER URGATE", regimen: "601", codigoPostal: "42501", persona: "MORAL" as const };
+    const r = motor([renglon(d("C002", { confirmacion: { ordinario: "si" } }))], { receptor: empresa, usoCfdi: "G03" });
+    expect(r.renglones[0]).toMatchObject({ tasaIsrRetenido: 0.1, tasaIvaRetenido: 0.106667 });
+    expect(r.avisos.filter((a) => a.regla === "R006")).toHaveLength(1);
+    const m = motor([renglon(d("C024", { emisor: medico, confirmacion: { prestador: "si" } }))], { receptor: empresa, usoCfdi: "G03" });
+    expect(m.renglones[0]).toMatchObject({ tasaIsrRetenido: 0.1, tasaIvaRetenido: 0 });
+    expect(m.avisos.map((a) => a.regla)).toContain("R014");
+  });
+});
+
+describe("las 14 marcas de revisión del catálogo", () => {
+  const marcados = archivo.datos.Maestro.filter((c) => c.revision !== "NINGUNA");
+  it("son 14: 5 excepciones SAT, 7 fichas y 2 de alcance", () => {
+    expect(marcados).toHaveLength(14);
+    expect(marcados.filter((c) => c.revision === "SAT_EXCEPCION").map((c) => c.concepto_id)).toEqual(["C002", "C003", "C004", "C005", "C034"]);
+    expect(marcados.filter((c) => c.revision === "FICHA").map((c) => c.concepto_id)).toEqual(["C007", "C008", "C009", "C010", "C015", "C016", "C041"]);
+    expect(marcados.filter((c) => c.revision === "SAT_ALCANCE").map((c) => c.concepto_id)).toEqual(["C013", "C040"]);
+  });
+  it.each(marcados.map((c) => c.concepto_id))("%s no se emite sin resolver su marca, y tiene ruta", (id) => {
+    const r = d(id);
+    expect(r.ok).toBe(false);
+    if (!r.ok) {
+      expect(r.faltantes.length).toBeGreaterThan(0);
+      expect(r.faltantes.every((f) => f.texto.length > 0)).toBe(true);
+    }
+  });
+});

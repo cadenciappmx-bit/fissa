@@ -2,22 +2,22 @@ import "server-only";
 import { randomUUID } from "node:crypto";
 import catalogos from "../../../data/sat/catalogos.json";
 import { db } from "@/lib/db";
+import type { Prisma } from "@/generated/prisma/client";
 import { calcularFactura, type EntradaMotor, type RenglonEntrada, type ResultadoMotor } from "@/lib/fiscal/motor";
 import { datosCompletos, personaDeRfc } from "@/lib/pacientes/datos";
-import { profesionPorClave } from "@/lib/profesiones";
-import { notaParaProfesional } from "@/lib/fiscal/notas";
-import { buscarClave } from "@/lib/sat/claves";
+import { claveConEstimulo, decidirConcepto, INCLUIR_ARTICULO, indiceVigente, renglonDeDecision, resolucionesDe } from "@/lib/catalogo/servidor";
 import { cancelarFactura } from "./cancelar";
 import { construirCfdi, totalesDelCfdi } from "./cfdi";
 import { enviarFacturaPorCorreo } from "./entregar";
 import { sacarDeGlobal } from "./global";
 import { ErrorTimbrado, proveedorFacturacion } from "./proveedor";
 
-// Emisión de facturas: arma la entrada del motor con datos de la base, guarda y timbra.
-// El servidor siempre vuelve a calcular: lo que manda la pantalla solo son cantidades, precios y descripciones.
+// Emisión de facturas: decide cada renglón con la edición vigente del catálogo, arma la entrada del
+// motor con datos de la base, guarda y timbra. El servidor siempre vuelve a decidir y calcular: lo que
+// manda la pantalla solo son cantidades, precios y descripciones.
 
-type ProfesionalParaMotor = { regimenFiscal: string | null; profesion: string; sellosVencen: Date | null };
-type ConsultorioParaMotor = { codigoPostal: string; zona: "GENERAL" | "FRONTERIZA_NORTE" | "FRONTERIZA_SUR"; avisoFronterizo: boolean };
+type ProfesionalParaMotor = { id: string; regimenFiscal: string | null; titulo: string | null; cedula: string | null; sellosVencen: Date | null };
+type ConsultorioParaMotor = { codigoPostal: string; zona: "GENERAL" | "FRONTERIZA_NORTE" | "FRONTERIZA_SUR"; avisoFronterizo: boolean; acuseEstimulo: string | null };
 type PacienteParaMotor = {
   rfc: string | null;
   nombre: string;
@@ -26,13 +26,8 @@ type PacienteParaMotor = {
   usoCfdi: string | null;
 };
 
-export function emisorParaMotor(p: ProfesionalParaMotor): EntradaMotor["emisor"] {
-  return {
-    regimen: p.regimenFiscal ?? "",
-    profesion: p.profesion,
-    tituloMedico: profesionPorClave(p.profesion)?.tituloMedico ?? false,
-    sellosVencen: p.sellosVencen,
-  };
+export function emisorParaMotor(p: Pick<ProfesionalParaMotor, "regimenFiscal" | "cedula" | "sellosVencen">): EntradaMotor["emisor"] {
+  return { regimen: p.regimenFiscal ?? "", cedula: p.cedula, sellosVencen: p.sellosVencen };
 }
 
 export function receptorParaMotor(p: PacienteParaMotor | null): EntradaMotor["receptor"] {
@@ -46,36 +41,41 @@ export function receptorParaMotor(p: PacienteParaMotor | null): EntradaMotor["re
   };
 }
 
-/** Datos del renglón que vienen del catálogo (no de la pantalla). */
-export type ConceptoParaRenglon = {
-  id: string;
-  nombre: string;
-  tipo: RenglonEntrada["tipo"];
-  iva: RenglonEntrada["iva"];
-  claveSat: string | null;
-  unidad: string | null;
-  precioConIva: boolean;
-  maestro: { confianza: string; nota: string } | null;
-};
+export type Captura = { conceptoId: string | null; cantidad: number; precio: number | null; descripcion?: string };
 
-export function renglonDeConcepto(
-  c: ConceptoParaRenglon,
-  captura: { cantidad: number; precio: number; descripcion?: string },
-): RenglonEntrada {
-  const clave = buscarClave(c.claveSat);
-  return {
-    conceptoId: c.id,
-    descripcion: captura.descripcion?.trim() || c.nombre,
-    tipo: c.tipo,
-    iva: c.iva,
-    claveSat: c.claveSat,
-    unidad: c.unidad,
-    claveConEstimulo: c.claveSat ? (clave ? clave.estimuloFronterizo : null) : true,
-    cantidad: captura.cantidad,
-    precio: captura.precio,
-    precioConIva: c.precioConIva,
-    porVerificar: c.maestro?.confianza === "POR_VERIFICAR" ? notaParaProfesional(c.maestro.nota) : null,
-  };
+/**
+ * Renglones decididos con el catálogo vigente. Un concepto que no es de la cuenta o ya no existe
+ * queda bloqueado (no se omite el cargo).
+ */
+export async function renglonesDeCaptura(profesional: ProfesionalParaMotor, capturas: Captura[], fecha = new Date()): Promise<RenglonEntrada[]> {
+  const indice = await indiceVigente(fecha);
+  const ids = capturas.map((c) => c.conceptoId).filter((x): x is string => Boolean(x));
+  const [conceptos, resoluciones] = await Promise.all([
+    db.conceptoPersonal.findMany({ where: { id: { in: ids }, profesionalId: profesional.id }, include: INCLUIR_ARTICULO }),
+    resolucionesDe(profesional.id),
+  ]);
+  const porId = new Map(conceptos.map((c) => [c.id, c]));
+  return capturas.map((cap) => {
+    const c = cap.conceptoId ? porId.get(cap.conceptoId) : undefined;
+    const precio = cap.precio ?? NaN;
+    if (!c || !c.activo) {
+      return {
+        conceptoId: cap.conceptoId,
+        descripcion: cap.descripcion || "Concepto",
+        tipo: "SERVICIO" as const,
+        iva: null,
+        claveSat: null,
+        unidad: null,
+        claveConEstimulo: true,
+        cantidad: cap.cantidad,
+        precio,
+        precioConIva: true,
+        bloqueo: { motivo: "Este concepto ya no está activo en tu catálogo.", faltantes: [{ tipo: "QUITAR" as const, texto: "Quítalo o actívalo en tu catálogo.", href: "/app/catalogo" }] },
+      };
+    }
+    const d = decidirConcepto(indice, profesional, c, resoluciones, fecha);
+    return renglonDeDecision(d, c, { cantidad: cap.cantidad, precio, precioConIva: c.precioConIva, descripcion: cap.descripcion }, claveConEstimulo);
+  });
 }
 
 export function calcular(args: {
@@ -85,6 +85,7 @@ export function calcular(args: {
   renglones: RenglonEntrada[];
   pago: EntradaMotor["pago"];
   usoCfdi: string | null;
+  ahora?: Date;
 }): ResultadoMotor {
   return calcularFactura({
     emisor: emisorParaMotor(args.profesional),
@@ -94,7 +95,7 @@ export function calcular(args: {
     pago: args.pago,
     usoCfdi: args.usoCfdi,
     usos: catalogos.usosCfdi,
-    ahora: new Date(),
+    ahora: args.ahora ?? new Date(),
   });
 }
 
@@ -105,7 +106,7 @@ export function renglonesParaGuardar(r: ResultadoMotor) {
     conceptoId: x.conceptoId ?? null,
     descripcion: x.descripcion,
     tipo: x.tipo,
-    iva: x.iva,
+    iva: x.iva!,
     claveSat: x.claveSat ?? "",
     unidad: x.unidad,
     cantidad: x.cantidad,
@@ -120,6 +121,13 @@ export function renglonesParaGuardar(r: ResultadoMotor) {
     isrRetenido: x.isrRetenido,
     tasaIvaRetenido: x.tasaIvaRetenido,
     ivaRetenido: x.ivaRetenido,
+    // Copia de la decisión: el historial no cambia aunque cambien el catálogo o las preferencias
+    conceptoRef: x.copia?.conceptoRef ?? null,
+    edicion: x.copia?.edicion ?? null,
+    perfilId: x.copia?.perfilId ?? null,
+    control: x.copia?.control ?? null,
+    reglas: x.copia?.reglas ?? [],
+    decision: (x.copia?.decision ?? undefined) as Prisma.InputJsonValue | undefined,
   }));
 }
 
@@ -157,28 +165,22 @@ export async function timbrarBorrador(facturaId: string): Promise<ResultadoTimbr
       consultorio: true,
       paciente: true,
       sustituye: { select: { id: true, uuid: true, estado: true } },
-      renglones: { orderBy: { orden: "asc" }, include: { concepto: { include: { maestro: { select: { confianza: true, nota: true } } } } } },
+      renglones: { orderBy: { orden: "asc" } },
     },
   });
   if (!f.paciente || !datosCompletos(f.paciente)) return soltar("Faltan los datos fiscales del paciente.");
   if (!f.profesional.facturapiOrgId) return soltar("Termina tu alta para poder timbrar.");
 
-  const renglones: RenglonEntrada[] = f.renglones.map((x) => {
-    const clave = buscarClave(x.claveSat);
-    return {
-      conceptoId: x.conceptoId,
-      descripcion: x.descripcion,
-      tipo: x.tipo,
-      iva: x.iva,
-      claveSat: x.claveSat || null,
-      unidad: x.unidad || null,
-      claveConEstimulo: x.claveSat ? (clave ? clave.estimuloFronterizo : null) : true,
-      cantidad: Number(x.cantidad),
-      precio: Number(x.precioCapturado),
-      precioConIva: x.precioConIva,
-      porVerificar: x.concepto?.maestro?.confianza === "POR_VERIFICAR" ? notaParaProfesional(x.concepto.maestro.nota) : null,
-    };
-  });
+  // Un borrador se vuelve a decidir con el catálogo vigente y la cuenta tal como están hoy
+  let renglones: RenglonEntrada[];
+  try {
+    renglones = await renglonesDeCaptura(
+      f.profesional,
+      f.renglones.map((x) => ({ conceptoId: x.conceptoId, cantidad: Number(x.cantidad), precio: Number(x.precioCapturado), descripcion: x.descripcion })),
+    );
+  } catch (e) {
+    return soltar(e instanceof Error ? e.message : "No hay catálogo vigente.");
+  }
   const r = calcular({
     profesional: f.profesional,
     consultorio: f.consultorio,

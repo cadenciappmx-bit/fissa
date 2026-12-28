@@ -1,0 +1,321 @@
+{
+  "edicion_base": "2026.12-v1",
+  "modo": "SOLO_CANDIDATAS",
+  "familias": [
+    {
+      "concepto_id": "C007",
+      "nombre": "Medicina de patente vendida aparte (ej. antimicótico)",
+      "terminos": [
+        "medicina",
+        "medicamento",
+        "antimicotico",
+        "clotrimazol",
+        "terbinafina",
+        "miconazol",
+        "farmaco"
+      ],
+      "pregunta": "¿Qué indica la etiqueta como principio activo?",
+      "respuestas": [
+        {
+          "nombre": "Clotrimazol",
+          "clave_candidata": "51101805"
+        },
+        {
+          "nombre": "Clorhidrato de terbinafina",
+          "clave_candidata": "51101818"
+        },
+        {
+          "nombre": "Nitrato de miconazol",
+          "clave_candidata": "51101834"
+        }
+      ],
+      "datos_requeridos": "Nombre, principio activo, presentación, clasificación sanitaria y registro cuando corresponda."
+    },
+    {
+      "concepto_id": "C008",
+      "nombre": "Crema hidratante o cosmética para pies",
+      "terminos": [
+        "crema",
+        "hidratante para pies",
+        "cosmetico para pies"
+      ],
+      "pregunta": "¿Qué dice el envase?",
+      "respuestas": [
+        {
+          "nombre": "Cuidado cosmético de los pies",
+          "clave_candidata": "53131614"
+        },
+        {
+          "nombre": "Es un medicamento",
+          "clave_candidata": null
+        }
+      ],
+      "datos_requeridos": "Tipo, finalidad, composición y envase."
+    },
+    {
+      "concepto_id": "C009",
+      "nombre": "Plantillas u órtesis",
+      "terminos": [
+        "plantilla",
+        "ortesis de pie",
+        "ortesis plantar"
+      ],
+      "pregunta": "¿Para qué sirve el artículo?",
+      "respuestas": [
+        {
+          "nombre": "Plantilla para calzado",
+          "clave_candidata": "46182208"
+        },
+        {
+          "nombre": "Órtesis para el pie",
+          "clave_candidata": "42241706"
+        }
+      ],
+      "datos_requeridos": "Función, diseño, material y venta por pieza o por par."
+    },
+    {
+      "concepto_id": "C010",
+      "nombre": "Material de curación vendido aparte (gasas, vendas)",
+      "terminos": [
+        "gasa",
+        "venda",
+        "vendaje",
+        "material de curacion"
+      ],
+      "pregunta": "¿Qué presentación describe el empaque?",
+      "respuestas": [
+        {
+          "nombre": "Vendaje de gasa",
+          "clave_candidata": "42311511"
+        },
+        {
+          "nombre": "Esponja de gasa",
+          "clave_candidata": "42311512"
+        },
+        {
+          "nombre": "Venda de uso general",
+          "clave_candidata": "42311505"
+        },
+        {
+          "nombre": "Venda de compresión",
+          "clave_candidata": "42311506"
+        }
+      ],
+      "datos_requeridos": "Tipo de venda o gasa y presentación comercial."
+    },
+    {
+      "concepto_id": "C015",
+      "nombre": "Suplemento alimenticio",
+      "terminos": [
+        "suplemento",
+        "aminoacidos",
+        "vitaminico"
+      ],
+      "pregunta": "¿Qué tipo de suplemento indica la etiqueta?",
+      "respuestas": [
+        {
+          "nombre": "De aminoácidos",
+          "clave_candidata": "51191902"
+        },
+        {
+          "nombre": "Vitamínico",
+          "clave_candidata": "51191905"
+        }
+      ],
+      "datos_requeridos": "Etiqueta, composición y presentación."
+    },
+    {
+      "concepto_id": "C016",
+      "nombre": "Alimentos no preparados (fruta, verdura, despensa)",
+      "terminos": [
+        "alimento",
+        "manzana",
+        "platano",
+        "zanahoria",
+        "frijol",
+        "fruta",
+        "verdura"
+      ],
+      "pregunta": "¿Qué alimento se vende sin preparar?",
+      "respuestas": [
+        {
+          "nombre": "Manzanas",
+          "clave_candidata": "50301500"
+        },
+        {
+          "nombre": "Plátanos",
+          "clave_candidata": "50307025"
+        },
+        {
+          "nombre": "Zanahorias",
+          "clave_candidata": "50402500"
+        },
+        {
+          "nombre": "Frijoles negros",
+          "clave_candidata": "50401806"
+        }
+      ],
+      "datos_requeridos": "Especie, preparación, forma de entrega, empaque y unidad."
+    },
+    {
+      "concepto_id": "C036",
+      "nombre": "Lentes de contacto graduados",
+      "terminos": [
+        "lente de contacto",
+        "lentes de contacto",
+        "pupilente"
+      ],
+      "pregunta": "¿Son lentes de contacto graduados?",
+      "respuestas": [
+        {
+          "nombre": "Sí, de contacto prescritos",
+          "clave_candidata": "42183065"
+        }
+      ],
+      "datos_requeridos": "Tipo de lente, graduación y presentación."
+    },
+    {
+      "concepto_id": "C035",
+      "nombre": "Lentes graduados (armazón y micas)",
+      "terminos": [
+        "lente",
+        "anteojo",
+        "armazon",
+        "montura",
+        "mica"
+      ],
+      "pregunta": "¿Qué recibe el cliente?",
+      "respuestas": [
+        {
+          "nombre": "Anteojos completos",
+          "clave_candidata": "42142901"
+        },
+        {
+          "nombre": "Solo micas",
+          "clave_candidata": "42142902"
+        },
+        {
+          "nombre": "Solo montura",
+          "clave_candidata": "42142903"
+        },
+        {
+          "nombre": "Lentes de contacto prescritos",
+          "clave_candidata": "42183065"
+        }
+      ],
+      "datos_requeridos": "Graduación, micas, armazón y unidad de venta."
+    },
+    {
+      "concepto_id": "C041",
+      "nombre": "Aparatos de rehabilitación u órtesis",
+      "terminos": [
+        "rehabilitacion",
+        "andador",
+        "silla de ruedas",
+        "collar cervical",
+        "rodillera",
+        "pedal",
+        "pelota terapeutica",
+        "ortesis"
+      ],
+      "pregunta": "¿Qué dispositivo se entrega?",
+      "respuestas": [
+        {
+          "nombre": "Pedales de rehabilitación",
+          "clave_candidata": "42251605"
+        },
+        {
+          "nombre": "Pelota terapéutica",
+          "clave_candidata": "42251610"
+        },
+        {
+          "nombre": "Andador",
+          "clave_candidata": "42211506"
+        },
+        {
+          "nombre": "Silla de ruedas",
+          "clave_candidata": "42192210"
+        },
+        {
+          "nombre": "Rodillera articulada",
+          "clave_candidata": "42241703"
+        },
+        {
+          "nombre": "Collar cervical",
+          "clave_candidata": "42241803"
+        },
+        {
+          "nombre": "Órtesis de pie",
+          "clave_candidata": "42241706"
+        }
+      ],
+      "datos_requeridos": "Tipo, función, modelo, zona corporal y presentación."
+    },
+    {
+      "concepto_id": "C042",
+      "nombre": "Aparato auditivo",
+      "terminos": [
+        "aparato auditivo",
+        "auxiliar auditivo",
+        "ayuda auditiva",
+        "procesador de sonido"
+      ],
+      "pregunta": "¿Qué equipo se entrega?",
+      "respuestas": [
+        {
+          "nombre": "Auxiliar auditivo convencional",
+          "clave_candidata": "42211705"
+        },
+        {
+          "nombre": "Procesador externo para implante",
+          "clave_candidata": "42144001"
+        }
+      ],
+      "datos_requeridos": "Tipo de equipo, modelo y unidad."
+    }
+  ],
+  "servicios": [
+    {
+      "conceptos": [
+        "C002",
+        "C003",
+        "C004",
+        "C005",
+        "C034"
+      ],
+      "pregunta": "¿El servicio corresponde a la atención ordinaria descrita en tu perfil?",
+      "si": "COMPROBAR_PERFIL_Y_ACTO",
+      "no": "RECLASIFICAR_POR_ACTO_Y_EMISOR",
+      "exencion_solicitada": "REVISION_SAT_EXCEPCION"
+    },
+    {
+      "conceptos": [
+        "C013"
+      ],
+      "pregunta": "¿La medición está incluida en la consulta?",
+      "si": "INTEGRAR_SIN_DUPLICAR",
+      "no": "DOCUMENTAR_TECNICA_E_INFORME_Y_REVISAR_ALCANCE"
+    },
+    {
+      "conceptos": [
+        "C040"
+      ],
+      "pregunta": "¿Se cobra toma técnica, diagnóstico médico o ambos?",
+      "estudios": {
+        "ultrasonido": "85121807",
+        "rayos_x": "85121808"
+      },
+      "acciones": [
+        "IDENTIFICAR_ESTUDIO",
+        "VALIDAR_ALCANCE_PRESTADOR_Y_EMISOR",
+        "EXIGIR_RESOLUCION_DOCUMENTADA",
+        "SEPARAR_SI_PROCEDE"
+      ]
+    }
+  ],
+  "fuentes": [
+    "https://wwwmat.sat.gob.mx/consultas/53693/catalogo-de-productos-y-servicios",
+    "https://www.gs1mexico.org/verified",
+    "http://omawww.sat.gob.mx/tramitesyservicios/Paginas/documentos/catCFDI_V_4_20261204.xls"
+  ]
+}

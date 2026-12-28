@@ -3,10 +3,11 @@ import catalogos from "../../../../data/sat/catalogos.json";
 import { Aviso, BotonLink } from "@/components/ui";
 import { requerirProfesional } from "@/lib/auth";
 import { db } from "@/lib/db";
-import { conceptoParaPantalla, INCLUIR_MAESTRO } from "@/lib/facturacion/conceptos";
+import { claveConEstimulo, decidirConcepto, INCLUIR_ARTICULO, indiceVigenteONulo, renglonDeDecision, resolucionesDe } from "@/lib/catalogo/servidor";
+import type { Pregunta } from "@/lib/compras/identificar";
 import { emisorParaMotor } from "@/lib/facturacion/emitir";
 import { datosCompletos, personaDeRfc } from "@/lib/pacientes/datos";
-import { Facturar, type CorrigeUI, type PacienteUI } from "./facturar";
+import { Facturar, type ConceptoUI, type CorrigeUI, type PacienteUI } from "./facturar";
 
 export const metadata: Metadata = { title: "Facturar" };
 
@@ -27,17 +28,39 @@ export default async function PaginaFacturar({ searchParams }: PageProps<"/app/f
     );
   }
 
-  const [consultorios, conceptos, pacientes] = await Promise.all([
+  const indice = await indiceVigenteONulo();
+  if (!indice) return <Aviso tipo="aviso">Todavía no hay una edición del catálogo publicada: no se puede facturar hasta que administración la publique.</Aviso>;
+  const [consultorios, conceptos, pacientes, resoluciones] = await Promise.all([
     db.consultorio.findMany({ where: { profesionalId: profesional.id, activo: true }, orderBy: { serie: "asc" } }),
-    db.concepto.findMany({
-      where: { profesionalId: profesional.id, activo: true, tipo: { not: "PARTE_DEL_SERVICIO" } },
-      orderBy: [{ frecuente: "desc" }, { orden: "asc" }],
-      include: INCLUIR_MAESTRO,
+    db.conceptoPersonal.findMany({
+      where: { profesionalId: profesional.id, activo: true },
+      orderBy: [{ favorito: "desc" }, { orden: "asc" }],
+      include: { ...INCLUIR_ARTICULO, articulo: { select: { ...INCLUIR_ARTICULO.articulo.select, pregunta: true } } },
     }),
     db.paciente.findMany({ where: { profesionalId: profesional.id }, orderBy: { actualizado: "desc" }, take: 2000 }),
+    resolucionesDe(profesional.id),
   ]);
 
-  const conceptosUI = conceptos.map(conceptoParaPantalla);
+  // Cada concepto llega ya decidido por el catálogo vigente; si está bloqueado, con su pregunta o su ruta.
+  const conceptosUI: ConceptoUI[] = conceptos.map((c) => {
+    const d = decidirConcepto(indice, profesional, c, resoluciones);
+    const precio = c.precio === null ? null : Number(c.precio);
+    const r = renglonDeDecision(d, c, { cantidad: 1, precio: precio ?? NaN, precioConIva: c.precioConIva }, claveConEstimulo);
+    const preguntaArticulo = c.articulo?.estado === "PREGUNTA" ? (c.articulo.pregunta as Pregunta | null) : null;
+    return {
+      ...r,
+      id: c.id,
+      nombre: c.nombre,
+      frecuente: c.favorito,
+      precio,
+      resolver:
+        !d.ok && d.pregunta
+          ? { servicio: d.pregunta }
+          : preguntaArticulo && preguntaArticulo.tipo !== "REVENTA"
+            ? { articuloId: c.articulo!.id, pregunta: preguntaArticulo }
+            : null,
+    };
+  });
   const pacientesUI: PacienteUI[] = pacientes.map((p) => ({
     id: p.id,
     nombre: p.nombre,
@@ -97,6 +120,7 @@ export default async function PaginaFacturar({ searchParams }: PageProps<"/app/f
           codigoPostal: c.codigoPostal,
           zona: c.zona,
           avisoFronterizo: c.avisoFronterizo,
+          acuseEstimulo: c.acuseEstimulo,
           serie: c.serie,
           folioSiguiente: c.folioSiguiente,
         }))}

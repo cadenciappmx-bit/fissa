@@ -5,7 +5,7 @@ Once bloques, en orden; cada uno se termina antes de abrir el siguiente. Todo co
 | # | Bloque | Estado |
 | --- | --- | --- |
 | 1 | Base: Next.js, base de datos, marca, usuarios y roles | Hecho |
-| 2 | Catálogo maestro: importar las dos pestañas de la hoja | Hecho |
+| 2 | Catálogo maestro: importar las dos pestañas de la hoja (sustituido por el catálogo por ediciones, ver abajo) | Hecho |
 | 3 | Alta: tres pasos, consultorios por código postal, zona fronteriza | Hecho |
 | 4 | Pacientes y link con vencimiento, lectura de la constancia | Hecho |
 | 5 | Facturar: motor de reglas con simulador de timbrado | Hecho |
@@ -255,3 +255,36 @@ A pedido de Uziel: que nadie se trabe por no saberse una clave del SAT, y que In
 - Nota de crédito (egreso) para correcciones después del plazo de cancelación: no está en la hoja; se decide con el
   contador.
 
+
+## Después del bloque 7: catálogo fiscal automatizado
+
+Sustituye el planteamiento anterior del catálogo (la hoja de dos pestañas y el «elegir qué es» al facturar).
+Detalle completo en [catalogo.md](catalogo.md).
+
+- **Catálogo por ediciones** (`Fissa_catalogo_v1`, 39 conceptos, 36 perfiles, 19 reglas): validar sin escribir,
+  Excel→JSON, diferencias, importación transaccional e idempotente, y publicación solo por administración con
+  su vigencia. Nunca se borra nada. `/admin/catalogo` sube, compara, publica y retira; `/admin/reglas` muestra la cobertura.
+- **Alta**: profesión, título y cédula; sus servicios llegan sin precio (nunca $0), con una pregunta de una sola
+  vez por servicio. «¿Vendes productos?» lleva a Productos.
+- **Productos** (`/app/productos`): traer de mis compras (XML), escanear o escribir. Agrupación por familia,
+  confirmación por lote con excepciones por renglón, preguntas del empaque, borradores para compras sin
+  verificar, códigos de barras vinculados y reutilización sin preguntas.
+- **Expedientes** (`/admin/revisiones`): cada excepción tiene motivo, evidencia, fuentes y responsable. Se
+  cierra con familia+clave (productos), una resolución documentada (C013, C040) o «no procede», que vuelve a preguntar.
+- **Facturar**: cada renglón llega decidido por el catálogo vigente, y el servidor lo vuelve a decidir antes de
+  guardar y de timbrar. Un renglón bloqueado se resuelve ahí mismo con su pregunta. Lo timbrado guarda la
+  copia de la decisión (edición, perfil, control, reglas).
+- **Migración** de las cuentas existentes: los conceptos pasan a `ConceptoPersonal` con su `conceptoId`; los
+  productos con clave quedan como artículos por confirmar; el precio 0 pasa a «sin precio». `ConceptoMaestro`
+  y `ReglaFiscal` se conservan solo como legado.
+
+### Decisiones de implementación
+
+- El IVA nunca se hereda de la compra; la unidad de compra se guarda aparte de la de venta; el costo nunca es precio.
+- Una respuesta del cuestionario no concede exenciones: la exención la decide una revisión documentada.
+- `VERIFICACION_CFDI="simulador"` solo en desarrollo. Sin verificación real, la compra sirve para borradores.
+
+### Por revisar
+
+- Conectar un servicio de verificación de CFDI de compra (SAT) antes de producción.
+- La foto de la etiqueta no tiene OCR: el profesional escribe el nombre.

@@ -22,7 +22,7 @@ const EMPRESA = { rfc: "EKU9003173C9", nombre: "ESCUELA KEMPER URGATE", regimen:
 
 function entrada(cambios: Partial<EntradaMotor> = {}): EntradaMotor {
   return {
-    emisor: { regimen: "612", profesion: "podologia", tituloMedico: false, sellosVencen: new Date("2030-01-01") },
+    emisor: { regimen: "612", cedula: "12345678", sellosVencen: new Date("2030-01-01") },
     consultorio: { zona: "GENERAL", avisoFronterizo: false, codigoPostal: "06700" },
     receptor: PACIENTE,
     renglones: [CONSULTA],
@@ -50,10 +50,10 @@ describe("IVA por profesión, concepto y consultorio", () => {
   });
 
   it("consultorio fronterizo con aviso: 8% (regla estimulo-fronterizo)", () => {
-    const r = calcularFactura(entrada({ consultorio: { zona: "FRONTERIZA_NORTE", avisoFronterizo: true, codigoPostal: "22000" } }));
+    const r = calcularFactura(entrada({ consultorio: { zona: "FRONTERIZA_NORTE", avisoFronterizo: true, acuseEstimulo: "ACUSE-1", codigoPostal: "22000" } }));
     expect(r).toMatchObject({ subtotal: 555.56, iva: 44.44, total: 600 });
     expect(r.renglones[0].tratamiento).toBe("TASA_8");
-    expect(reglas(r)).toContain("estimulo-fronterizo");
+    expect(reglas(r)).toContain("R019");
   });
 
   it("frontera sin aviso: 16%", () => {
@@ -64,19 +64,19 @@ describe("IVA por profesión, concepto y consultorio", () => {
   it("una clave que el SAT excluye del estímulo va al 16% aunque haya aviso", () => {
     const r = calcularFactura(
       entrada({
-        consultorio: { zona: "FRONTERIZA_NORTE", avisoFronterizo: true, codigoPostal: "22000" },
+        consultorio: { zona: "FRONTERIZA_NORTE", avisoFronterizo: true, acuseEstimulo: "ACUSE-1", codigoPostal: "22000" },
         renglones: [{ ...CONSULTA, claveConEstimulo: false }],
       }),
     );
     expect(r.renglones[0].tratamiento).toBe("TASA_16");
-    expect(r.avisos.find((a) => a.regla === "estimulo-fronterizo")?.texto).toMatch(/no tiene estímulo/);
+    expect(r.avisos.find((a) => a.regla === "R019")?.texto).toMatch(/no tiene estímulo/);
   });
 
   it("médico: consulta exenta y medicina a tasa 0%, separadas (reglas 12, 13 y 15)", () => {
     const r = calcularFactura(
       entrada({
-        emisor: { regimen: "612", profesion: "medicina-general", tituloMedico: true, sellosVencen: new Date("2030-01-01") },
-        consultorio: { zona: "FRONTERIZA_NORTE", avisoFronterizo: true, codigoPostal: "22000" },
+        emisor: { regimen: "612", cedula: "12345678", sellosVencen: new Date("2030-01-01") },
+        consultorio: { zona: "FRONTERIZA_NORTE", avisoFronterizo: true, acuseEstimulo: "ACUSE-1", codigoPostal: "22000" },
         renglones: [
           { ...CONSULTA, descripcion: "Consulta médica", iva: "EXENTO", claveSat: "85121501", precio: 800 },
           { ...CONSULTA, descripcion: "Medicina", tipo: "PRODUCTO", iva: "TASA_0", claveSat: "51101805", unidad: "XBX", precio: 200 },
@@ -85,13 +85,43 @@ describe("IVA por profesión, concepto y consultorio", () => {
     );
     expect(r.renglones.map((x) => x.tratamiento)).toEqual(["EXENTO", "TASA_0"]);
     expect(r).toMatchObject({ subtotal: 1000, iva: 0, total: 1000 });
-    expect(reglas(r)).toEqual(expect.arrayContaining(["medico-vende-medicinas", "factura-mixta"]));
-    expect(reglas(r)).not.toContain("estimulo-fronterizo"); // lo exento y el 0% no cambian
+    expect(reglas(r)).toEqual(expect.arrayContaining(["R015", "R008"]));
+    expect(reglas(r)).not.toContain("R019"); // lo exento y el 0% no cambian
   });
 
-  it("muestra la nota de los conceptos «Por verificar»", () => {
-    const r = calcularFactura(entrada({ renglones: [{ ...CONSULTA, porVerificar: "Confirmar con SAT…" }] }));
-    expect(r.avisos).toContainEqual({ regla: "por-verificar", nivel: "info", texto: "Confirmar con SAT…", renglon: 0 });
+  it("un renglón bloqueado por el catálogo no se timbra y trae su ruta de resolución", () => {
+    const faltantes = [{ tipo: "CONFIRMAR" as const, texto: "Confirma una vez cómo das este servicio.", href: "/app/catalogo?resolver=x" }];
+    const r = calcularFactura(entrada({ renglones: [{ ...CONSULTA, iva: null, claveSat: null, bloqueo: { motivo: "Falta una respuesta.", faltantes } }] }));
+    expect(r.puedeTimbrar).toBe(false);
+    expect(r.avisos).toContainEqual(expect.objectContaining({ regla: "CATALOGO", nivel: "bloqueo", renglon: 0, categoria: "emision", faltantes }));
+    expect(r.renglones[0].tratamiento).toBeNull();
+  });
+
+  it("frontera con aviso pero sin folio de acuse: 16% y dice qué falta (R019)", () => {
+    const r = calcularFactura(entrada({ consultorio: { zona: "FRONTERIZA_NORTE", avisoFronterizo: true, codigoPostal: "22000" } }));
+    expect(r.renglones[0].tratamiento).toBe("TASA_16");
+    expect(r.avisos.find((a) => a.regla === "R019")?.texto).toMatch(/acuse/);
+  });
+
+  it("fuera de la vigencia del decreto no hay 8% (R019)", () => {
+    const r = calcularFactura(entrada({ ahora: new Date("2027-01-02T12:00:00Z"), consultorio: { zona: "FRONTERIZA_NORTE", avisoFronterizo: true, acuseEstimulo: "ACUSE-1", codigoPostal: "22000" } }));
+    expect(r.renglones[0].tratamiento).toBe("TASA_16");
+  });
+
+  it("clave que no está en el catálogo del SAT bloquea", () => {
+    const r = calcularFactura(entrada({ renglones: [{ ...CONSULTA, claveConEstimulo: null }] }));
+    expect(reglas(r, "bloqueo")).toContain("CATALOGO");
+  });
+
+  it("un servicio con unidad de producto bloquea (R009) y un producto con unidad no válida también (R010)", () => {
+    const r = calcularFactura(entrada({ renglones: [{ ...CONSULTA, unidad: "H87" }, { ...CONSULTA, tipo: "PRODUCTO", unidad: "E48", claveSat: "53131614" }] }));
+    expect(reglas(r, "bloqueo")).toEqual(expect.arrayContaining(["R009", "R010"]));
+  });
+
+  it("precio vacío o cero bloquean con su texto", () => {
+    const r = calcularFactura(entrada({ renglones: [{ ...CONSULTA, precio: NaN }, { ...CONSULTA, precio: 0 }] }));
+    const textos = r.avisos.filter((a) => a.nivel === "bloqueo").map((a) => a.texto);
+    expect(textos).toEqual(expect.arrayContaining([expect.stringMatching(/Pon el precio/), expect.stringMatching(/no puede ser cero/)]));
   });
 
   it("producto sin unidad usa pieza; servicio, unidad de servicio (reglas 9 y 10)", () => {
@@ -106,14 +136,14 @@ describe("pago", () => {
   it("efectivo con uso deducible avisa que no es deducible (regla 3)", () => {
     const r = calcularFactura(entrada({ pago: { forma: "01", pendiente: false } }));
     expect(r.formaPago).toBe("01");
-    expect(reglas(r, "aviso")).toContain("pago-efectivo");
+    expect(reglas(r, "aviso")).toContain("R003");
     expect(r.puedeTimbrar).toBe(true);
   });
 
   it("pago pendiente: PPD y forma 99 (regla 4)", () => {
     const r = calcularFactura(entrada({ pago: { forma: null, pendiente: true } }));
     expect(r).toMatchObject({ metodoPago: "PPD", formaPago: "99", puedeTimbrar: true });
-    expect(reglas(r)).toContain("pago-transferencia-tarjeta");
+    expect(reglas(r)).toContain("R004");
   });
 
   it("sin forma de pago no se timbra", () => {
@@ -126,29 +156,33 @@ describe("uso de la factura", () => {
     const resico = { ...PACIENTE, regimen: "626" };
     const r = calcularFactura(entrada({ receptor: resico }));
     expect(r.puedeTimbrar).toBe(false);
-    expect(reglas(r, "bloqueo")).toContain("paciente-resico");
+    expect(reglas(r, "bloqueo")).toContain("R005");
     const g03 = calcularFactura(entrada({ receptor: resico, usoCfdi: "G03" }));
     expect(g03.puedeTimbrar).toBe(true);
-    expect(reglas(g03, "info")).toContain("paciente-resico");
+    expect(reglas(g03, "info")).toContain("R005");
   });
 
-  it("psicología y nutrición: aviso del título registrado para deducir (regla 2)", () => {
-    const r = calcularFactura(entrada({ emisor: { regimen: "612", profesion: "psicologia", tituloMedico: false, sellosVencen: new Date("2030-01-01") } }));
-    expect(reglas(r, "aviso")).toContain("deduccion");
+  it("psicología y nutrición sin cédula: aviso de deducibilidad, separado de la emisión (R002)", () => {
+    const r = calcularFactura(entrada({ emisor: { regimen: "612", cedula: null, sellosVencen: new Date("2030-01-01") }, renglones: [{ ...CONSULTA, perfilId: "F011" }] }));
+    const a = r.avisos.find((x) => x.regla === "R002");
+    expect(a).toMatchObject({ nivel: "aviso", categoria: "deducibilidad" });
+    expect(r.puedeTimbrar).toBe(true);
+    const conCedula = calcularFactura(entrada({ renglones: [{ ...CONSULTA, perfilId: "F011" }] }));
+    expect(reglas(conCedula)).not.toContain("R002");
   });
 
   it("D02 pide el certificado de incapacidad o discapacidad (regla 17)", () => {
-    expect(reglas(calcularFactura(entrada({ usoCfdi: "D02" })), "aviso")).toContain("discapacidad-d02");
+    expect(reglas(calcularFactura(entrada({ usoCfdi: "D02" })), "aviso")).toContain("R017");
   });
 
   it("lentes graduados: tope y descripción (regla 18)", () => {
-    const lentes = { ...CONSULTA, descripcion: "Lentes graduados", tipo: "PRODUCTO" as const, claveSat: "42142913", unidad: "PR" };
-    expect(reglas(calcularFactura(entrada({ renglones: [lentes] })), "aviso")).toContain("lentes-graduados");
+    const lentes = { ...CONSULTA, descripcion: "Lentes graduados", tipo: "PRODUCTO" as const, claveSat: "42142913", unidad: "PR", conceptoRef: "C035" };
+    expect(reglas(calcularFactura(entrada({ renglones: [lentes] })), "aviso")).toContain("R018");
   });
 
   it("una empresa no puede pedir gastos médicos", () => {
     const r = calcularFactura(entrada({ receptor: EMPRESA, usoCfdi: "D01" }));
-    expect(reglas(r, "bloqueo")).toContain("deduccion");
+    expect(reglas(r, "bloqueo")).toContain("R002");
   });
 });
 
@@ -159,12 +193,12 @@ describe("retenciones cuando paga una empresa", () => {
     const r = calcularFactura(entrada({ receptor: EMPRESA, usoCfdi: "G03", renglones: [precio] }));
     expect(r).toMatchObject({ subtotal: 1000, iva: 160, isrRetenido: 100, ivaRetenido: 106.67, total: 953.33 });
     expect(r.renglones[0]).toMatchObject({ tasaIsrRetenido: 0.1, tasaIvaRetenido: 0.106667 });
-    expect(reglas(r)).toContain("retencion-612");
+    expect(reglas(r)).toContain("R006");
   });
 
   it("612 en la frontera: la retención de IVA es dos terceras partes del 8%", () => {
     const r = calcularFactura(
-      entrada({ receptor: EMPRESA, usoCfdi: "G03", renglones: [precio], consultorio: { zona: "FRONTERIZA_NORTE", avisoFronterizo: true, codigoPostal: "22000" } }),
+      entrada({ receptor: EMPRESA, usoCfdi: "G03", renglones: [precio], consultorio: { zona: "FRONTERIZA_NORTE", avisoFronterizo: true, acuseEstimulo: "ACUSE-1", codigoPostal: "22000" } }),
     );
     expect(r).toMatchObject({ iva: 80, isrRetenido: 100, ivaRetenido: 53.33, total: 926.67 });
   });
@@ -172,27 +206,27 @@ describe("retenciones cuando paga una empresa", () => {
   it("RESICO: 1.25% de ISR sobre todo, IVA retenido solo del servicio (regla 7)", () => {
     const r = calcularFactura(
       entrada({
-        emisor: { regimen: "626", profesion: "podologia", tituloMedico: false, sellosVencen: new Date("2030-01-01") },
+        emisor: { regimen: "626", cedula: "12345678", sellosVencen: new Date("2030-01-01") },
         receptor: EMPRESA,
         usoCfdi: "G03",
         renglones: [precio, { ...precio, descripcion: "Plantillas", tipo: "PRODUCTO", claveSat: "46182208", unidad: "PR" }],
       }),
     );
     expect(r).toMatchObject({ subtotal: 2000, iva: 320, isrRetenido: 25, ivaRetenido: 106.67, total: 2188.33 });
-    expect(reglas(r)).toContain("retencion-626");
+    expect(reglas(r)).toContain("R007");
   });
 
   it("médico exento: retiene ISR pero no IVA (regla 14)", () => {
     const r = calcularFactura(
       entrada({
-        emisor: { regimen: "612", profesion: "medicina-general", tituloMedico: true, sellosVencen: new Date("2030-01-01") },
+        emisor: { regimen: "612", cedula: "12345678", sellosVencen: new Date("2030-01-01") },
         receptor: EMPRESA,
         usoCfdi: "G03",
         renglones: [{ ...precio, iva: "EXENTO", claveSat: "85121501" }],
       }),
     );
     expect(r).toMatchObject({ iva: 0, isrRetenido: 100, ivaRetenido: 0, total: 900 });
-    expect(reglas(r)).toContain("retencion-medico-empresa");
+    expect(reglas(r)).toContain("R014");
   });
 
   it("una persona física no retiene", () => {
@@ -203,13 +237,13 @@ describe("retenciones cuando paga una empresa", () => {
 
 describe("bloqueos y público en general", () => {
   it("sellos vencidos o sin subir", () => {
-    const vencidos = calcularFactura(entrada({ emisor: { regimen: "612", profesion: "podologia", tituloMedico: false, sellosVencen: new Date("2026-01-01") } }));
+    const vencidos = calcularFactura(entrada({ emisor: { regimen: "612", cedula: "12345678", sellosVencen: new Date("2026-01-01") } }));
     expect(vencidos.avisos.find((a) => a.nivel === "bloqueo")?.texto).toMatch(/vencieron/);
-    const sin = calcularFactura(entrada({ emisor: { regimen: "612", profesion: "podologia", tituloMedico: false, sellosVencen: null } }));
+    const sin = calcularFactura(entrada({ emisor: { regimen: "612", cedula: "12345678", sellosVencen: null } }));
     expect(sin.puedeTimbrar).toBe(false);
   });
 
-  it("concepto sin clave del SAT o con precio en cero", () => {
+  it("concepto sin clave del SAT o con precio en cero (el IVA nulo nunca se trata como 0)", () => {
     const r = calcularFactura(entrada({ renglones: [{ ...CONSULTA, claveSat: null }, { ...CONSULTA, precio: 0 }] }));
     expect(r.avisos.filter((a) => a.nivel === "bloqueo").map((a) => a.renglon)).toEqual([0, 1]);
   });
@@ -218,7 +252,7 @@ describe("bloqueos y público en general", () => {
     const r = calcularFactura(entrada({ receptor: null, usoCfdi: null }));
     expect(r).toMatchObject({ ventaPublico: true, usoCfdi: "S01", puedeTimbrar: true });
     expect(r.receptor).toMatchObject({ rfc: "XAXX010101000", nombre: "PUBLICO EN GENERAL", regimen: "616", codigoPostal: "06700" });
-    expect(reglas(r)).toContain("factura-global");
+    expect(reglas(r)).toContain("R011");
     expect(calcularFactura(entrada({ receptor: null, pago: { forma: null, pendiente: true } })).puedeTimbrar).toBe(false);
   });
 });
@@ -256,7 +290,7 @@ describe("redondeo", () => {
 
 describe("catálogo de claves del SAT", () => {
   it("encuentra claves y su marca de estímulo", () => {
-    expect(buscarClave("85121703")).toEqual({ clave: "85121703", descripcion: "Servicios de podiatras", estimuloFronterizo: true });
+    expect(buscarClave("85121703")).toMatchObject({ clave: "85121703", descripcion: "Servicios de podiatras", estimuloFronterizo: true });
     expect(buscarClave("42203605")?.estimuloFronterizo).toBe(false);
     expect(buscarClave("99999999")).toBeNull();
     expect(buscarClaves("plantillas zapatos").map((c) => c.clave)).toContain("46182208");

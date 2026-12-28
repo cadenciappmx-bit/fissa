@@ -29,6 +29,7 @@ export default async function PasoConsultorios() {
         estadoNombre: c.estado ? (ESTADOS[c.estado] ?? c.estado) : null,
         zona: c.zona,
         avisoFronterizo: c.avisoFronterizo,
+        acuseEstimulo: c.acuseEstimulo,
         serie: c.serie,
         folioSiguiente: c.folioSiguiente,
       }))}

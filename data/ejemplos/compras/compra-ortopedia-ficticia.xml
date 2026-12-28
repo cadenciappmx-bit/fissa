@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<cfdi:Comprobante xmlns:cfdi="http://www.sat.gob.mx/cfd/4" xmlns:tfd="http://www.sat.gob.mx/TimbreFiscalDigital" Version="4.0" Fecha="2026-12-10T10:00:00" Sello="U0VMTE9GSUNUSUNJTw==" SubTotal="200" Moneda="MXN" Total="232" TipoDeComprobante="I" Exportacion="01" LugarExpedicion="22000">
+  <cfdi:Emisor Rfc="IIA040805DZ4" Nombre="DISTRIBUIDORA MEDICA FICTICIA" RegimenFiscal="601"/>
+  <cfdi:Receptor Rfc="CACX7605101P8" Nombre="JUANA PEREZ GOMEZ" DomicilioFiscalReceptor="22000" RegimenFiscalReceptor="612" UsoCFDI="G01"/>
+  <cfdi:Conceptos><cfdi:Concepto ClaveProdServ="42141800" NoIdentificacion="PLT-M" Cantidad="4" ClaveUnidad="PR" Descripcion="PLANTILLA ORTOPEDICA TALLA M" ValorUnitario="380" Importe="1520" ObjetoImp="02"/><cfdi:Concepto ClaveProdServ="01010101" Cantidad="2" ClaveUnidad="H87" Descripcion="ARTICULO VARIOS" ValorUnitario="60" Importe="120" ObjetoImp="02"/></cfdi:Conceptos>
+  <cfdi:Complemento><tfd:TimbreFiscalDigital Version="1.1" UUID="D300C000-0000-4000-8000-000000000002" FechaTimbrado="2026-12-10T10:01:00" SelloCFD="U0VMTE9GSUNUSUNJTw==" NoCertificadoSAT="00001000000500000000" SelloSAT="U0FU"/></cfdi:Complemento>
+</cfdi:Comprobante>

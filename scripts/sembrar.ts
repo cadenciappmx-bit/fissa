@@ -1,19 +1,33 @@
 // Datos de prueba para desarrollo local: un usuario administrador y un podólogo de ejemplo.
-// Requiere haber importado el catálogo (npm run catalogo:importar).
+// Requiere haber importado el catálogo (npm run catalogo:importar). Si ninguna edición está publicada,
+// publica la última importada SOLO para desarrollo (aprobador «admin@fissa.local (desarrollo)»).
 //   npm run db:sembrar
 import "dotenv/config";
 import { randomBytes } from "node:crypto";
 import bcrypt from "bcryptjs";
 import { PrismaPg } from "@prisma/adapter-pg";
 import { PrismaClient } from "../src/generated/prisma/client";
-import { precargarCatalogo } from "../src/lib/fiscal/precarga";
+import { edicionVigente, publicarEdicion } from "../src/lib/catalogo/base";
+import { agregarServiciosDePlantilla } from "../src/lib/catalogo/cuenta";
+import { crearIndice } from "../src/lib/catalogo/indice";
+import { cargarDatos } from "../src/lib/catalogo/base";
 
 const db = new PrismaClient({ adapter: new PrismaPg({ connectionString: process.env.DATABASE_URL! }) });
 
 async function main() {
-  if ((await db.conceptoMaestro.count()) === 0) {
-    throw new Error("El catálogo maestro está vacío: corre primero npm run catalogo:importar");
+  let vigente = await edicionVigente(db);
+  if (!vigente) {
+    const ultima = await db.edicionCatalogo.findFirst({ where: { estado: "IMPORTADA" }, orderBy: { importada: "desc" } });
+    if (!ultima) throw new Error("No hay ninguna edición del catálogo: corre primero npm run catalogo:importar");
+    await publicarEdicion(db, ultima.edicion, {
+      vigenteDesde: new Date("2026-01-01T00:00:00-06:00"),
+      aprobadaPor: "admin@fissa.local (desarrollo)",
+      nota: "Publicada por db:sembrar para desarrollo local. En producción la publica administración.",
+    });
+    console.log(`Edición ${ultima.edicion} publicada para desarrollo.`);
+    vigente = (await edicionVigente(db))!;
   }
+  const indice = crearIndice(vigente.edicion, await cargarDatos(db, vigente.id));
 
   const adminEmail = process.env.ADMIN_EMAIL ?? "admin@fissa.local";
   const adminPass = process.env.ADMIN_PASSWORD ?? randomBytes(9).toString("base64url");
@@ -35,10 +49,10 @@ async function main() {
         nombre: "Ana Demo",
         rol: "DUENO",
         passwordHash: await bcrypt.hash("fissa1234", 12),
-        profesional: { create: { nombre: "Ana Demo", profesion: "podologia" } },
+        profesional: { create: { nombre: "Ana Demo", profesion: "POD", titulo: "OTRO", cedula: "12345678" } },
       },
     });
-    const n = await precargarCatalogo(db, u.profesionalId!, "podologia");
+    const n = await agregarServiciosDePlantilla(db, u.profesionalId!, "POD", indice);
     await db.usuario.create({
       data: {
         email: "recepcion@fissa.local",
@@ -48,32 +62,30 @@ async function main() {
         profesionalId: u.profesionalId,
       },
     });
-    console.log(`Podóloga de ejemplo: ${demoEmail} / fissa1234 (${n} conceptos). Recepción: recepcion@fissa.local / fissa1234`);
+    console.log(`Podóloga de ejemplo: ${demoEmail} / fissa1234 (${n} servicios). Recepción: recepcion@fissa.local / fissa1234`);
   }
   const demo = await db.usuario.findUniqueOrThrow({ where: { email: demoEmail } });
-  await prepararDemo(demo.profesionalId!);
+  await prepararDemo(demo.profesionalId!, vigente.edicion);
 }
 
 /**
  * Deja la cuenta de ejemplo lista para facturar: precios, dos consultorios (uno en Tijuana con aviso del
  * estímulo), datos fiscales con el RFC de pruebas del SAT y sellos simulados, y tres pacientes.
  */
-async function prepararDemo(profesionalId: string) {
+async function prepararDemo(profesionalId: string, edicion: string) {
   const profesional = await db.profesional.findUniqueOrThrow({ where: { id: profesionalId } });
   if (profesional.pasoAlta < 4) {
-    const precios: Record<string, number> = {
-      "Consulta podológica": 600,
-      "Quiropodia (uñas y callosidades)": 450,
-      "Tratamiento de uña encarnada": 900,
-      "Curación de pie diabético": 700,
-      "Crema hidratante o cosmética para pies": 250,
-      "Plantillas u órtesis": 1200,
-      "Medicina de patente vendida aparte (ej. antimicótico)": 180,
-    };
-    for (const [nombre, precio] of Object.entries(precios)) {
-      await db.concepto.updateMany({
-        where: { profesionalId, nombre },
-        data: { precio, frecuente: nombre === "Consulta podológica" || nombre === "Quiropodia (uñas y callosidades)" },
+    // Precios y la confirmación de una vez de cada servicio («es mi atención ordinaria»)
+    const precios: Record<string, number> = { C002: 600, C003: 450, C004: 900, C005: 700 };
+    for (const [conceptoId, precio] of Object.entries(precios)) {
+      await db.conceptoPersonal.updateMany({
+        where: { profesionalId, conceptoId, articuloId: null },
+        data: {
+          precio,
+          activo: true,
+          favorito: conceptoId === "C002" || conceptoId === "C003",
+          confirmacion: { ordinario: "si", edicion, fecha: new Date().toISOString() },
+        },
       });
     }
     if ((await db.consultorio.count({ where: { profesionalId } })) === 0) {
@@ -88,6 +100,7 @@ async function prepararDemo(profesionalId: string) {
             estado: "BCN",
             zona: "FRONTERIZA_NORTE",
             avisoFronterizo: true,
+            acuseEstimulo: "ACUSE-DEMO-2026",
             serie: "B",
           },
         ],
@@ -104,6 +117,7 @@ async function prepararDemo(profesionalId: string) {
         noCertificado: "30001000000500003416",
         sellosVencen: new Date("2030-12-31T23:59:59Z"),
         pasoAlta: 4,
+        vendeProductos: true,
       },
     });
     console.log("Cuenta de ejemplo lista para facturar (consultorios Roma y Tijuana, sellos simulados).");

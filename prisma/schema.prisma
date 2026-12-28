@@ -1,6 +1,8 @@
-// Modelo de datos de Fissa: las 13 tablas del documento maestro.
-// ConceptoMaestro y ReglaFiscal vienen de la hoja del catálogo fiscal
-// (ver data/catalogo-fiscal y scripts/importar-catalogo.ts); las demás las llena el uso de la app.
+// Modelo de datos de Fissa.
+// El catálogo fiscal vive por ediciones (EdicionCatalogo y sus colecciones Cat*): se importa desde
+// data/catalogo-fiscal/Fissa_catalogo_v1.json con scripts/catalogo.ts y nunca se edita en la app.
+// Cada cuenta guarda sus precios y nombres en ConceptoPersonal, que apunta al concepto por su ID estable.
+// ConceptoMaestro y ReglaFiscal son el catálogo anterior: se conservan solo para consulta (legado).
 
 generator client {
   provider = "prisma-client"
@@ -87,7 +89,279 @@ enum Periodicidad {
   BIMESTRAL // 05
 }
 
-// ──────────────────── Catálogo maestro ────────────────────
+enum EstadoEdicion {
+  IMPORTADA // cargada y validada; la app todavía no la usa
+  PUBLICADA // la app la usa a partir de vigenteDesde
+  RETIRADA // ya no se usa para facturar; se conserva para las facturas que la citan
+}
+
+enum TituloProfesional {
+  MEDICO // título de médico (incluye especialistas)
+  CIRUJANO_DENTISTA
+  OTRO // otra licenciatura del área de la salud (psicología, nutrición, fisioterapia…)
+  SIN_TITULO
+}
+
+enum EstadoArticulo {
+  PREGUNTA // falta un dato observable: se le hace una pregunta concreta
+  BORRADOR // identificado con evidencia sin verificar: solo permite borradores
+  IDENTIFICADO // clave, unidad de venta y familia confirmadas: se puede facturar
+  REVISION // con expediente interno abierto
+  USO_INTERNO // se usa en la consulta: no se vende
+  DESCARTADO
+}
+
+enum FuenteClave {
+  XML_PROVEEDOR // reventa sin transformación con la clave del proveedor (criterio del SAT)
+  RESPUESTA // el profesional describió el artículo con una respuesta concreta
+  GTIN // código de barras ya vinculado a esta presentación
+  REVISION // la resolvió un expediente
+  PERFIL // la clave del perfil del catálogo
+}
+
+enum VerificacionCfdi {
+  VERIFICADA // integridad y vigencia comprobadas
+  NO_DISPONIBLE // no hay servicio de verificación: la compra solo sirve para borradores
+  RECHAZADA // no vigente o no íntegra
+}
+
+enum DecisionCompra {
+  PENDIENTE
+  VENTA // lo vende tal como lo compra
+  CAMBIO_PRESENTACION // lo vende en otra presentación (p. ej. compra caja, vende pieza)
+  TRANSFORMACION // lo transforma: la clave del proveedor no aplica
+  USO_INTERNO
+  DESCARTADO
+  SERVICIO_GASTO // servicio o gasto de la compra: no es mercancía
+}
+
+enum TipoSolicitud {
+  CONCEPTO_NUEVO // algo que no está en el catálogo
+  ARTICULO // un artículo que no se pudo identificar con preguntas
+  RECLASIFICAR // la respuesta cambia el concepto (micas solas, procesador de implante…)
+  EXENCION // pide aplicar una exención que el catálogo marca para aclarar con el SAT
+  ALCANCE // un caso PENDIENTE que necesita resolución documentada
+}
+
+enum EstadoSolicitud {
+  ABIERTA
+  RESUELTA
+  RECHAZADA
+}
+
+// ──────────────────── Catálogo fiscal por ediciones ────────────────────
+// Cada colección conserva los campos del archivo con sus IDs estables. La llave es (edicionId, ID):
+// el mismo C002 existe en cada edición y las cuentas lo referencian sin atarse a una edición.
+
+model EdicionCatalogo {
+  id                String        @id @default(cuid())
+  edicion           String        @unique // «2026.12-v1»
+  versionEsquema    Int
+  revisionOrigen    String // fecha de la revisión fiscal de origen, como texto. NO es inicio de vigencia
+  publicacionOrigen String // lo que declara el archivo (BORRADOR…)
+  huella            String // sha256 del contenido; importar lo mismo dos veces no cambia nada
+  conteos           Json
+  archivo           String?
+  estado            EstadoEdicion @default(IMPORTADA)
+  vigenteDesde      DateTime? // la fija quien aprueba al publicar
+  aprobadaPor       String?
+  publicadaEn       DateTime?
+  notaPublicacion   String?
+  importada         DateTime      @default(now())
+
+  fuentes     CatFuente[]
+  profesiones CatProfesion[]
+  perfiles    CatPerfil[]
+  conceptos   CatConcepto[]
+  insumos     CatInsumo[]
+  reglas      CatRegla[]
+}
+
+model CatFuente {
+  posicion   Int             @default(0) // posición en el archivo: se conserva el orden de la edición
+  edicionId  String
+  edicion    EdicionCatalogo @relation(fields: [edicionId], references: [id], onDelete: Restrict)
+  fuenteId   String
+  referencia String
+  url        String? // dato: nunca se abre al importar
+
+  @@id([edicionId, fuenteId])
+}
+
+model CatProfesion {
+  posicion    Int             @default(0) // posición en el archivo: se conserva el orden de la edición
+  edicionId   String
+  edicion     EdicionCatalogo @relation(fields: [edicionId], references: [id], onDelete: Restrict)
+  profesionId String
+  nombre      String
+
+  plantillas CatPlantilla[]
+
+  @@id([edicionId, profesionId])
+}
+
+model CatPerfil {
+  posicion       Int             @default(0) // posición en el archivo: se conserva el orden de la edición
+  edicionId      String
+  edicion        EdicionCatalogo @relation(fields: [edicionId], references: [id], onDelete: Restrict)
+  perfilId       String
+  descripcion    String
+  claveSat       String? // texto; null en fichas y casos sin resolver
+  unidadBase     String?
+  factorBase     String? // Tasa, Exento o RESOLVER
+  tasaBase       Decimal?        @db.Decimal(8, 6) // 0.16, 0 o null: el 0 y el null son distintos
+  control        String
+  descripcionSat String?
+
+  conceptos CatConcepto[]
+
+  @@id([edicionId, perfilId])
+}
+
+model CatConcepto {
+  posicion        Int             @default(0) // posición en el archivo: se conserva el orden de la edición
+  edicionId       String
+  edicion         EdicionCatalogo @relation(fields: [edicionId], references: [id], onDelete: Restrict)
+  conceptoId      String
+  nombre          String
+  tipo            String // SERVICIO o PRODUCTO
+  perfilId        String
+  perfil          CatPerfil       @relation(fields: [edicionId, perfilId], references: [edicionId, perfilId], onDelete: Restrict)
+  estado          String
+  revision        String
+  accion          String
+  grupoOrigen     String?
+  filaOrigen      Int?
+  confianzaOrigen String?
+  fundamento      String?
+  fuenteId        String?
+  baseId          String?
+  notaId          String?
+  satId           String?
+  nota            String?
+
+  producto   CatProducto?
+  opciones   CatOpcion[]
+  plantillas CatPlantilla[]
+
+  @@id([edicionId, conceptoId])
+}
+
+model CatProducto {
+  posicion        Int         @default(0) // posición en el archivo: se conserva el orden de la edición
+  edicionId       String
+  conceptoId      String
+  concepto        CatConcepto @relation(fields: [edicionId, conceptoId], references: [edicionId, conceptoId], onDelete: Restrict)
+  pregunta        String
+  datosRequeridos String
+  criterio        String
+
+  @@id([edicionId, conceptoId])
+}
+
+model CatOpcion {
+  posicion       Int         @default(0) // posición en el archivo: se conserva el orden de la edición
+  edicionId      String
+  conceptoId     String
+  concepto       CatConcepto @relation(fields: [edicionId, conceptoId], references: [edicionId, conceptoId], onDelete: Restrict)
+  claveSat       String
+  descripcionSat String
+  uso            String // CANDIDATA, CLASE o RECLASIFICAR
+
+  @@id([edicionId, conceptoId, claveSat])
+}
+
+model CatPlantilla {
+  posicion    Int          @default(0) // posición en el archivo: se conserva el orden de la edición
+  edicionId   String
+  profesionId String
+  profesion   CatProfesion @relation(fields: [edicionId, profesionId], references: [edicionId, profesionId], onDelete: Restrict)
+  conceptoId  String
+  concepto    CatConcepto  @relation(fields: [edicionId, conceptoId], references: [edicionId, conceptoId], onDelete: Restrict)
+  orden       Int
+  origen      String // ORIGEN, COMUN o SUGERIDA
+
+  @@id([edicionId, profesionId, conceptoId])
+  @@unique([edicionId, profesionId, orden])
+}
+
+model CatInsumo {
+  posicion        Int             @default(0) // posición en el archivo: se conserva el orden de la edición
+  edicionId       String
+  edicion         EdicionCatalogo @relation(fields: [edicionId], references: [id], onDelete: Restrict)
+  insumoId        String
+  nombre          String
+  ambito          String
+  accion          String
+  condicion       String
+  filaOrigen      Int?
+  confianzaOrigen String?
+  fundamento      String?
+  fuenteId        String?
+  baseId          String?
+  notaId          String?
+  satId           String?
+  nota            String?
+  ivaOrigen       String?
+
+  @@id([edicionId, insumoId])
+}
+
+model CatRegla {
+  posicion        Int             @default(0) // posición en el archivo: se conserva el orden de la edición
+  edicionId       String
+  edicion         EdicionCatalogo @relation(fields: [edicionId], references: [id], onDelete: Restrict)
+  reglaId         String
+  tema            String
+  situacion       String
+  accion          String
+  fundamento      String?
+  confianzaOrigen String?
+  filaOrigen      Int?
+  fuenteId        String?
+  baseId          String?
+  detalleId       String?
+
+  @@id([edicionId, reglaId])
+}
+
+/// Resolución documentada de un caso que el catálogo deja PENDIENTE o RESOLVER (C013 autónomo, C040…).
+/// Versionada: una nueva versión reemplaza a la anterior a partir de su vigencia, sin tocar facturas previas.
+model ResolucionFiscal {
+  id            String    @id @default(cuid())
+  conceptoId    String
+  supuesto      String // p. ej. «ULTRASONIDO:DIAGNOSTICO» o «AUTONOMO»
+  profesionalId String? // null: aplica a todas las cuentas
+  claveSat      String
+  unidad        String
+  factor        String // Tasa o Exento
+  tasa          Decimal?  @db.Decimal(8, 6)
+  fundamento    String
+  documento     String // referencia de la resolución (oficio, consulta, dictamen)
+  aprobadaPor   String
+  vigenteDesde  DateTime
+  vigenteHasta  DateTime?
+  version       Int       @default(1)
+  creado        DateTime  @default(now())
+
+  @@index([conceptoId, supuesto])
+}
+
+/// Registro de cambios del catálogo: importaciones, publicaciones, fichas y resoluciones.
+model BitacoraCatalogo {
+  id        String   @id @default(cuid())
+  fecha     DateTime @default(now())
+  usuario   String
+  accion    String
+  edicion   String?
+  entidad   String?
+  entidadId String?
+  detalle   Json?
+
+  @@index([fecha])
+}
+
+// ──────────────────── Catálogo anterior (legado, solo lectura) ────────────────────
 
 model ConceptoMaestro {
   id            String       @id @default(cuid())
@@ -107,7 +381,7 @@ model ConceptoMaestro {
   activo        Boolean      @default(true)
   actualizado   DateTime     @updatedAt
 
-  conceptos Concepto[]
+  conceptos ConceptoPersonal[]
 
   @@unique([profesion, concepto])
   @@index([profesion])
@@ -129,26 +403,33 @@ model ReglaFiscal {
 // ──────────────────── Cuenta y operación ────────────────────
 
 model Profesional {
-  id                 String       @id @default(cuid())
+  id                 String             @id @default(cuid())
   nombre             String
-  profesion          String // clave de profesión (ver src/lib/fiscal/profesiones.ts)
+  profesion          String // profesion_id del catálogo (POD, NUT…): solo orienta el menú
   rfc                String?
   razonSocial        String?
   regimenFiscal      String? // 612 o 626
   cpFiscal           String?
-  plan               String       @default("fissa")
-  pasoAlta           Int          @default(1) // 1..3; 4 = alta terminada
+  plan               String             @default("fissa")
+  pasoAlta           Int                @default(1) // 1..3; 4 = alta terminada
   logoUrl            String?
   facturapiOrgId     String? // id de la organización en el proveedor de timbrado (simulador o FacturAPI)
   facturapiLlave     String? // cifrada (ver src/lib/cifrado.ts)
   noCertificado      String? // número del sello digital (CSD) vigente; el sello mismo vive en el proveedor
   sellosVencen       DateTime?
-  periodicidadGlobal Periodicidad @default(MENSUAL) // cada cuánto se timbra la factura global de las ventas al público
-  creado             DateTime     @default(now())
+  periodicidadGlobal Periodicidad       @default(MENSUAL) // cada cuánto se timbra la factura global de las ventas al público
+  titulo             TituloProfesional? // lo declara el profesional; la profesión no lo implica
+  cedula             String? // cédula profesional
+  vendeProductos     Boolean? // null: aún no lo dice
+  creado             DateTime           @default(now())
 
   usuarios       Usuario[]
   consultorios   Consultorio[]
-  conceptos      Concepto[]
+  conceptos      ConceptoPersonal[]
+  articulos      Articulo[]
+  proveedores    ArticuloProveedor[]
+  compras        CompraXml[]
+  solicitudes    SolicitudRevision[]
   pacientes      Paciente[]
   links          LinkPaciente[]
   facturas       Factura[]
@@ -181,6 +462,7 @@ model Consultorio {
   estado          String? // clave SAT del estado (BCN, CHP…)
   zona            Zona        @default(GENERAL)
   avisoFronterizo Boolean     @default(false) // confirmó su aviso del estímulo ante el SAT
+  acuseEstimulo   String? // folio del acuse del aviso: evidencia para aplicar el 8% (regla R019)
   serie           String      @default("A")
   folioSiguiente  Int         @default(1) // lo comparten facturas, facturas globales y complementos de pago
   activo          Boolean     @default(true)
@@ -191,26 +473,166 @@ model Consultorio {
   @@index([profesionalId])
 }
 
-model Concepto {
+/// Concepto de una cuenta: su nombre comercial y su precio. Varios por concepto del catálogo
+/// (variantes o presentaciones). Lo fiscal se resuelve siempre desde la edición vigente.
+model ConceptoPersonal {
   id            String           @id @default(cuid())
   profesionalId String
   profesional   Profesional      @relation(fields: [profesionalId], references: [id], onDelete: Cascade)
-  maestroId     String?
-  maestro       ConceptoMaestro? @relation(fields: [maestroId], references: [id], onDelete: SetNull)
-  nombre        String
-  tipo          TipoConcepto
-  iva           IvaMaestro
-  claveSat      String?
-  unidad        String?
-  precio        Decimal          @default(0) @db.Decimal(12, 2)
+  conceptoId    String? // ID estable del catálogo (C002…). null: concepto nuevo en revisión
+  nombre        String // nombre comercial (alias)
+  precio        Decimal?         @db.Decimal(12, 2) // null: sin precio; 0 es un precio
   precioConIva  Boolean          @default(true) // true: el precio es lo que paga el paciente
-  frecuente     Boolean          @default(false)
+  favorito      Boolean          @default(false)
   activo        Boolean          @default(true)
   orden         Int              @default(0)
+  unidad        String? // unidad de venta de un producto (H87, PR, XBX…)
+  claveSat      String? // subclave elegida entre las opciones del concepto (p. ej. la especialidad)
+  supuesto      Json? // caso concreto: { exencion }, { estudio, alcance }…
+  confirmacion  Json? // { control, edicion, en, por }: confirmó el caso que pide el catálogo
+  creado        DateTime         @default(now())
+  actualizado   DateTime         @updatedAt
+  articuloId    String? // el artículo real que se vende con este nombre y precio
+  articulo      Articulo?        @relation(fields: [articuloId], references: [id], onDelete: SetNull)
+  maestroId     String? // legado: concepto del catálogo anterior
+  maestro       ConceptoMaestro? @relation(fields: [maestroId], references: [id], onDelete: SetNull)
 
-  renglones ConceptoFactura[]
+  solicitudes SolicitudRevision[]
+  renglones   ConceptoFactura[]
 
   @@index([profesionalId])
+  @@index([profesionalId, conceptoId])
+  @@index([articuloId])
+}
+
+/// Artículo real de una cuenta, separado de la familia del catálogo (C007, C010…). Guarda la
+/// presentación, la unidad de venta, la clave final, de dónde salió, la evidencia y el estado.
+/// La resolución de esta variante no cambia la familia global.
+model Articulo {
+  id            String         @id @default(cuid())
+  profesionalId String
+  profesional   Profesional    @relation(fields: [profesionalId], references: [id], onDelete: Cascade)
+  conceptoId    String? // familia del catálogo; null mientras no se sepa
+  nombre        String // nombre genérico o comercial
+  presentacion  String? // «Caja con 10», «Tubo 30 g», «Par»
+  unidadVenta   String? // H87, PR, XBX… (la de compra va en ArticuloProveedor)
+  claveSat      String? // clave final
+  fuenteClave   FuenteClave?
+  gtin          String? // código de barras del empaque que se vende (con ceros iniciales)
+  estado        EstadoArticulo @default(PREGUNTA)
+  motivo        String? // por qué está en este estado, en palabras
+  pregunta      Json? // la pregunta pendiente: { tipo, texto, opciones }
+  respuestas    Json           @default("{}") // lo que contestó: principio activo, presentación…
+  evidencia     Json           @default("[]") // [{ tipo, fuente, fecha, detalle }]
+  alcance       String? // REVENTA_SIN_TRANSFORMAR, CAMBIO_PRESENTACION…
+  edicion       String? // edición del catálogo con la que se decidió
+  version       Int            @default(1)
+  decididoEn    DateTime?
+  decididoPor   String?
+  creado        DateTime       @default(now())
+  actualizado   DateTime       @updatedAt
+
+  conceptos   ConceptoPersonal[]
+  proveedores ArticuloProveedor[]
+  compras     RenglonCompra[]
+  solicitudes SolicitudRevision[]
+
+  @@unique([profesionalId, gtin])
+  @@index([profesionalId, estado])
+}
+
+/// Cómo llega un artículo de un proveedor: RFC, NoIdentificacion (SKU interno: no es GTIN), descripción,
+/// clave y unidad de compra. Sirve para reconocerlo en la siguiente compra sin volver a preguntar.
+model ArticuloProveedor {
+  id              String      @id @default(cuid())
+  profesionalId   String
+  profesional     Profesional @relation(fields: [profesionalId], references: [id], onDelete: Cascade)
+  articuloId      String
+  articulo        Articulo    @relation(fields: [articuloId], references: [id], onDelete: Cascade)
+  llave           String // rfc|sku (o descripción normalizada)|unidad de compra
+  rfcProveedor    String
+  nombreProveedor String?
+  sku             String?
+  descripcion     String
+  claveProveedor  String?
+  unidadCompra    String?
+  primeraCompra   DateTime
+  ultimaCompra    DateTime
+
+  @@unique([profesionalId, llave])
+  @@index([articuloId])
+}
+
+/// Factura de compra (CFDI 4.0 de ingreso) que el profesional subió. Una por cuenta y UUID.
+model CompraXml {
+  id            String           @id @default(cuid())
+  profesionalId String
+  profesional   Profesional      @relation(fields: [profesionalId], references: [id], onDelete: Cascade)
+  uuid          String
+  emisorRfc     String
+  emisorNombre  String?
+  receptorRfc   String
+  fecha         DateTime
+  total         Decimal          @db.Decimal(14, 2)
+  huella        String // sha256 del archivo (no se guarda el XML)
+  verificacion  VerificacionCfdi
+  verificadaEn  DateTime?
+  resumen       Json             @default("{}") // automáticos, con pregunta y a revisión
+  creado        DateTime         @default(now())
+
+  renglones RenglonCompra[]
+
+  @@unique([profesionalId, uuid])
+}
+
+model RenglonCompra {
+  id               String         @id @default(cuid())
+  compraId         String
+  compra           CompraXml      @relation(fields: [compraId], references: [id], onDelete: Cascade)
+  profesionalId    String
+  indice           Int // posición del concepto en el XML: junto con el UUID evita contarlo dos veces
+  descripcion      String
+  claveProdServ    String
+  claveUnidad      String
+  unidad           String?
+  noIdentificacion String?
+  cantidad         Decimal        @db.Decimal(14, 4)
+  costoUnitario    Decimal        @db.Decimal(18, 6) // costo de compra: nunca se usa como precio de venta
+  lote             String // grupo de artículos repetidos
+  decision         DecisionCompra @default(PENDIENTE)
+  articuloId       String?
+  articulo         Articulo?      @relation(fields: [articuloId], references: [id], onDelete: SetNull)
+
+  @@unique([compraId, indice])
+  @@index([profesionalId, lote])
+}
+
+model SolicitudRevision {
+  id                 String            @id @default(cuid())
+  profesionalId      String
+  profesional        Profesional       @relation(fields: [profesionalId], references: [id], onDelete: Cascade)
+  conceptoPersonalId String?
+  conceptoPersonal   ConceptoPersonal? @relation(fields: [conceptoPersonalId], references: [id], onDelete: SetNull)
+  articuloId         String?
+  articulo           Articulo?         @relation(fields: [articuloId], references: [id], onDelete: SetNull)
+  conceptoId         String?
+  tipo               TipoSolicitud
+  descripcion        String
+  motivo             String? // por qué no se pudo resolver solo
+  evidencia          Json              @default("[]")
+  fuentes            Json              @default("[]") // fuente_id del catálogo que aplican
+  responsable        String? // quién la revisa
+  datos              Json?
+  estado             EstadoSolicitud   @default(ABIERTA)
+  respuesta          String?
+  decision           Json? // lo que se resolvió, para reutilizarlo mientras sigan los mismos hechos
+  notificadaEn       DateTime?
+  resueltaPor        String?
+  resueltaEn         DateTime?
+  creado             DateTime          @default(now())
+
+  @@index([profesionalId])
+  @@index([estado])
 }
 
 model Paciente {
@@ -321,30 +743,37 @@ model Factura {
 }
 
 model ConceptoFactura {
-  id              String         @id @default(cuid())
+  id              String            @id @default(cuid())
   facturaId       String
-  factura         Factura        @relation(fields: [facturaId], references: [id], onDelete: Cascade)
+  factura         Factura           @relation(fields: [facturaId], references: [id], onDelete: Cascade)
   conceptoId      String?
-  concepto        Concepto?      @relation(fields: [conceptoId], references: [id], onDelete: SetNull)
-  orden           Int            @default(0)
+  concepto        ConceptoPersonal? @relation(fields: [conceptoId], references: [id], onDelete: SetNull)
+  orden           Int               @default(0)
   descripcion     String
   tipo            TipoConcepto
   iva             IvaMaestro // IVA del concepto en el catálogo; con el consultorio da el tratamiento
   claveSat        String
   unidad          String
-  cantidad        Decimal        @db.Decimal(12, 4)
-  precioCapturado Decimal        @db.Decimal(12, 2) // lo que escribió el profesional
+  cantidad        Decimal           @db.Decimal(12, 4)
+  precioCapturado Decimal           @db.Decimal(12, 2) // lo que escribió el profesional
   precioConIva    Boolean
   // Importes del renglón con 6 decimales, como los admite el CFDI; los totales de Factura van a centavos
-  valorUnitario   Decimal        @db.Decimal(18, 6)
-  importe         Decimal        @db.Decimal(18, 6)
+  valorUnitario   Decimal           @db.Decimal(18, 6)
+  importe         Decimal           @db.Decimal(18, 6)
   tratamientoIva  TratamientoIva
   objetoImp       String // 01, 02, 03
-  ivaImporte      Decimal        @db.Decimal(18, 6)
-  tasaIsrRetenido Decimal        @default(0) @db.Decimal(8, 6)
-  isrRetenido     Decimal        @default(0) @db.Decimal(18, 6)
-  tasaIvaRetenido Decimal        @default(0) @db.Decimal(8, 6)
-  ivaRetenido     Decimal        @default(0) @db.Decimal(18, 6)
+  ivaImporte      Decimal           @db.Decimal(18, 6)
+  tasaIsrRetenido Decimal           @default(0) @db.Decimal(8, 6)
+  isrRetenido     Decimal           @default(0) @db.Decimal(18, 6)
+  tasaIvaRetenido Decimal           @default(0) @db.Decimal(8, 6)
+  ivaRetenido     Decimal           @default(0) @db.Decimal(18, 6)
+  // Copia de la decisión fiscal: no cambia aunque el catálogo o las preferencias cambien después
+  conceptoRef     String? // C002…
+  edicion         String? // edición del catálogo con la que se decidió
+  perfilId        String?
+  control         String?
+  reglas          Json              @default("[]") // reglas aplicadas (R009, R013…)
+  decision        Json? // estado, revisión, ficha o resolución usadas
 
   @@index([facturaId])
 }

@@ -4,7 +4,8 @@ import { redirect } from "next/navigation";
 import { z } from "zod";
 import { cerrarSesion, cifrarContrasena, compararContrasena, iniciarSesion } from "@/lib/auth";
 import { db } from "@/lib/db";
-import { precargarCatalogo } from "@/lib/fiscal/catalogo";
+import { agregarServiciosDePlantilla } from "@/lib/catalogo/cuenta";
+import { indiceVigenteONulo } from "@/lib/catalogo/servidor";
 import { profesionPorClave } from "@/lib/profesiones";
 
 export type EstadoFormulario = {
@@ -50,7 +51,9 @@ export async function registrar(_: EstadoFormulario, form: FormData): Promise<Es
     },
     select: { id: true, rol: true, profesionalId: true },
   });
-  await precargarCatalogo(usuario.profesionalId!, profesion);
+  // Los servicios de su profesión, primero; los productos solo si dice que los vende
+  const indice = await indiceVigenteONulo();
+  if (indice) await agregarServiciosDePlantilla(db, usuario.profesionalId!, profesion, indice);
   await iniciarSesion({ uid: usuario.id, rol: usuario.rol, pid: usuario.profesionalId });
   redirect("/app/alta/profesion");
 }

@@ -1,0 +1,2236 @@
+{
+  "version_esquema": 1,
+  "edicion": "2026.12-v1",
+  "revision_origen": "2026-12-11",
+  "publicacion": "BORRADOR",
+  "conteos": {
+    "Fuentes": 31,
+    "Profesiones": 17,
+    "Perfiles": 36,
+    "Maestro": 39,
+    "Productos": 10,
+    "Plantillas": 61,
+    "Opciones": 38,
+    "Insumos": 2,
+    "Reglas": 19
+  },
+  "datos": {
+    "Fuentes": [
+      {
+        "fuente_id": "L001",
+        "referencia": "Catálogos SAT 4.0",
+        "url": "http://omawww.sat.gob.mx/tramitesyservicios/Paginas/documentos/catCFDI_V_4_20261204.xls"
+      },
+      {
+        "fuente_id": "L002",
+        "referencia": "LIVA, art. 15",
+        "url": "https://www.diputados.gob.mx/LeyesBiblio/pdf/LIVA.pdf#page=25"
+      },
+      {
+        "fuente_id": "L003",
+        "referencia": "RLIVA, art. 41",
+        "url": "https://wwwmat.sat.gob.mx/articulo/74462/articulo-41"
+      },
+      {
+        "fuente_id": "L004",
+        "referencia": "SAT, ficha 120/CFF",
+        "url": "https://sat.gob.mx/minisitio/NormatividadRMFyRGCE/documentos2026/rmf/anexos/Anexo-2-RMF-2026_DOF-28122025.pdf#page=284"
+      },
+      {
+        "fuente_id": "L005",
+        "referencia": "CFF, art. 17",
+        "url": "https://www.diputados.gob.mx/LeyesBiblio/pdf/CFF.pdf"
+      },
+      {
+        "fuente_id": "L006",
+        "referencia": "LIVA, arts. 16 y 18",
+        "url": "https://www.diputados.gob.mx/LeyesBiblio/pdf/LIVA.pdf#page=26"
+      },
+      {
+        "fuente_id": "L007",
+        "referencia": "SAT, 9/IVA/N",
+        "url": "https://sat.gob.mx/minisitio/NormatividadRMFyRGCE/documentos2026/rmf/anexos/Anexo_7_RMF2026-09012026.pdf#page=63"
+      },
+      {
+        "fuente_id": "L008",
+        "referencia": "LIVA, art. 2-A",
+        "url": "https://www.diputados.gob.mx/LeyesBiblio/pdf/LIVA.pdf#page=6"
+      },
+      {
+        "fuente_id": "L009",
+        "referencia": "SAT, 8/IVA/N",
+        "url": "https://sat.gob.mx/minisitio/NormatividadRMFyRGCE/documentos2026/rmf/anexos/Anexo_7_RMF2026-09012026.pdf#page=63"
+      },
+      {
+        "fuente_id": "L010",
+        "referencia": "LIVA, art. 1",
+        "url": "https://www.diputados.gob.mx/LeyesBiblio/pdf/LIVA.pdf#page=1"
+      },
+      {
+        "fuente_id": "L011",
+        "referencia": "LISR, art. 151",
+        "url": "https://www.diputados.gob.mx/LeyesBiblio/pdf/LISR.pdf#page=177"
+      },
+      {
+        "fuente_id": "L012",
+        "referencia": "SAT, 11/IVA/N",
+        "url": "https://sat.gob.mx/minisitio/NormatividadRMFyRGCE/documentos2026/rmf/anexos/Anexo_7_RMF2026-09012026.pdf#page=64"
+      },
+      {
+        "fuente_id": "L013",
+        "referencia": "SAT, 10 y 13/IVA/N",
+        "url": "https://sat.gob.mx/minisitio/NormatividadRMFyRGCE/documentos2026/rmf/anexos/Anexo_7_RMF2026-09012026.pdf#page=63"
+      },
+      {
+        "fuente_id": "L014",
+        "referencia": "Guía CFDI, pregunta 13",
+        "url": "http://omawww.sat.gob.mx/tramitesyservicios/Paginas/documentos/Anexo_20_Guia_de_llenado_CFDI.pdf#page=81"
+      },
+      {
+        "fuente_id": "L015",
+        "referencia": "RMF, regla 4.3.9",
+        "url": "https://sat.gob.mx/minisitio/NormatividadRMFyRGCE/documentos2026/rmf/rmf/RMF_2026-DOF-28122025.pdf#page=513"
+      },
+      {
+        "fuente_id": "L016",
+        "referencia": "RLISR, art. 264",
+        "url": "https://wwwmat.sat.gob.mx/articulo/29381/articulo-264"
+      },
+      {
+        "fuente_id": "L017",
+        "referencia": "TFJA, III-TASR-VII-561",
+        "url": "https://www.tfja.gob.mx/cesmdfa/sctj/tesis-pdf-detalle/26518/"
+      },
+      {
+        "fuente_id": "L018",
+        "referencia": "Guía CFDI 4.0",
+        "url": "http://omawww.sat.gob.mx/tramitesyservicios/Paginas/documentos/Anexo_20_Guia_de_llenado_CFDI.pdf"
+      },
+      {
+        "fuente_id": "L019",
+        "referencia": "DOF, reforma CFF",
+        "url": "https://dof.gob.mx/abrirPDF.php?anio=2025&archivo=07112025-VES.pdf&repo=#page=50"
+      },
+      {
+        "fuente_id": "L020",
+        "referencia": "RMF 2026",
+        "url": "https://sat.gob.mx/minisitio/NormatividadRMFyRGCE/documentos2026/rmf/rmf/RMF_2026-DOF-28122025.pdf"
+      },
+      {
+        "fuente_id": "L021",
+        "referencia": "RMF, reglas 3.13.7 y 3.13.8",
+        "url": "https://sat.gob.mx/minisitio/NormatividadRMFyRGCE/documentos2026/rmf/rmf/RMF_2026-DOF-28122025.pdf#page=428"
+      },
+      {
+        "fuente_id": "L022",
+        "referencia": "LIVA, art. 1-A",
+        "url": "https://www.diputados.gob.mx/LeyesBiblio/pdf/LIVA.pdf#page=2"
+      },
+      {
+        "fuente_id": "L023",
+        "referencia": "RLIVA, art. 3",
+        "url": "https://wwwmat.sat.gob.mx/cs/Satellite?blobcol=urldata&blobkey=id&blobtable=MungoBlobs&blobwhere=1461172454117&ssbinary=true#page=1"
+      },
+      {
+        "fuente_id": "L024",
+        "referencia": "LISR, art. 106",
+        "url": "https://www.diputados.gob.mx/LeyesBiblio/pdf/LISR.pdf#page=134"
+      },
+      {
+        "fuente_id": "L025",
+        "referencia": "LISR, art. 113-J",
+        "url": "https://www.diputados.gob.mx/LeyesBiblio/pdf/LISR.pdf#page=145"
+      },
+      {
+        "fuente_id": "L026",
+        "referencia": "SAT, cancelación 04",
+        "url": "https://www.sat.gob.mx/minisitio/Factura/documentos/Manual_09112026.pdf#page=47"
+      },
+      {
+        "fuente_id": "L027",
+        "referencia": "Guía CFDI global",
+        "url": "http://omawww.sat.gob.mx/tramitesyservicios/Paginas/documentos/Guia_llenado_CFDI_global.pdf"
+      },
+      {
+        "fuente_id": "L028",
+        "referencia": "RMF, regla 2.7.1.21",
+        "url": "https://sat.gob.mx/minisitio/NormatividadRMFyRGCE/documentos2026/rmf/rmf/RMF_2026-DOF-28122025.pdf#page=108"
+      },
+      {
+        "fuente_id": "L029",
+        "referencia": "LIVA, arts. 5 a 5-C",
+        "url": "https://www.diputados.gob.mx/LeyesBiblio/pdf/LIVA.pdf#page=10"
+      },
+      {
+        "fuente_id": "L030",
+        "referencia": "DOF, reforma IEPS",
+        "url": "https://dof.gob.mx/abrirPDF.php?anio=2025&archivo=07112025-VES.pdf&repo=#page=61"
+      },
+      {
+        "fuente_id": "L031",
+        "referencia": "DOF, estímulo fronterizo",
+        "url": "https://www.dof.gob.mx/nota_detalle.php?codigo=5777697&fecha=31/12/2025"
+      }
+    ],
+    "Profesiones": [
+      {
+        "profesion_id": "POD",
+        "nombre": "Podología"
+      },
+      {
+        "profesion_id": "NUT",
+        "nombre": "Nutrición"
+      },
+      {
+        "profesion_id": "PSI",
+        "nombre": "Psicología"
+      },
+      {
+        "profesion_id": "PSQ",
+        "nombre": "Psiquiatría"
+      },
+      {
+        "profesion_id": "FIS",
+        "nombre": "Fisioterapia"
+      },
+      {
+        "profesion_id": "TOC",
+        "nombre": "Terapia ocupacional"
+      },
+      {
+        "profesion_id": "TLG",
+        "nombre": "Terapia de lenguaje"
+      },
+      {
+        "profesion_id": "MGE",
+        "nombre": "Medicina general"
+      },
+      {
+        "profesion_id": "MES",
+        "nombre": "Médico especialista"
+      },
+      {
+        "profesion_id": "OFT",
+        "nombre": "Oftalmología"
+      },
+      {
+        "profesion_id": "ODO",
+        "nombre": "Odontología"
+      },
+      {
+        "profesion_id": "OPT",
+        "nombre": "Optometría"
+      },
+      {
+        "profesion_id": "ENF",
+        "nombre": "Enfermería"
+      },
+      {
+        "profesion_id": "LAB",
+        "nombre": "Laboratorio clínico"
+      },
+      {
+        "profesion_id": "IMG",
+        "nombre": "Imagenología"
+      },
+      {
+        "profesion_id": "REH",
+        "nombre": "Rehabilitación y ortopedia"
+      },
+      {
+        "profesion_id": "AUD",
+        "nombre": "Audiología"
+      }
+    ],
+    "Perfiles": [
+      {
+        "perfil_id": "F002",
+        "descripcion": "Atención podológica ordinaria",
+        "clave_sat": "85121703",
+        "unidad_base": "E48",
+        "factor_base": "Tasa",
+        "tasa_base": 0.16,
+        "control": "ACTO_ORDINARIO",
+        "descripcion_sat": "Servicios de podiatras"
+      },
+      {
+        "perfil_id": "F007",
+        "descripcion": "Medicina de patente vendida aparte (ej. antimicótico)",
+        "clave_sat": null,
+        "unidad_base": "H87",
+        "factor_base": "Tasa",
+        "tasa_base": 0,
+        "control": "FICHA",
+        "descripcion_sat": null
+      },
+      {
+        "perfil_id": "F008",
+        "descripcion": "Crema hidratante o cosmética para pies",
+        "clave_sat": "53131614",
+        "unidad_base": "H87",
+        "factor_base": "Tasa",
+        "tasa_base": 0.16,
+        "control": "FICHA",
+        "descripcion_sat": "Productos para el cuidado de los pies"
+      },
+      {
+        "perfil_id": "F009",
+        "descripcion": "Plantillas u órtesis",
+        "clave_sat": null,
+        "unidad_base": "H87",
+        "factor_base": "Tasa",
+        "tasa_base": 0.16,
+        "control": "FICHA",
+        "descripcion_sat": null
+      },
+      {
+        "perfil_id": "F010",
+        "descripcion": "Material de curación vendido aparte (gasas, vendas)",
+        "clave_sat": "42311500",
+        "unidad_base": "H87",
+        "factor_base": "Tasa",
+        "tasa_base": 0.16,
+        "control": "FICHA",
+        "descripcion_sat": "Vendas y vendajes y productos relacionados"
+      },
+      {
+        "perfil_id": "F011",
+        "descripcion": "Consulta de nutrición",
+        "clave_sat": "85151600",
+        "unidad_base": "E48",
+        "factor_base": "Tasa",
+        "tasa_base": 0.16,
+        "control": "BASE",
+        "descripcion_sat": "Asuntos nutricionales"
+      },
+      {
+        "perfil_id": "F012",
+        "descripcion": "Plan de alimentación o programa de control de peso",
+        "clave_sat": "85151607",
+        "unidad_base": "E48",
+        "factor_base": "Tasa",
+        "tasa_base": 0.16,
+        "control": "ALCANCE",
+        "descripcion_sat": "Control o programas de dietas"
+      },
+      {
+        "perfil_id": "F013",
+        "descripcion": "Medición de composición corporal",
+        "clave_sat": "85151600",
+        "unidad_base": "E48",
+        "factor_base": "Tasa",
+        "tasa_base": 0.16,
+        "control": "MEDICION",
+        "descripcion_sat": "Asuntos nutricionales"
+      },
+      {
+        "perfil_id": "F014",
+        "descripcion": "Consulta de nutrición en línea",
+        "clave_sat": "85151600",
+        "unidad_base": "E48",
+        "factor_base": "Tasa",
+        "tasa_base": 0.16,
+        "control": "TERRITORIO",
+        "descripcion_sat": "Asuntos nutricionales"
+      },
+      {
+        "perfil_id": "F015",
+        "descripcion": "Suplemento alimenticio",
+        "clave_sat": null,
+        "unidad_base": "H87",
+        "factor_base": "Tasa",
+        "tasa_base": 0.16,
+        "control": "FICHA",
+        "descripcion_sat": null
+      },
+      {
+        "perfil_id": "F016",
+        "descripcion": "Alimentos no preparados (fruta, verdura, despensa)",
+        "clave_sat": null,
+        "unidad_base": "H87",
+        "factor_base": "Tasa",
+        "tasa_base": 0,
+        "control": "FICHA",
+        "descripcion_sat": null
+      },
+      {
+        "perfil_id": "F017",
+        "descripcion": "Consulta o terapia psicológica",
+        "clave_sat": "85121608",
+        "unidad_base": "E48",
+        "factor_base": "Tasa",
+        "tasa_base": 0.16,
+        "control": "BASE",
+        "descripcion_sat": "Servicios de psicología"
+      },
+      {
+        "perfil_id": "F018",
+        "descripcion": "Psicoterapia",
+        "clave_sat": "85121701",
+        "unidad_base": "E48",
+        "factor_base": "Tasa",
+        "tasa_base": 0.16,
+        "control": "BASE",
+        "descripcion_sat": "Servicios de psicoterapeutas"
+      },
+      {
+        "perfil_id": "F019",
+        "descripcion": "Consulta psiquiátrica",
+        "clave_sat": "85121607",
+        "unidad_base": "E48",
+        "factor_base": "Exento",
+        "tasa_base": null,
+        "control": "ACTO_MEDICO",
+        "descripcion_sat": "Servicios de siquiatras"
+      },
+      {
+        "perfil_id": "F020",
+        "descripcion": "Sesión de fisioterapia",
+        "clave_sat": "85122101",
+        "unidad_base": "E48",
+        "factor_base": "Tasa",
+        "tasa_base": 0.16,
+        "control": "BASE",
+        "descripcion_sat": "Servicios de fisioterapia"
+      },
+      {
+        "perfil_id": "F021",
+        "descripcion": "Rehabilitación deportiva",
+        "clave_sat": "85122104",
+        "unidad_base": "E48",
+        "factor_base": "Tasa",
+        "tasa_base": 0.16,
+        "control": "BASE",
+        "descripcion_sat": "Servicios de rehabilitación deportiva"
+      },
+      {
+        "perfil_id": "F022",
+        "descripcion": "Sesión de terapia ocupacional",
+        "clave_sat": "85122102",
+        "unidad_base": "E48",
+        "factor_base": "Tasa",
+        "tasa_base": 0.16,
+        "control": "BASE",
+        "descripcion_sat": "Servicios de terapia ocupacional"
+      },
+      {
+        "perfil_id": "F023",
+        "descripcion": "Sesión de terapia de lenguaje",
+        "clave_sat": "85122108",
+        "unidad_base": "E48",
+        "factor_base": "Tasa",
+        "tasa_base": 0.16,
+        "control": "ALCANCE",
+        "descripcion_sat": "Terapia del habla o del lenguaje"
+      },
+      {
+        "perfil_id": "F024",
+        "descripcion": "Consulta médica",
+        "clave_sat": "85121502",
+        "unidad_base": "E48",
+        "factor_base": "Exento",
+        "tasa_base": null,
+        "control": "ACTO_MEDICO",
+        "descripcion_sat": "Servicios de consulta de médicos de atención primaria"
+      },
+      {
+        "perfil_id": "F025",
+        "descripcion": "Visita a domicilio",
+        "clave_sat": "85121501",
+        "unidad_base": "E48",
+        "factor_base": "Exento",
+        "tasa_base": null,
+        "control": "ACTO_MEDICO",
+        "descripcion_sat": "Servicios de atención domiciliaria por médicos de atención primaria"
+      },
+      {
+        "perfil_id": "F026",
+        "descripcion": "Consulta de seguimiento",
+        "clave_sat": "85121503",
+        "unidad_base": "E48",
+        "factor_base": "Exento",
+        "tasa_base": null,
+        "control": "ACTO_MEDICO",
+        "descripcion_sat": "Servicios de control de médicos de atención primaria"
+      },
+      {
+        "perfil_id": "F027",
+        "descripcion": "Consulta de especialidad",
+        "clave_sat": "85121600",
+        "unidad_base": "E48",
+        "factor_base": "Exento",
+        "tasa_base": null,
+        "control": "ESPECIALIDAD",
+        "descripcion_sat": "Servicios médicos de doctores especialistas"
+      },
+      {
+        "perfil_id": "F028",
+        "descripcion": "Consulta oftalmológica",
+        "clave_sat": "85121610",
+        "unidad_base": "E48",
+        "factor_base": "Exento",
+        "tasa_base": null,
+        "control": "ACTO_MEDICO",
+        "descripcion_sat": "Servicios de oftalmólogos"
+      },
+      {
+        "perfil_id": "F030",
+        "descripcion": "Consulta y tratamiento dental",
+        "clave_sat": "85122001",
+        "unidad_base": "E48",
+        "factor_base": "Exento",
+        "tasa_base": null,
+        "control": "ODONTOLOGIA",
+        "descripcion_sat": "Servicios de odontólogos"
+      },
+      {
+        "perfil_id": "F031",
+        "descripcion": "Ortodoncia",
+        "clave_sat": "85122005",
+        "unidad_base": "E48",
+        "factor_base": "Exento",
+        "tasa_base": null,
+        "control": "ODONTOLOGIA",
+        "descripcion_sat": "Servicios de ortodoncia"
+      },
+      {
+        "perfil_id": "F032",
+        "descripcion": "Cirugía maxilofacial",
+        "clave_sat": "85122004",
+        "unidad_base": "E48",
+        "factor_base": "Exento",
+        "tasa_base": null,
+        "control": "ODONTOLOGIA",
+        "descripcion_sat": "Servicios de cirujanos orales"
+      },
+      {
+        "perfil_id": "F033",
+        "descripcion": "Limpieza por higienista dental",
+        "clave_sat": "85122002",
+        "unidad_base": "E48",
+        "factor_base": "Tasa",
+        "tasa_base": 0.16,
+        "control": "HIGIENISTA",
+        "descripcion_sat": "Servicios de higienistas dentales"
+      },
+      {
+        "perfil_id": "F034",
+        "descripcion": "Examen de la vista",
+        "clave_sat": "85121702",
+        "unidad_base": "E48",
+        "factor_base": "Tasa",
+        "tasa_base": 0.16,
+        "control": "ACTO_ORDINARIO",
+        "descripcion_sat": "Servicios de optómetras"
+      },
+      {
+        "perfil_id": "F035",
+        "descripcion": "Lentes graduados (armazón y micas)",
+        "clave_sat": "42142901",
+        "unidad_base": "H87",
+        "factor_base": "Tasa",
+        "tasa_base": 0.16,
+        "control": "PRESENTACION",
+        "descripcion_sat": "Anteojos"
+      },
+      {
+        "perfil_id": "F036",
+        "descripcion": "Lentes de contacto graduados",
+        "clave_sat": "42183065",
+        "unidad_base": "H87",
+        "factor_base": "Tasa",
+        "tasa_base": 0.16,
+        "control": "PRESENTACION",
+        "descripcion_sat": "Lentes de contacto prescritos"
+      },
+      {
+        "perfil_id": "F037",
+        "descripcion": "Servicios de enfermería (inyecciones, curaciones, cuidados en casa)",
+        "clave_sat": "85101601",
+        "unidad_base": "E48",
+        "factor_base": "Tasa",
+        "tasa_base": 0.16,
+        "control": "BASE",
+        "descripcion_sat": "Servicios de enfermería"
+      },
+      {
+        "perfil_id": "F038",
+        "descripcion": "Análisis de sangre",
+        "clave_sat": "85121801",
+        "unidad_base": "E48",
+        "factor_base": "Tasa",
+        "tasa_base": 0.16,
+        "control": "LAB_PRIVADO",
+        "descripcion_sat": "Servicios de laboratorios de análisis de sangre"
+      },
+      {
+        "perfil_id": "F039",
+        "descripcion": "Examen general de orina",
+        "clave_sat": "85121805",
+        "unidad_base": "E48",
+        "factor_base": "Tasa",
+        "tasa_base": 0.16,
+        "control": "LAB_PRIVADO",
+        "descripcion_sat": "Servicios de laboratorios de análisis de orina"
+      },
+      {
+        "perfil_id": "F040",
+        "descripcion": "Ultrasonido o rayos X",
+        "clave_sat": null,
+        "unidad_base": "E48",
+        "factor_base": "RESOLVER",
+        "tasa_base": null,
+        "control": "ESTUDIO",
+        "descripcion_sat": null
+      },
+      {
+        "perfil_id": "F041",
+        "descripcion": "Aparatos de rehabilitación u órtesis",
+        "clave_sat": null,
+        "unidad_base": "H87",
+        "factor_base": "Tasa",
+        "tasa_base": 0.16,
+        "control": "FICHA",
+        "descripcion_sat": null
+      },
+      {
+        "perfil_id": "F042",
+        "descripcion": "Aparato auditivo",
+        "clave_sat": "42211705",
+        "unidad_base": "H87",
+        "factor_base": "Tasa",
+        "tasa_base": 0.16,
+        "control": "PRESENTACION",
+        "descripcion_sat": "Ayudas auditivas para los discapacitados físicamente"
+      }
+    ],
+    "Maestro": [
+      {
+        "concepto_id": "C002",
+        "nombre": "Consulta podológica",
+        "tipo": "SERVICIO",
+        "perfil_id": "F002",
+        "estado": "CONDICIONADO",
+        "revision": "SAT_EXCEPCION",
+        "accion": "Confirmar atención podológica ordinaria. Revisar con SAT si se pretende exentar.",
+        "grupo_origen": "Podología",
+        "fila_origen": 2,
+        "confianza_origen": "Por verificar",
+        "fundamento": "LIVA arts. 1, fr. II, 14, fr. I, y 15, fr. XIV. RLIVA art. 41.",
+        "fuente_id": "L003",
+        "base_id": "L002",
+        "nota_id": "L004",
+        "sat_id": "L001",
+        "nota": "Confirmar con SAT solo si se pretende exentar. Para podólogo no médico aplica 16%. Documentar el acto, el título y quién factura."
+      },
+      {
+        "concepto_id": "C003",
+        "nombre": "Quiropodia (uñas y callosidades)",
+        "tipo": "SERVICIO",
+        "perfil_id": "F002",
+        "estado": "CONDICIONADO",
+        "revision": "SAT_EXCEPCION",
+        "accion": "Confirmar quiropodia independiente. Revisar si se plantea una exención.",
+        "grupo_origen": "Podología",
+        "fila_origen": 3,
+        "confianza_origen": "Por verificar",
+        "fundamento": "LIVA arts. 1, fr. II, 14, fr. I, y 15, fr. XIV. RLIVA art. 41.",
+        "fuente_id": "L003",
+        "base_id": "L002",
+        "nota_id": "L004",
+        "sat_id": "L001",
+        "nota": "Confirmar con SAT si la prestación se ofrece como acto médico exento. La quiropodia independiente del podólogo tributa al 16%."
+      },
+      {
+        "concepto_id": "C004",
+        "nombre": "Tratamiento de uña encarnada",
+        "tipo": "SERVICIO",
+        "perfil_id": "F002",
+        "estado": "CONDICIONADO",
+        "revision": "SAT_EXCEPCION",
+        "accion": "Distinguir atención podológica de cirugía médica. Revisión si cambia el acto.",
+        "grupo_origen": "Podología",
+        "fila_origen": 4,
+        "confianza_origen": "Por verificar",
+        "fundamento": "LIVA arts. 1, fr. II, 14, fr. I, y 15, fr. XIV. RLIVA art. 41.",
+        "fuente_id": "L003",
+        "base_id": "L002",
+        "nota_id": "L004",
+        "sat_id": "L001",
+        "nota": "Confirmar con SAT si el procedimiento se ofrece como cirugía médica. Si es cirugía que reúne la exención, usar 85121609 y E48. La atención podológica va al 16%."
+      },
+      {
+        "concepto_id": "C005",
+        "nombre": "Curación de pie diabético",
+        "tipo": "SERVICIO",
+        "perfil_id": "F002",
+        "estado": "CONDICIONADO",
+        "revision": "SAT_EXCEPCION",
+        "accion": "Identificar curación independiente e insumos incluidos. Revisar exención solicitada.",
+        "grupo_origen": "Podología",
+        "fila_origen": 5,
+        "confianza_origen": "Por verificar",
+        "fundamento": "LIVA arts. 1, fr. II, 15, fr. XIV, y 18. CFF art. 17, segundo párrafo. Los insumos normalmente incluidos integran el valor de la curación.",
+        "fuente_id": "L006",
+        "base_id": "L005",
+        "nota_id": "L004",
+        "sat_id": "L001",
+        "nota": "Confirmar con SAT si el caso se ofrece como acto médico exento. La curación podológica independiente va al 16%. Clasificar aparte las ventas independientes."
+      },
+      {
+        "concepto_id": "C007",
+        "nombre": "Medicina de patente vendida aparte (ej. antimicótico)",
+        "tipo": "PRODUCTO",
+        "perfil_id": "F007",
+        "estado": "FICHA_TECNICA",
+        "revision": "FICHA",
+        "accion": "Completar y validar la ficha del artículo en Productos.",
+        "grupo_origen": "Todas las profesiones",
+        "fila_origen": 7,
+        "confianza_origen": "Por verificar",
+        "fundamento": "LIVA art. 2-A, fr. I, inc. b), RLIVA art. 7 y criterio 8/IVA/N. Aplica a la medicina de patente terminada.",
+        "fuente_id": "L009",
+        "base_id": "L008",
+        "nota_id": "L001",
+        "sat_id": "L001",
+        "nota": "Ficha técnica. Validar principio activo, presentación, clasificación sanitaria y registro cuando corresponda. 51101805 clotrimazol. 51101818 terbinafina clorhidrato. 51101834 nitrato de miconazol. XBX por caja."
+      },
+      {
+        "concepto_id": "C008",
+        "nombre": "Crema hidratante o cosmética para pies",
+        "tipo": "PRODUCTO",
+        "perfil_id": "F008",
+        "estado": "FICHA_TECNICA",
+        "revision": "FICHA",
+        "accion": "Completar y validar la ficha del artículo en Productos.",
+        "grupo_origen": "Podología",
+        "fila_origen": 8,
+        "confianza_origen": "Por verificar",
+        "fundamento": "LIVA arts. 1, fr. I, y 2-A, fr. I, inc. b). La crema cosmética va al 16%. La especialidad farmacéutica elegible va al 0%.",
+        "fuente_id": "L009",
+        "base_id": "L008",
+        "nota_id": "L001",
+        "sat_id": "L001",
+        "nota": "Ficha técnica. Confirmar si es cosmético para pies o medicina. En el segundo caso usar la clave del principio activo. H87 por pieza o XTU por tubo."
+      },
+      {
+        "concepto_id": "C009",
+        "nombre": "Plantillas u órtesis",
+        "tipo": "PRODUCTO",
+        "perfil_id": "F009",
+        "estado": "FICHA_TECNICA",
+        "revision": "FICHA",
+        "accion": "Completar y validar la ficha del artículo en Productos.",
+        "grupo_origen": "Podología",
+        "fila_origen": 9,
+        "confianza_origen": "Por verificar",
+        "fundamento": "LIVA art. 1, fr. I y segundo párrafo. El art. 2-A no prevé tasa 0% para este bien.",
+        "fuente_id": "L010",
+        "base_id": "L008",
+        "nota_id": "L001",
+        "sat_id": "L001",
+        "nota": "Ficha técnica. 46182208 para plantilla de calzado. 42241706 para producto ortótico de pie. H87 por pieza o PR por par."
+      },
+      {
+        "concepto_id": "C010",
+        "nombre": "Material de curación vendido aparte (gasas, vendas)",
+        "tipo": "PRODUCTO",
+        "perfil_id": "F010",
+        "estado": "FICHA_TECNICA",
+        "revision": "FICHA",
+        "accion": "Completar y validar la ficha del artículo en Productos.",
+        "grupo_origen": "Podología",
+        "fila_origen": 10,
+        "confianza_origen": "Por verificar",
+        "fundamento": "LIVA art. 1, fr. I y segundo párrafo. El art. 2-A no prevé tasa 0% para este bien.",
+        "fuente_id": "L010",
+        "base_id": "L008",
+        "nota_id": "L001",
+        "sat_id": "L001",
+        "nota": "Ficha técnica. Clase 42311500. Preferir 42311511 vendaje de gasa, 42311512 esponja de gasa, 42311505 vendaje general o 42311506 venda de compresión. XPK por paquete o XBX por caja."
+      },
+      {
+        "concepto_id": "C011",
+        "nombre": "Consulta de nutrición",
+        "tipo": "SERVICIO",
+        "perfil_id": "F011",
+        "estado": "VALIDADO",
+        "revision": "NINGUNA",
+        "accion": "Confirmar que el servicio coincide con la descripción.",
+        "grupo_origen": "Nutrición",
+        "fila_origen": 11,
+        "confianza_origen": "Confirmado",
+        "fundamento": "LIVA arts. 1, fr. II, 14, fr. I, y 15, fr. XIV. RLIVA art. 41.",
+        "fuente_id": "L002",
+        "base_id": "L003",
+        "nota_id": "L011",
+        "sat_id": "L001",
+        "nota": "Puede deducirse con título profesional registrado, medio de pago elegible y demás requisitos de ISR. Ver R002."
+      },
+      {
+        "concepto_id": "C012",
+        "nombre": "Plan de alimentación o programa de control de peso",
+        "tipo": "SERVICIO",
+        "perfil_id": "F012",
+        "estado": "CONDICIONADO",
+        "revision": "NINGUNA",
+        "accion": "Distinguir programa de dieta de programación nutricional.",
+        "grupo_origen": "Nutrición",
+        "fila_origen": 12,
+        "confianza_origen": "Confirmado",
+        "fundamento": "LIVA arts. 1, fr. II, 14, fr. I, y 15, fr. XIV. RLIVA art. 41.",
+        "fuente_id": "L002",
+        "base_id": "L003",
+        "nota_id": "L001",
+        "sat_id": "L001",
+        "nota": "85151607 para control o programa de dieta. 85151601 cuando se cobra programación de la nutrición."
+      },
+      {
+        "concepto_id": "C013",
+        "nombre": "Medición de composición corporal",
+        "tipo": "SERVICIO",
+        "perfil_id": "F013",
+        "estado": "PENDIENTE",
+        "revision": "SAT_ALCANCE",
+        "accion": "Si se incluye en consulta, integrar. Para estudio autónomo, aclarar el alcance antes de emitir.",
+        "grupo_origen": "Nutrición",
+        "fila_origen": 13,
+        "confianza_origen": "Por verificar",
+        "fundamento": "LIVA arts. 1, fr. II, y 14, fr. I. La clave propuesta corresponde a una evaluación nutricional.",
+        "fuente_id": "L010",
+        "base_id": null,
+        "nota_id": "L004",
+        "sat_id": "L001",
+        "nota": "Confirmar con SAT si se cobra como estudio autónomo. Indicar técnica, tipo de informe y servicio facturado. Si forma parte de la consulta, incluirla en el concepto principal."
+      },
+      {
+        "concepto_id": "C014",
+        "nombre": "Consulta de nutrición en línea",
+        "tipo": "SERVICIO",
+        "perfil_id": "F014",
+        "estado": "CONDICIONADO",
+        "revision": "NINGUNA",
+        "accion": "Confirmar prestación en territorio nacional.",
+        "grupo_origen": "Nutrición",
+        "fila_origen": 14,
+        "confianza_origen": "Confirmado",
+        "fundamento": "LIVA arts. 1, fr. II, 14, fr. I, y 16. Aplica a la consulta prestada en territorio nacional.",
+        "fuente_id": "L006",
+        "base_id": "L010",
+        "nota_id": null,
+        "sat_id": "L001",
+        "nota": "La modalidad en línea conserva la clave de asuntos nutricionales."
+      },
+      {
+        "concepto_id": "C015",
+        "nombre": "Suplemento alimenticio",
+        "tipo": "PRODUCTO",
+        "perfil_id": "F015",
+        "estado": "FICHA_TECNICA",
+        "revision": "FICHA",
+        "accion": "Completar y validar la ficha del artículo en Productos.",
+        "grupo_origen": "Nutrición",
+        "fila_origen": 15,
+        "confianza_origen": "Por verificar",
+        "fundamento": "LIVA arts. 1, fr. I, y 2-A, fr. I, inc. b). El criterio 11/IVA/N aplica 16% a suplementos alimenticios.",
+        "fuente_id": "L012",
+        "base_id": "L008",
+        "nota_id": "L001",
+        "sat_id": "L001",
+        "nota": "Ficha técnica. 51191900 es la clase. Usar 51191902 para suplementos de aminoácidos o 51191905 para vitamínicos, según etiqueta y composición. XBX por caja."
+      },
+      {
+        "concepto_id": "C016",
+        "nombre": "Alimentos no preparados (fruta, verdura, despensa)",
+        "tipo": "PRODUCTO",
+        "perfil_id": "F016",
+        "estado": "FICHA_TECNICA",
+        "revision": "FICHA",
+        "accion": "Completar y validar la ficha del artículo en Productos.",
+        "grupo_origen": "Nutrición",
+        "fila_origen": 16,
+        "confianza_origen": "Por verificar",
+        "fundamento": "LIVA art. 2-A, fr. I, inc. b) y penúltimo párrafo. Las bebidas excluidas, como jugos, y la comida preparada en el supuesto legal van al 16%, incluso para llevar o a domicilio.",
+        "fuente_id": "L008",
+        "base_id": "L013",
+        "nota_id": "L001",
+        "sat_id": "L001",
+        "nota": "Ficha técnica o descripción del artículo. 50301500 manzanas, 50307025 plátano, 50402500 zanahorias y 50401806 frijoles negros. H87 por pieza, KGM por kilo o XPK por paquete."
+      },
+      {
+        "concepto_id": "C017",
+        "nombre": "Consulta o terapia psicológica",
+        "tipo": "SERVICIO",
+        "perfil_id": "F017",
+        "estado": "VALIDADO",
+        "revision": "NINGUNA",
+        "accion": "Confirmar que el servicio coincide con la descripción.",
+        "grupo_origen": "Psicología",
+        "fila_origen": 17,
+        "confianza_origen": "Confirmado",
+        "fundamento": "LIVA arts. 1, fr. II, 14, fr. I, y 15, fr. XIV. RLIVA art. 41.",
+        "fuente_id": "L002",
+        "base_id": "L003",
+        "nota_id": "L011",
+        "sat_id": "L001",
+        "nota": "Psicología independiente al 16%. La deducción personal exige título registrado y los demás requisitos de ISR."
+      },
+      {
+        "concepto_id": "C018",
+        "nombre": "Psicoterapia",
+        "tipo": "SERVICIO",
+        "perfil_id": "F018",
+        "estado": "VALIDADO",
+        "revision": "NINGUNA",
+        "accion": "Confirmar que el servicio coincide con la descripción.",
+        "grupo_origen": "Psicología",
+        "fila_origen": 18,
+        "confianza_origen": "Confirmado",
+        "fundamento": "LIVA arts. 1, fr. II, 14, fr. I, y 15, fr. XIV. RLIVA art. 41.",
+        "fuente_id": "L002",
+        "base_id": "L003",
+        "nota_id": null,
+        "sat_id": "L001",
+        "nota": "Usar por la psicoterapia independiente efectivamente prestada. Para atención psiquiátrica médica, ver C019."
+      },
+      {
+        "concepto_id": "C019",
+        "nombre": "Consulta psiquiátrica",
+        "tipo": "SERVICIO",
+        "perfil_id": "F019",
+        "estado": "CONDICIONADO",
+        "revision": "NINGUNA",
+        "accion": "Validar acto médico, título, prestador y emisor antes de aplicar la exención.",
+        "grupo_origen": "Psiquiatría",
+        "fila_origen": 19,
+        "confianza_origen": "Confirmado",
+        "fundamento": "LIVA art. 15, fr. XIV, y RLIVA art. 41. El acto requiere título de médico y debe prestarse en una forma admitida por la ley.",
+        "fuente_id": "L002",
+        "base_id": "L003",
+        "nota_id": "L014",
+        "sat_id": "L001",
+        "nota": "CFDI con ObjetoImp 02 y TipoFactor Exento. Ver R013."
+      },
+      {
+        "concepto_id": "C020",
+        "nombre": "Sesión de fisioterapia",
+        "tipo": "SERVICIO",
+        "perfil_id": "F020",
+        "estado": "VALIDADO",
+        "revision": "NINGUNA",
+        "accion": "Confirmar que el servicio coincide con la descripción.",
+        "grupo_origen": "Fisioterapia",
+        "fila_origen": 20,
+        "confianza_origen": "Confirmado",
+        "fundamento": "LIVA arts. 1, fr. II, 14, fr. I, y 15, fr. XIV. RLIVA art. 41.",
+        "fuente_id": "L003",
+        "base_id": "L002",
+        "nota_id": null,
+        "sat_id": "L001",
+        "nota": "Fisioterapia independiente al 16%. Evaluar la exención si un acto de rehabilitación requiere título de médico y cumple la fr. XIV."
+      },
+      {
+        "concepto_id": "C021",
+        "nombre": "Rehabilitación deportiva",
+        "tipo": "SERVICIO",
+        "perfil_id": "F021",
+        "estado": "VALIDADO",
+        "revision": "NINGUNA",
+        "accion": "Confirmar que el servicio coincide con la descripción.",
+        "grupo_origen": "Fisioterapia",
+        "fila_origen": 21,
+        "confianza_origen": "Confirmado",
+        "fundamento": "LIVA arts. 1, fr. II, 14, fr. I, y 15, fr. XIV. RLIVA art. 41.",
+        "fuente_id": "L002",
+        "base_id": "L003",
+        "nota_id": null,
+        "sat_id": "L001",
+        "nota": "Para rehabilitación deportiva independiente. Evaluar por separado las consultas médicas que también se facturen."
+      },
+      {
+        "concepto_id": "C022",
+        "nombre": "Sesión de terapia ocupacional",
+        "tipo": "SERVICIO",
+        "perfil_id": "F022",
+        "estado": "VALIDADO",
+        "revision": "NINGUNA",
+        "accion": "Confirmar que el servicio coincide con la descripción.",
+        "grupo_origen": "Terapia ocupacional",
+        "fila_origen": 22,
+        "confianza_origen": "Confirmado",
+        "fundamento": "LIVA arts. 1, fr. II, 14, fr. I, y 15, fr. XIV. RLIVA art. 41.",
+        "fuente_id": "L002",
+        "base_id": "L003",
+        "nota_id": null,
+        "sat_id": "L001",
+        "nota": "Clave específica de terapia ocupacional."
+      },
+      {
+        "concepto_id": "C023",
+        "nombre": "Sesión de terapia de lenguaje",
+        "tipo": "SERVICIO",
+        "perfil_id": "F023",
+        "estado": "CONDICIONADO",
+        "revision": "NINGUNA",
+        "accion": "Distinguir terapia del lenguaje de servicios de logopeda.",
+        "grupo_origen": "Terapia de lenguaje",
+        "fila_origen": 23,
+        "confianza_origen": "Confirmado",
+        "fundamento": "LIVA arts. 1, fr. II, 14, fr. I, y 15, fr. XIV. RLIVA art. 41.",
+        "fuente_id": "L002",
+        "base_id": "L003",
+        "nota_id": "L001",
+        "sat_id": "L001",
+        "nota": "85122108: terapia del habla o del lenguaje. 85121704: servicios de logopedas."
+      },
+      {
+        "concepto_id": "C024",
+        "nombre": "Consulta médica",
+        "tipo": "SERVICIO",
+        "perfil_id": "F024",
+        "estado": "CONDICIONADO",
+        "revision": "NINGUNA",
+        "accion": "Validar acto médico, título, prestador y emisor antes de aplicar la exención.",
+        "grupo_origen": "Medicina general",
+        "fila_origen": 24,
+        "confianza_origen": "Confirmado",
+        "fundamento": "LIVA art. 15, fr. XIV, y RLIVA art. 41. Aplica a actos médicos de personas físicas, individualmente o por medio de sociedades civiles o instituciones de asistencia o beneficencia privada autorizadas.",
+        "fuente_id": "L002",
+        "base_id": "L003",
+        "nota_id": null,
+        "sat_id": "L001",
+        "nota": "Para una S.A. de C.V. mercantil ordinaria que presta y factura la consulta, aplicar 16%. Ver R016."
+      },
+      {
+        "concepto_id": "C025",
+        "nombre": "Visita a domicilio",
+        "tipo": "SERVICIO",
+        "perfil_id": "F025",
+        "estado": "CONDICIONADO",
+        "revision": "NINGUNA",
+        "accion": "Validar acto médico, título, prestador y emisor antes de aplicar la exención.",
+        "grupo_origen": "Medicina general",
+        "fila_origen": 25,
+        "confianza_origen": "Confirmado",
+        "fundamento": "LIVA art. 15, fr. XIV, y RLIVA art. 41. El acto requiere título de médico y debe prestarse en una forma admitida por la ley.",
+        "fuente_id": "L002",
+        "base_id": "L003",
+        "nota_id": null,
+        "sat_id": "L001",
+        "nota": "Atención domiciliaria por médico de atención primaria. Aplicar el alcance de la C024."
+      },
+      {
+        "concepto_id": "C026",
+        "nombre": "Consulta de seguimiento",
+        "tipo": "SERVICIO",
+        "perfil_id": "F026",
+        "estado": "CONDICIONADO",
+        "revision": "NINGUNA",
+        "accion": "Validar acto médico, título, prestador y emisor antes de aplicar la exención.",
+        "grupo_origen": "Medicina general",
+        "fila_origen": 26,
+        "confianza_origen": "Confirmado",
+        "fundamento": "LIVA art. 15, fr. XIV, y RLIVA art. 41. El acto requiere título de médico y debe prestarse en una forma admitida por la ley.",
+        "fuente_id": "L002",
+        "base_id": "L003",
+        "nota_id": null,
+        "sat_id": "L001",
+        "nota": "Seguimiento por médico de atención primaria. Para seguimiento especializado, elegir la clave de la especialidad."
+      },
+      {
+        "concepto_id": "C027",
+        "nombre": "Consulta de especialidad",
+        "tipo": "SERVICIO",
+        "perfil_id": "F027",
+        "estado": "CONDICIONADO",
+        "revision": "NINGUNA",
+        "accion": "Confirmar el acto, el prestador, el emisor y la subclave de la especialidad.",
+        "grupo_origen": "Médico especialista",
+        "fila_origen": 27,
+        "confianza_origen": "Confirmado",
+        "fundamento": "LIVA art. 15, fr. XIV, y RLIVA art. 41. El acto requiere título de médico y debe prestarse en una forma admitida por la ley.",
+        "fuente_id": "L002",
+        "base_id": "L003",
+        "nota_id": "L001",
+        "sat_id": "L001",
+        "nota": "Elegir subclave por especialidad. 85121601 ginecología y obstetricia, 85121603 cardiología, 85121609 cirugía, 85121611 dermatología, 85121612 ortopedia, 85121613 pediatría y 85121614 sistema nervioso."
+      },
+      {
+        "concepto_id": "C028",
+        "nombre": "Consulta oftalmológica",
+        "tipo": "SERVICIO",
+        "perfil_id": "F028",
+        "estado": "CONDICIONADO",
+        "revision": "NINGUNA",
+        "accion": "Validar acto médico, título, prestador y emisor antes de aplicar la exención.",
+        "grupo_origen": "Oftalmología",
+        "fila_origen": 28,
+        "confianza_origen": "Confirmado",
+        "fundamento": "LIVA art. 15, fr. XIV, y RLIVA art. 41. El acto requiere título de médico y debe prestarse en una forma admitida por la ley.",
+        "fuente_id": "L002",
+        "base_id": "L003",
+        "nota_id": null,
+        "sat_id": "L001",
+        "nota": "Aplicar a consulta médica oftalmológica elegible. Para examen independiente de optometría, ver C034."
+      },
+      {
+        "concepto_id": "C030",
+        "nombre": "Consulta y tratamiento dental",
+        "tipo": "SERVICIO",
+        "perfil_id": "F030",
+        "estado": "CONDICIONADO",
+        "revision": "NINGUNA",
+        "accion": "Verificar acto odontológico, prestador y emisor elegibles.",
+        "grupo_origen": "Odontología",
+        "fila_origen": 30,
+        "confianza_origen": "Confirmado",
+        "fundamento": "LIVA art. 15, fr. XIV, RLIVA art. 41 y RMF 2026 regla 4.3.9. Aplica al servicio odontológico profesional y al prestador elegible.",
+        "fuente_id": "L015",
+        "base_id": "L002",
+        "nota_id": null,
+        "sat_id": "L001",
+        "nota": "La regla incluye odontólogos, estomatólogos y otros profesionales que cumplen sus requisitos."
+      },
+      {
+        "concepto_id": "C031",
+        "nombre": "Ortodoncia",
+        "tipo": "SERVICIO",
+        "perfil_id": "F031",
+        "estado": "CONDICIONADO",
+        "revision": "NINGUNA",
+        "accion": "Verificar acto odontológico, prestador y emisor elegibles.",
+        "grupo_origen": "Odontología",
+        "fila_origen": 31,
+        "confianza_origen": "Confirmado",
+        "fundamento": "LIVA art. 15, fr. XIV, RLIVA art. 41 y RMF 2026 regla 4.3.9. Aplica al servicio odontológico profesional y al prestador elegible.",
+        "fuente_id": "L015",
+        "base_id": "L002",
+        "nota_id": null,
+        "sat_id": "L001",
+        "nota": "Clasificar por separado la venta independiente de un aparato."
+      },
+      {
+        "concepto_id": "C032",
+        "nombre": "Cirugía maxilofacial",
+        "tipo": "SERVICIO",
+        "perfil_id": "F032",
+        "estado": "CONDICIONADO",
+        "revision": "NINGUNA",
+        "accion": "Confirmar que corresponde a cirugía oral odontológica y al prestador elegible.",
+        "grupo_origen": "Odontología",
+        "fila_origen": 32,
+        "confianza_origen": "Confirmado",
+        "fundamento": "LIVA art. 15, fr. XIV, RLIVA art. 41 y RMF 2026 regla 4.3.9. Aplica al servicio odontológico profesional y al prestador elegible.",
+        "fuente_id": "L015",
+        "base_id": "L002",
+        "nota_id": "L001",
+        "sat_id": "L001",
+        "nota": "85122004 para cirugía oral odontológica. Si corresponde a cirugía médica, usar 85121609 y verificar la fr. XIV."
+      },
+      {
+        "concepto_id": "C033",
+        "nombre": "Limpieza por higienista dental",
+        "tipo": "SERVICIO",
+        "perfil_id": "F033",
+        "estado": "CONDICIONADO",
+        "revision": "NINGUNA",
+        "accion": "Confirmar que el higienista cobra un servicio independiente.",
+        "grupo_origen": "Odontología",
+        "fila_origen": 33,
+        "confianza_origen": "Confirmado",
+        "fundamento": "LIVA arts. 1, fr. II, y 15, fr. XIV. La higiene dental independiente del higienista queda a la tasa general.",
+        "fuente_id": "L002",
+        "base_id": "L015",
+        "nota_id": null,
+        "sat_id": "L001",
+        "nota": "Si forma parte de un servicio odontológico profesional elegible, aplicar la C030 al servicio facturado."
+      },
+      {
+        "concepto_id": "C034",
+        "nombre": "Examen de la vista",
+        "tipo": "SERVICIO",
+        "perfil_id": "F034",
+        "estado": "CONDICIONADO",
+        "revision": "SAT_EXCEPCION",
+        "accion": "Confirmar examen independiente de optometría. Revisar con SAT si se pretende exentar.",
+        "grupo_origen": "Optometría",
+        "fila_origen": 34,
+        "confianza_origen": "Por verificar",
+        "fundamento": "LIVA arts. 1, fr. II, 14, fr. I, y 15, fr. XIV. RLIVA art. 41.",
+        "fuente_id": "L003",
+        "base_id": "L002",
+        "nota_id": "L004",
+        "sat_id": "L001",
+        "nota": "Confirmar con SAT solo si se pretende exentar. El examen independiente de optometrista va al 16%. Oftalmología médica elegible en C028."
+      },
+      {
+        "concepto_id": "C035",
+        "nombre": "Lentes graduados (armazón y micas)",
+        "tipo": "PRODUCTO",
+        "perfil_id": "F035",
+        "estado": "CONDICIONADO",
+        "revision": "NINGUNA",
+        "accion": "Confirmar el artículo y su unidad de venta en Productos.",
+        "grupo_origen": "Optometría",
+        "fila_origen": 35,
+        "confianza_origen": "Confirmado",
+        "fundamento": "LIVA art. 1, fr. I y segundo párrafo. El art. 2-A no prevé tasa 0% para este bien.",
+        "fuente_id": "L010",
+        "base_id": "L008",
+        "nota_id": "L016",
+        "sat_id": "L001",
+        "nota": "42142901 anteojos completos. 42142902 micas y 42142903 monturas. El tope de deducción es $2,500 por persona elegible y ejercicio. Ver R018."
+      },
+      {
+        "concepto_id": "C036",
+        "nombre": "Lentes de contacto graduados",
+        "tipo": "PRODUCTO",
+        "perfil_id": "F036",
+        "estado": "CONDICIONADO",
+        "revision": "NINGUNA",
+        "accion": "Confirmar el artículo y su unidad de venta en Productos.",
+        "grupo_origen": "Optometría",
+        "fila_origen": 36,
+        "confianza_origen": "Confirmado",
+        "fundamento": "LIVA art. 1, fr. I y segundo párrafo. El art. 2-A no prevé tasa 0% para este bien.",
+        "fuente_id": "L010",
+        "base_id": "L008",
+        "nota_id": null,
+        "sat_id": "L001",
+        "nota": "Lentes de contacto prescritos. H87 por pieza, PR por par o XBX por caja según presentación."
+      },
+      {
+        "concepto_id": "C037",
+        "nombre": "Servicios de enfermería (inyecciones, curaciones, cuidados en casa)",
+        "tipo": "SERVICIO",
+        "perfil_id": "F037",
+        "estado": "VALIDADO",
+        "revision": "NINGUNA",
+        "accion": "Confirmar que el servicio coincide con la descripción.",
+        "grupo_origen": "Enfermería",
+        "fila_origen": 37,
+        "confianza_origen": "Confirmado",
+        "fundamento": "LIVA arts. 1, fr. II, 14, fr. I, y 15, fr. XIV. RLIVA art. 41.",
+        "fuente_id": "L002",
+        "base_id": "L003",
+        "nota_id": "L016",
+        "sat_id": "L001",
+        "nota": "Los honorarios de enfermería pueden ser deducibles con los requisitos de ISR."
+      },
+      {
+        "concepto_id": "C038",
+        "nombre": "Análisis de sangre",
+        "tipo": "SERVICIO",
+        "perfil_id": "F038",
+        "estado": "CONDICIONADO",
+        "revision": "NINGUNA",
+        "accion": "Confirmar laboratorio privado ordinario y estudio facturado.",
+        "grupo_origen": "Laboratorio clínico",
+        "fila_origen": 38,
+        "confianza_origen": "Confirmado",
+        "fundamento": "LIVA arts. 1, fr. II, y 15, frs. VII y XV. El laboratorio privado ordinario va al 16%. La fr. XV identifica a los organismos descentralizados elegibles.",
+        "fuente_id": "L002",
+        "base_id": "L010",
+        "nota_id": "L016",
+        "sat_id": "L001",
+        "nota": "La deducción personal del análisis depende de los requisitos de ISR."
+      },
+      {
+        "concepto_id": "C039",
+        "nombre": "Examen general de orina",
+        "tipo": "SERVICIO",
+        "perfil_id": "F039",
+        "estado": "CONDICIONADO",
+        "revision": "NINGUNA",
+        "accion": "Confirmar laboratorio privado ordinario y estudio facturado.",
+        "grupo_origen": "Laboratorio clínico",
+        "fila_origen": 39,
+        "confianza_origen": "Confirmado",
+        "fundamento": "LIVA arts. 1, fr. II, y 15, frs. VII y XV. Aplica 16% a un laboratorio privado ordinario.",
+        "fuente_id": "L002",
+        "base_id": "L010",
+        "nota_id": null,
+        "sat_id": "L001",
+        "nota": "La exención de la fr. XV se limita a los organismos descentralizados comprendidos en esa disposición."
+      },
+      {
+        "concepto_id": "C040",
+        "nombre": "Ultrasonido o rayos X",
+        "tipo": "SERVICIO",
+        "perfil_id": "F040",
+        "estado": "PENDIENTE",
+        "revision": "SAT_ALCANCE",
+        "accion": "Definir estudio, emisor y alcance técnico o diagnóstico. Resolver la clasificación antes de emitir.",
+        "grupo_origen": "Imagenología",
+        "fila_origen": 40,
+        "confianza_origen": "Por verificar",
+        "fundamento": "LIVA arts. 1, fr. II, y 15, frs. XIV y XV. RLIVA art. 41. Toma técnica o gabinete mercantil ordinario al 16%. Diagnóstico que requiere título y factura el radiólogo persona física, exento.",
+        "fuente_id": "L017",
+        "base_id": "L002",
+        "nota_id": "L004",
+        "sat_id": "L001",
+        "nota": "Confirmar con SAT si el alcance o el emisor deja duda. 85121807 ultrasonido. 85121808 rayos X. Identificar si el cargo cubre diagnóstico médico o solo toma de imágenes."
+      },
+      {
+        "concepto_id": "C041",
+        "nombre": "Aparatos de rehabilitación u órtesis",
+        "tipo": "PRODUCTO",
+        "perfil_id": "F041",
+        "estado": "FICHA_TECNICA",
+        "revision": "FICHA",
+        "accion": "Completar y validar la ficha del artículo en Productos.",
+        "grupo_origen": "Rehabilitación y ortopedia",
+        "fila_origen": 41,
+        "confianza_origen": "Por verificar",
+        "fundamento": "LIVA art. 1, fr. I y segundo párrafo. El art. 2-A no prevé tasa 0% para este bien.",
+        "fuente_id": "L010",
+        "base_id": "L008",
+        "nota_id": "L001",
+        "sat_id": "L001",
+        "nota": "Ficha técnica. 42251605 pedales, 42251610 pelotas, 42211506 andadores, 42192210 sillas de ruedas, 42241703 soportes de rodilla articulados y 42241803 collares cervicales."
+      },
+      {
+        "concepto_id": "C042",
+        "nombre": "Aparato auditivo",
+        "tipo": "PRODUCTO",
+        "perfil_id": "F042",
+        "estado": "CONDICIONADO",
+        "revision": "NINGUNA",
+        "accion": "Confirmar el artículo y su unidad de venta en Productos.",
+        "grupo_origen": "Audiología",
+        "fila_origen": 42,
+        "confianza_origen": "Confirmado",
+        "fundamento": "LIVA art. 1, fr. I y segundo párrafo. El art. 2-A no prevé tasa 0% para este bien.",
+        "fuente_id": "L010",
+        "base_id": "L008",
+        "nota_id": "L001",
+        "sat_id": "L001",
+        "nota": "42211705 para el auxiliar auditivo convencional. Si es procesador externo de un dispositivo implantado, revisar ficha técnica y usar 42144001 si coincide."
+      }
+    ],
+    "Productos": [
+      {
+        "concepto_id": "C007",
+        "pregunta": "¿Cuál es el principio activo y la presentación?",
+        "datos_requeridos": "Nombre, principio activo, presentación, clasificación sanitaria y registro cuando corresponda.",
+        "criterio": "Verificar que sea medicina de patente terminada y venta separada. Elegir la clave específica."
+      },
+      {
+        "concepto_id": "C008",
+        "pregunta": "¿La crema es cosmética o farmacéutica?",
+        "datos_requeridos": "Tipo, finalidad, composición y envase.",
+        "criterio": "Confirmar cosmético para pies. Si es medicina, evaluar C007."
+      },
+      {
+        "concepto_id": "C009",
+        "pregunta": "¿Es una plantilla de calzado o una órtesis de pie?",
+        "datos_requeridos": "Función, diseño, material y venta por pieza o por par.",
+        "criterio": "Determinar el tipo exacto y la unidad de venta."
+      },
+      {
+        "concepto_id": "C010",
+        "pregunta": "¿Qué material se vende por separado?",
+        "datos_requeridos": "Tipo de venda o gasa y presentación comercial.",
+        "criterio": "Preferir clave específica. Si se integra a una curación, aplicar R008."
+      },
+      {
+        "concepto_id": "C015",
+        "pregunta": "¿Qué contiene el suplemento?",
+        "datos_requeridos": "Etiqueta, composición y presentación.",
+        "criterio": "Validar la clasificación del suplemento y seleccionar la clave específica."
+      },
+      {
+        "concepto_id": "C016",
+        "pregunta": "¿Qué alimento es y cómo se entrega?",
+        "datos_requeridos": "Especie, preparación, forma de entrega, empaque y unidad.",
+        "criterio": "Confirmar alimento elegible y revisar las exclusiones antes de usar la tasa base."
+      },
+      {
+        "concepto_id": "C035",
+        "pregunta": "¿Se venden lentes graduados completos?",
+        "datos_requeridos": "Graduación, micas, armazón y unidad de venta.",
+        "criterio": "Confirmar anteojos completos. Si se vende una parte, reclasificar."
+      },
+      {
+        "concepto_id": "C036",
+        "pregunta": "¿Se vende por pieza, par o caja?",
+        "datos_requeridos": "Tipo de lente, graduación y presentación.",
+        "criterio": "Confirmar lentes de contacto graduados y unidad efectiva."
+      },
+      {
+        "concepto_id": "C041",
+        "pregunta": "¿Qué aparato se entrega?",
+        "datos_requeridos": "Tipo, función, modelo, zona corporal y presentación.",
+        "criterio": "Precisar dispositivo y clave. Revisar C009 para una órtesis de pie."
+      },
+      {
+        "concepto_id": "C042",
+        "pregunta": "¿Se trata de un auxiliar auditivo convencional?",
+        "datos_requeridos": "Tipo de equipo, modelo y unidad.",
+        "criterio": "Si es procesador de un implante, solicitar ficha y reclasificar."
+      }
+    ],
+    "Plantillas": [
+      {
+        "profesion_id": "POD",
+        "concepto_id": "C002",
+        "orden": 1,
+        "origen": "ORIGEN"
+      },
+      {
+        "profesion_id": "POD",
+        "concepto_id": "C003",
+        "orden": 2,
+        "origen": "ORIGEN"
+      },
+      {
+        "profesion_id": "POD",
+        "concepto_id": "C004",
+        "orden": 3,
+        "origen": "ORIGEN"
+      },
+      {
+        "profesion_id": "POD",
+        "concepto_id": "C005",
+        "orden": 4,
+        "origen": "ORIGEN"
+      },
+      {
+        "profesion_id": "POD",
+        "concepto_id": "C008",
+        "orden": 5,
+        "origen": "ORIGEN"
+      },
+      {
+        "profesion_id": "POD",
+        "concepto_id": "C009",
+        "orden": 6,
+        "origen": "ORIGEN"
+      },
+      {
+        "profesion_id": "POD",
+        "concepto_id": "C010",
+        "orden": 7,
+        "origen": "ORIGEN"
+      },
+      {
+        "profesion_id": "POD",
+        "concepto_id": "C007",
+        "orden": 8,
+        "origen": "COMUN"
+      },
+      {
+        "profesion_id": "NUT",
+        "concepto_id": "C011",
+        "orden": 1,
+        "origen": "ORIGEN"
+      },
+      {
+        "profesion_id": "NUT",
+        "concepto_id": "C012",
+        "orden": 2,
+        "origen": "ORIGEN"
+      },
+      {
+        "profesion_id": "NUT",
+        "concepto_id": "C013",
+        "orden": 3,
+        "origen": "ORIGEN"
+      },
+      {
+        "profesion_id": "NUT",
+        "concepto_id": "C014",
+        "orden": 4,
+        "origen": "ORIGEN"
+      },
+      {
+        "profesion_id": "NUT",
+        "concepto_id": "C015",
+        "orden": 5,
+        "origen": "ORIGEN"
+      },
+      {
+        "profesion_id": "NUT",
+        "concepto_id": "C016",
+        "orden": 6,
+        "origen": "ORIGEN"
+      },
+      {
+        "profesion_id": "NUT",
+        "concepto_id": "C007",
+        "orden": 7,
+        "origen": "COMUN"
+      },
+      {
+        "profesion_id": "PSI",
+        "concepto_id": "C017",
+        "orden": 1,
+        "origen": "ORIGEN"
+      },
+      {
+        "profesion_id": "PSI",
+        "concepto_id": "C018",
+        "orden": 2,
+        "origen": "ORIGEN"
+      },
+      {
+        "profesion_id": "PSI",
+        "concepto_id": "C007",
+        "orden": 3,
+        "origen": "COMUN"
+      },
+      {
+        "profesion_id": "PSQ",
+        "concepto_id": "C019",
+        "orden": 1,
+        "origen": "ORIGEN"
+      },
+      {
+        "profesion_id": "PSQ",
+        "concepto_id": "C007",
+        "orden": 2,
+        "origen": "COMUN"
+      },
+      {
+        "profesion_id": "FIS",
+        "concepto_id": "C020",
+        "orden": 1,
+        "origen": "ORIGEN"
+      },
+      {
+        "profesion_id": "FIS",
+        "concepto_id": "C021",
+        "orden": 2,
+        "origen": "ORIGEN"
+      },
+      {
+        "profesion_id": "FIS",
+        "concepto_id": "C041",
+        "orden": 3,
+        "origen": "SUGERIDA"
+      },
+      {
+        "profesion_id": "FIS",
+        "concepto_id": "C007",
+        "orden": 4,
+        "origen": "COMUN"
+      },
+      {
+        "profesion_id": "TOC",
+        "concepto_id": "C022",
+        "orden": 1,
+        "origen": "ORIGEN"
+      },
+      {
+        "profesion_id": "TOC",
+        "concepto_id": "C007",
+        "orden": 2,
+        "origen": "COMUN"
+      },
+      {
+        "profesion_id": "TLG",
+        "concepto_id": "C023",
+        "orden": 1,
+        "origen": "ORIGEN"
+      },
+      {
+        "profesion_id": "TLG",
+        "concepto_id": "C007",
+        "orden": 2,
+        "origen": "COMUN"
+      },
+      {
+        "profesion_id": "MGE",
+        "concepto_id": "C024",
+        "orden": 1,
+        "origen": "ORIGEN"
+      },
+      {
+        "profesion_id": "MGE",
+        "concepto_id": "C025",
+        "orden": 2,
+        "origen": "ORIGEN"
+      },
+      {
+        "profesion_id": "MGE",
+        "concepto_id": "C026",
+        "orden": 3,
+        "origen": "ORIGEN"
+      },
+      {
+        "profesion_id": "MGE",
+        "concepto_id": "C010",
+        "orden": 4,
+        "origen": "SUGERIDA"
+      },
+      {
+        "profesion_id": "MGE",
+        "concepto_id": "C007",
+        "orden": 5,
+        "origen": "COMUN"
+      },
+      {
+        "profesion_id": "MES",
+        "concepto_id": "C027",
+        "orden": 1,
+        "origen": "ORIGEN"
+      },
+      {
+        "profesion_id": "MES",
+        "concepto_id": "C007",
+        "orden": 2,
+        "origen": "COMUN"
+      },
+      {
+        "profesion_id": "OFT",
+        "concepto_id": "C028",
+        "orden": 1,
+        "origen": "ORIGEN"
+      },
+      {
+        "profesion_id": "OFT",
+        "concepto_id": "C035",
+        "orden": 2,
+        "origen": "SUGERIDA"
+      },
+      {
+        "profesion_id": "OFT",
+        "concepto_id": "C036",
+        "orden": 3,
+        "origen": "SUGERIDA"
+      },
+      {
+        "profesion_id": "OFT",
+        "concepto_id": "C007",
+        "orden": 4,
+        "origen": "COMUN"
+      },
+      {
+        "profesion_id": "ODO",
+        "concepto_id": "C030",
+        "orden": 1,
+        "origen": "ORIGEN"
+      },
+      {
+        "profesion_id": "ODO",
+        "concepto_id": "C031",
+        "orden": 2,
+        "origen": "ORIGEN"
+      },
+      {
+        "profesion_id": "ODO",
+        "concepto_id": "C032",
+        "orden": 3,
+        "origen": "ORIGEN"
+      },
+      {
+        "profesion_id": "ODO",
+        "concepto_id": "C033",
+        "orden": 4,
+        "origen": "ORIGEN"
+      },
+      {
+        "profesion_id": "ODO",
+        "concepto_id": "C007",
+        "orden": 5,
+        "origen": "COMUN"
+      },
+      {
+        "profesion_id": "OPT",
+        "concepto_id": "C034",
+        "orden": 1,
+        "origen": "ORIGEN"
+      },
+      {
+        "profesion_id": "OPT",
+        "concepto_id": "C035",
+        "orden": 2,
+        "origen": "ORIGEN"
+      },
+      {
+        "profesion_id": "OPT",
+        "concepto_id": "C036",
+        "orden": 3,
+        "origen": "ORIGEN"
+      },
+      {
+        "profesion_id": "OPT",
+        "concepto_id": "C007",
+        "orden": 4,
+        "origen": "COMUN"
+      },
+      {
+        "profesion_id": "ENF",
+        "concepto_id": "C037",
+        "orden": 1,
+        "origen": "ORIGEN"
+      },
+      {
+        "profesion_id": "ENF",
+        "concepto_id": "C010",
+        "orden": 2,
+        "origen": "SUGERIDA"
+      },
+      {
+        "profesion_id": "ENF",
+        "concepto_id": "C007",
+        "orden": 3,
+        "origen": "COMUN"
+      },
+      {
+        "profesion_id": "LAB",
+        "concepto_id": "C038",
+        "orden": 1,
+        "origen": "ORIGEN"
+      },
+      {
+        "profesion_id": "LAB",
+        "concepto_id": "C039",
+        "orden": 2,
+        "origen": "ORIGEN"
+      },
+      {
+        "profesion_id": "LAB",
+        "concepto_id": "C007",
+        "orden": 3,
+        "origen": "COMUN"
+      },
+      {
+        "profesion_id": "IMG",
+        "concepto_id": "C040",
+        "orden": 1,
+        "origen": "ORIGEN"
+      },
+      {
+        "profesion_id": "IMG",
+        "concepto_id": "C007",
+        "orden": 2,
+        "origen": "COMUN"
+      },
+      {
+        "profesion_id": "REH",
+        "concepto_id": "C041",
+        "orden": 1,
+        "origen": "ORIGEN"
+      },
+      {
+        "profesion_id": "REH",
+        "concepto_id": "C009",
+        "orden": 2,
+        "origen": "SUGERIDA"
+      },
+      {
+        "profesion_id": "REH",
+        "concepto_id": "C007",
+        "orden": 3,
+        "origen": "COMUN"
+      },
+      {
+        "profesion_id": "AUD",
+        "concepto_id": "C042",
+        "orden": 1,
+        "origen": "ORIGEN"
+      },
+      {
+        "profesion_id": "AUD",
+        "concepto_id": "C007",
+        "orden": 2,
+        "origen": "COMUN"
+      }
+    ],
+    "Opciones": [
+      {
+        "concepto_id": "C004",
+        "clave_sat": "85121609",
+        "descripcion_sat": "Servicios de cirugía",
+        "uso": "RECLASIFICAR"
+      },
+      {
+        "concepto_id": "C007",
+        "clave_sat": "51101805",
+        "descripcion_sat": "Clotrimazol",
+        "uso": "CANDIDATA"
+      },
+      {
+        "concepto_id": "C007",
+        "clave_sat": "51101818",
+        "descripcion_sat": "Clorhidrato de terbinafina",
+        "uso": "CANDIDATA"
+      },
+      {
+        "concepto_id": "C007",
+        "clave_sat": "51101834",
+        "descripcion_sat": "Nitrato de miconazol",
+        "uso": "CANDIDATA"
+      },
+      {
+        "concepto_id": "C009",
+        "clave_sat": "46182208",
+        "descripcion_sat": "Plantillas para zapatos",
+        "uso": "CANDIDATA"
+      },
+      {
+        "concepto_id": "C009",
+        "clave_sat": "42241706",
+        "descripcion_sat": "Productos ortóticos o para el cuidado de los pies",
+        "uso": "CANDIDATA"
+      },
+      {
+        "concepto_id": "C010",
+        "clave_sat": "42311511",
+        "descripcion_sat": "Vendajes de gasa",
+        "uso": "CANDIDATA"
+      },
+      {
+        "concepto_id": "C010",
+        "clave_sat": "42311512",
+        "descripcion_sat": "Esponjas de gasa",
+        "uso": "CANDIDATA"
+      },
+      {
+        "concepto_id": "C010",
+        "clave_sat": "42311505",
+        "descripcion_sat": "Vendajes o compresas para uso general",
+        "uso": "CANDIDATA"
+      },
+      {
+        "concepto_id": "C010",
+        "clave_sat": "42311506",
+        "descripcion_sat": "Vendas o compresas de compresión o presión",
+        "uso": "CANDIDATA"
+      },
+      {
+        "concepto_id": "C012",
+        "clave_sat": "85151601",
+        "descripcion_sat": "Servicios de programación de la nutrición",
+        "uso": "CANDIDATA"
+      },
+      {
+        "concepto_id": "C015",
+        "clave_sat": "51191900",
+        "descripcion_sat": "Suplementos dietéticos y productos de terapia alimenticia",
+        "uso": "CLASE"
+      },
+      {
+        "concepto_id": "C015",
+        "clave_sat": "51191902",
+        "descripcion_sat": "Suplementos de amino ácidos",
+        "uso": "CANDIDATA"
+      },
+      {
+        "concepto_id": "C015",
+        "clave_sat": "51191905",
+        "descripcion_sat": "Suplementos vitamínicos",
+        "uso": "CANDIDATA"
+      },
+      {
+        "concepto_id": "C016",
+        "clave_sat": "50301500",
+        "descripcion_sat": "Manzanas",
+        "uso": "CANDIDATA"
+      },
+      {
+        "concepto_id": "C016",
+        "clave_sat": "50307025",
+        "descripcion_sat": "Platano",
+        "uso": "CANDIDATA"
+      },
+      {
+        "concepto_id": "C016",
+        "clave_sat": "50402500",
+        "descripcion_sat": "Zanahorias",
+        "uso": "CANDIDATA"
+      },
+      {
+        "concepto_id": "C016",
+        "clave_sat": "50401806",
+        "descripcion_sat": "Frijoles negros",
+        "uso": "CANDIDATA"
+      },
+      {
+        "concepto_id": "C023",
+        "clave_sat": "85121704",
+        "descripcion_sat": "Servicios de logopedas",
+        "uso": "CANDIDATA"
+      },
+      {
+        "concepto_id": "C027",
+        "clave_sat": "85121601",
+        "descripcion_sat": "Servicios de ginecología y obstetricia",
+        "uso": "CANDIDATA"
+      },
+      {
+        "concepto_id": "C027",
+        "clave_sat": "85121603",
+        "descripcion_sat": "Servicios de cardiología",
+        "uso": "CANDIDATA"
+      },
+      {
+        "concepto_id": "C027",
+        "clave_sat": "85121609",
+        "descripcion_sat": "Servicios de cirugía",
+        "uso": "CANDIDATA"
+      },
+      {
+        "concepto_id": "C027",
+        "clave_sat": "85121611",
+        "descripcion_sat": "Servicios de dermatología",
+        "uso": "CANDIDATA"
+      },
+      {
+        "concepto_id": "C027",
+        "clave_sat": "85121612",
+        "descripcion_sat": "Servicios de ortopedia",
+        "uso": "CANDIDATA"
+      },
+      {
+        "concepto_id": "C027",
+        "clave_sat": "85121613",
+        "descripcion_sat": "Servicios pediátricos",
+        "uso": "CANDIDATA"
+      },
+      {
+        "concepto_id": "C027",
+        "clave_sat": "85121614",
+        "descripcion_sat": "Servicios de especialista del sistema nervioso",
+        "uso": "CANDIDATA"
+      },
+      {
+        "concepto_id": "C032",
+        "clave_sat": "85121609",
+        "descripcion_sat": "Servicios de cirugía",
+        "uso": "RECLASIFICAR"
+      },
+      {
+        "concepto_id": "C035",
+        "clave_sat": "42142902",
+        "descripcion_sat": "Lentes para anteojos",
+        "uso": "RECLASIFICAR"
+      },
+      {
+        "concepto_id": "C035",
+        "clave_sat": "42142903",
+        "descripcion_sat": "Monturas para anteojos",
+        "uso": "RECLASIFICAR"
+      },
+      {
+        "concepto_id": "C040",
+        "clave_sat": "85121807",
+        "descripcion_sat": "Servicios de laboratorios de ultrasonido",
+        "uso": "CANDIDATA"
+      },
+      {
+        "concepto_id": "C040",
+        "clave_sat": "85121808",
+        "descripcion_sat": "Servicios de laboratorios de rayos x",
+        "uso": "CANDIDATA"
+      },
+      {
+        "concepto_id": "C041",
+        "clave_sat": "42251605",
+        "descripcion_sat": "Pedales de ejercicio para rehabilitación o terapia",
+        "uso": "CANDIDATA"
+      },
+      {
+        "concepto_id": "C041",
+        "clave_sat": "42251610",
+        "descripcion_sat": "Pelotas o accesorios terapéuticos",
+        "uso": "CANDIDATA"
+      },
+      {
+        "concepto_id": "C041",
+        "clave_sat": "42211506",
+        "descripcion_sat": "Caminadores o andadores",
+        "uso": "CANDIDATA"
+      },
+      {
+        "concepto_id": "C041",
+        "clave_sat": "42192210",
+        "descripcion_sat": "Sillas de ruedas",
+        "uso": "CANDIDATA"
+      },
+      {
+        "concepto_id": "C041",
+        "clave_sat": "42241703",
+        "descripcion_sat": "Soportes de abrazaderas de rodilla o de abrazaderas de rodilla articuladas",
+        "uso": "CANDIDATA"
+      },
+      {
+        "concepto_id": "C041",
+        "clave_sat": "42241803",
+        "descripcion_sat": "Collares cervicales o abrazaderas para el cuello",
+        "uso": "CANDIDATA"
+      },
+      {
+        "concepto_id": "C042",
+        "clave_sat": "42144001",
+        "descripcion_sat": "Procesador de sonido externo para dispositivos auditivos implantados",
+        "uso": "RECLASIFICAR"
+      }
+    ],
+    "Insumos": [
+      {
+        "insumo_id": "I006",
+        "nombre": "Medicamento aplicado durante la consulta",
+        "ambito": "PODOLOGIA",
+        "accion": "INTEGRAR",
+        "condicion": "Medicamento normalmente incluido en atención podológica.",
+        "fila_origen": 6,
+        "confianza_origen": "Confirmado",
+        "fundamento": "LIVA arts. 14, fr. I, y 18. CFF art. 17, segundo párrafo. El criterio 9/IVA/N se refiere directamente al suministro hospitalario.",
+        "fuente_id": "L007",
+        "base_id": "L005",
+        "nota_id": null,
+        "sat_id": "L001",
+        "nota": "Usar el concepto del servicio principal, por ejemplo 85121703 y E48. Para una venta de medicamento por separado, ver C007.",
+        "iva_origen": "16% en el servicio"
+      },
+      {
+        "insumo_id": "I029",
+        "nombre": "Medicamento aplicado durante la consulta",
+        "ambito": "MED_ODONTO",
+        "accion": "INTEGRAR",
+        "condicion": "Medicamento normalmente incluido en el acto médico u odontológico elegible.",
+        "fila_origen": 29,
+        "confianza_origen": "Confirmado",
+        "fundamento": "CFF art. 17, segundo párrafo, y LIVA art. 15, fr. XIV. El insumo normalmente incluido integra el servicio médico u odontológico exento.",
+        "fuente_id": "L005",
+        "base_id": "L002",
+        "nota_id": null,
+        "sat_id": "L001",
+        "nota": "Usar la clave del servicio principal y E48. Para venta independiente de medicina de patente, ver C007.",
+        "iva_origen": "Exento en el servicio"
+      }
+    ],
+    "Reglas": [
+      {
+        "regla_id": "R002",
+        "tema": "USO_CFDI",
+        "situacion": "El paciente quiere deducir su consulta",
+        "accion": "Usar D01 cuando el gasto y el régimen del receptor sean compatibles. Validar tipo de servicio y forma de pago. Para psicología y nutrición, validar título profesional registrado. El régimen 626 es incompatible con D01 y D02.",
+        "fundamento": "LISR art. 151, fr. I. El catálogo c_UsoCFDI define los regímenes compatibles con cada uso. D02 aplica en los supuestos de R017.",
+        "confianza_origen": "Confirmado",
+        "fila_origen": 2,
+        "fuente_id": "L011",
+        "base_id": "L001",
+        "detalle_id": null
+      },
+      {
+        "regla_id": "R003",
+        "tema": "EFECTIVO",
+        "situacion": "El paciente pagó en efectivo",
+        "accion": "Si el pago total en efectivo se recibió al expedir, registrar PUE y forma 01. Avisar que por regla general el efectivo impide la deducción personal del gasto médico.",
+        "fundamento": "LISR art. 151, fr. I, párrafos primero y segundo. El SAT puede dispensar el requisito en poblaciones o zonas rurales sin servicios financieros.",
+        "confianza_origen": "Confirmado",
+        "fila_origen": 3,
+        "fuente_id": "L011",
+        "base_id": "L018",
+        "detalle_id": null
+      },
+      {
+        "regla_id": "R004",
+        "tema": "PAGOS",
+        "situacion": "El paciente pagó con transferencia o tarjeta",
+        "accion": "PUE y forma real si ya se liquidó: 02 cheque nominativo, 03 transferencia, 04 crédito, 28 débito o 29 tarjeta de servicios. Si queda pendiente, usar PPD y 99. Emitir el complemento a más tardar el quinto día natural del mes siguiente al pago.",
+        "fundamento": "CFF art. 29-A, fr. VII, y RMF reglas 2.7.1.29 y 2.7.1.32. La regla 2.7.1.39 permite PUE con cobro total a más tardar el último día del mismo mes y sus demás condiciones.",
+        "confianza_origen": "Confirmado",
+        "fila_origen": 4,
+        "fuente_id": "L020",
+        "base_id": "L019",
+        "detalle_id": "L001"
+      },
+      {
+        "regla_id": "R005",
+        "tema": "RECEPTOR_626",
+        "situacion": "El paciente tributa en RESICO como persona física",
+        "accion": "Avisar que los ingresos RESICO no se reducen con deducciones personales. Si el receptor también obtiene salarios o intereses y determina ISR anual por ellos, evaluar la deducción en esa anual con un régimen compatible en el CFDI.",
+        "fundamento": "LISR arts. 113-E, 113-F y 151. RMF 2026 reglas 3.13.7 y 3.13.8. La facilidad de pagos mensuales definitivos se refiere a los ingresos RESICO.",
+        "confianza_origen": "Confirmado",
+        "fila_origen": 5,
+        "fuente_id": "L021",
+        "base_id": "L011",
+        "detalle_id": null
+      },
+      {
+        "regla_id": "R006",
+        "tema": "RET_GENERAL",
+        "situacion": "Se factura a una empresa y el profesional está en actividades profesionales",
+        "accion": "Si una persona moral paga honorarios de una persona física en régimen general, retener 10% de ISR sobre honorarios sin IVA. En servicio personal independiente gravado, retener dos tercios del IVA trasladado. El servicio exento puede generar retención de ISR.",
+        "fundamento": "LISR art. 106. LIVA art. 1-A, fr. II, inc. a), y RLIVA art. 3, fr. I, inc. a). Con IVA del 16%, dos tercios equivalen a aproximadamente 10.6667% de la base. Calcular sobre el IVA trasladado.",
+        "confianza_origen": "Confirmado",
+        "fila_origen": 6,
+        "fuente_id": "L024",
+        "base_id": "L023",
+        "detalle_id": "L022"
+      },
+      {
+        "regla_id": "R007",
+        "tema": "RET_RESICO",
+        "situacion": "Se factura a una empresa y el profesional está en RESICO",
+        "accion": "Si una persona moral paga a una persona física RESICO, retener 1.25% de ISR sobre el pago sin IVA en las operaciones comprendidas. Retener IVA solo si procede por la operación. En un servicio exento o una venta al 0% el monto de IVA a retener es cero.",
+        "fundamento": "LISR art. 113-J. LIVA art. 1-A, fr. II, inc. a), y RLIVA art. 3, fr. I, inc. a). Para servicios personales independientes gravados, retener dos tercios del IVA trasladado.",
+        "confianza_origen": "Confirmado",
+        "fila_origen": 7,
+        "fuente_id": "L025",
+        "base_id": "L023",
+        "detalle_id": "L022"
+      },
+      {
+        "regla_id": "R008",
+        "tema": "MIXTA",
+        "situacion": "Una factura con servicio y producto",
+        "accion": "Registrar la venta independiente y el servicio en sus propios conceptos, con clave, unidad e IVA aplicables. Incluir en el servicio los bienes normalmente suministrados como parte de la prestación.",
+        "fundamento": "CFF art. 17, segundo párrafo, LIVA art. 18 y Anexo 20. Ver C005, I006 e I029.",
+        "confianza_origen": "Confirmado",
+        "fila_origen": 8,
+        "fuente_id": "L005",
+        "base_id": "L006",
+        "detalle_id": "L018"
+      },
+      {
+        "regla_id": "R009",
+        "tema": "UNIDAD_SERV",
+        "situacion": "Servicio",
+        "accion": "Usar E48 (Unidad de servicio) para las consultas, sesiones y estudios facturados por servicio en el Catálogo.",
+        "fundamento": "Catálogo c_ClaveUnidad del CFDI 4.0.",
+        "confianza_origen": "Confirmado",
+        "fila_origen": 9,
+        "fuente_id": "L001",
+        "base_id": null,
+        "detalle_id": null
+      },
+      {
+        "regla_id": "R010",
+        "tema": "UNIDAD_PROD",
+        "situacion": "Producto",
+        "accion": "Usar H87 por pieza. Permitir PR por par, XBX por caja, XPK por paquete, KGM por kilogramo y XTU por tubo según la unidad de venta.",
+        "fundamento": "Catálogo c_ClaveUnidad del CFDI 4.0. La unidad corresponde a lo que se factura.",
+        "confianza_origen": "Confirmado",
+        "fila_origen": 10,
+        "fuente_id": "L001",
+        "base_id": null,
+        "detalle_id": null
+      },
+      {
+        "regla_id": "R011",
+        "tema": "GLOBAL",
+        "situacion": "Ventas que nadie pidió facturar",
+        "accion": "Generar CFDI global diario, semanal o mensual, según corresponda. Enviar dentro de las 24 horas del cierre. En el global mensual de RESICO PF, incluir el total del periodo y desglosar los impuestos aplicables. Si después se solicita CFDI nominativo, cancelar con motivo 04, emitir el nominativo y reexpedir la global por las demás operaciones.",
+        "fundamento": "RMF 2.7.1.21, 2.7.1.23, 2.7.1.35 y 3.13.29. Guía SAT: XAXX010101000, PUBLICO EN GENERAL, régimen 616, uso S01, CP del lugar de expedición e InformacionGlobal. Usar PUE, 01010101 y ACT.",
+        "confianza_origen": "Confirmado",
+        "fila_origen": 11,
+        "fuente_id": "L028",
+        "base_id": "L027",
+        "detalle_id": "L026"
+      },
+      {
+        "regla_id": "R012",
+        "tema": "MEDICO",
+        "situacion": "Médico persona física con título",
+        "accion": "Configurar consulta exenta si el acto facturado requiere título de médico y cumple las condiciones legales de prestación. Validar quién presta y quién factura.",
+        "fundamento": "LIVA art. 15, fr. XIV, y RLIVA art. 41. La ley comprende prestación individual o por medio de las figuras que señala.",
+        "confianza_origen": "Confirmado",
+        "fila_origen": 12,
+        "fuente_id": "L002",
+        "base_id": "L003",
+        "detalle_id": null
+      },
+      {
+        "regla_id": "R013",
+        "tema": "IVA_XML",
+        "situacion": "Servicio exento (médico, dentista)",
+        "accion": "Exento: ObjetoImp 02 y traslado con Base, Impuesto 002 y TipoFactor Exento. Omitir TasaOCuota e Importe. A tasa 0%: ObjetoImp 02, Impuesto 002, TipoFactor Tasa, TasaOCuota 0.000000 e Importe 0.",
+        "fundamento": "Anexo 20 y Guía CFDI 4.0, pregunta 13. ObjetoImp 01 se reserva para actos fuera del objeto. El XML distingue tasa 0% y exento.",
+        "confianza_origen": "Confirmado",
+        "fila_origen": 13,
+        "fuente_id": "L014",
+        "base_id": "L001",
+        "detalle_id": null
+      },
+      {
+        "regla_id": "R014",
+        "tema": "RET_MEDICA",
+        "situacion": "Médico o dentista le factura a una empresa",
+        "accion": "En honorarios médicos o dentales exentos pagados por persona moral a persona física, retener 10% de ISR en régimen general o 1.25% en RESICO. El concepto exento carece de IVA a retener.",
+        "fundamento": "LISR arts. 106 y 113-J. LIVA arts. 1-A, fr. II, inc. a), y 15, fr. XIV. Evaluar por separado los otros conceptos facturados.",
+        "confianza_origen": "Confirmado",
+        "fila_origen": 14,
+        "fuente_id": "L025",
+        "base_id": "L002",
+        "detalle_id": "L024"
+      },
+      {
+        "regla_id": "R015",
+        "tema": "ACREDITAMIENTO",
+        "situacion": "Médico que también vende medicinas",
+        "accion": "Facturar por separado la consulta exenta y la venta de medicina a tasa 0%. Si se cumplen los requisitos, acreditar el IVA de compras exclusivas de actividades gravadas, incluida tasa 0%. Excluir el IVA de compras exclusivas de actividades exentas. Prorratear los gastos comunes.",
+        "fundamento": "LIVA art. 2-A, último párrafo, y art. 5, fr. V: el valor de los actos gravados, incluido 0%, se divide entre el valor total de actividades, con las exclusiones del art. 5-C. Para inversiones, revisar art. 5, fr. V, inc. d), ajustes del 5-A u opción del 5-B.",
+        "confianza_origen": "Confirmado",
+        "fila_origen": 15,
+        "fuente_id": "L029",
+        "base_id": "L008",
+        "detalle_id": null
+      },
+      {
+        "regla_id": "R016",
+        "tema": "CLINICA",
+        "situacion": "Clínica constituida como S.A. de C.V.",
+        "accion": "Aplicar 16% a los servicios médicos ordinarios que presta y factura la S.A. de C.V. mercantil. Si el médico factura directamente al paciente, evaluar su acto médico conforme a la fr. XIV.",
+        "fundamento": "LIVA arts. 1, fr. II, y 15, frs. VII, XIV y XV. El tratamiento depende de quién presta el servicio y de la naturaleza del acto. Ver R019 si hay estímulo fronterizo.",
+        "confianza_origen": "Confirmado",
+        "fila_origen": 16,
+        "fuente_id": "L002",
+        "base_id": "L010",
+        "detalle_id": null
+      },
+      {
+        "regla_id": "R017",
+        "tema": "DISCAPACIDAD",
+        "situacion": "Paciente con incapacidad o discapacidad",
+        "accion": "Usar D02 para gastos directamente vinculados con incapacidad o discapacidad en el supuesto legal. Validar certificado o constancia de institución pública, régimen del receptor y medio de pago. Hacer constar el vínculo del gasto en el CFDI.",
+        "fundamento": "LISR art. 151, fr. I, párrafos tercero a quinto. Para incapacidad temporal, permanente parcial o discapacidad, la ley exige el umbral de 50% en los supuestos señalados.",
+        "confianza_origen": "Confirmado",
+        "fila_origen": 17,
+        "fuente_id": "L011",
+        "base_id": "L001",
+        "detalle_id": null
+      },
+      {
+        "regla_id": "R018",
+        "tema": "LENTES",
+        "situacion": "Venta de lentes graduados",
+        "accion": "Describir las características de los lentes ópticos graduados o admitir el diagnóstico de oftalmólogo u optometrista. El tope es $2,500 por persona elegible y ejercicio. Validar los demás requisitos de la deducción.",
+        "fundamento": "RLISR art. 264 y LISR art. 151, fr. I. Para IVA de la venta, LIVA art. 1, fr. I. Aplica la tasa general del 16%.",
+        "confianza_origen": "Confirmado",
+        "fila_origen": 18,
+        "fuente_id": "L016",
+        "base_id": "L011",
+        "detalle_id": null
+      },
+      {
+        "regla_id": "R019",
+        "tema": "FRONTERA",
+        "situacion": "Estímulo fronterizo en 2026",
+        "accion": "Usar 8% efectivo si el emisor y la operación cumplen los requisitos del estímulo y pasan las validaciones del SAT. Aplicar el tratamiento general de cada concepto en los demás casos.",
+        "fundamento": "Decretos de estímulos fiscales de región fronteriza norte y sur vigentes en 2026. Para bebidas saborizadas que se agreguen al catálogo, revisar el IEPS vigente.",
+        "confianza_origen": "Confirmado",
+        "fila_origen": 19,
+        "fuente_id": "L031",
+        "base_id": "L030",
+        "detalle_id": null
+      },
+      {
+        "regla_id": "R020",
+        "tema": "CANCELACION",
+        "situacion": "Emisión y cancelación desde 2026",
+        "accion": "Vincular cada CFDI con la operación efectiva que ampara. Para cancelarlo, aplicar el plazo general del mes en que corresponda presentar la anual del ejercicio de emisión, con aceptación del receptor cuando proceda. Revisar las reglas especiales de CFDI global.",
+        "fundamento": "CFF arts. 29-A, fr. IX y cuarto párrafo, y 49 Bis. Decreto del DOF del 7/11/2025. RMF 2026 reglas 2.7.1.34, 2.7.1.35 y 3.13.29. Revisión al 11 de diciembre de 2026.",
+        "confianza_origen": "Confirmado",
+        "fila_origen": 20,
+        "fuente_id": "L019",
+        "base_id": "L020",
+        "detalle_id": null
+      }
+    ]
+  }
+}

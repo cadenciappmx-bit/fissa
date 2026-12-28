@@ -21,11 +21,11 @@ const SIN_ESTIMULO: RenglonEntrada = { ...PRODUCTO, descripcion: "Software", cla
 const PACIENTE = { rfc: "MISC491214B86", nombre: "CECILIA MIRANDA SANCHEZ", regimen: "605", codigoPostal: "06300", persona: "FISICA" as const };
 const EMPRESA = { rfc: "EKU9003173C9", nombre: "ESCUELA KEMPER URGATE", regimen: "601", codigoPostal: "42501", persona: "MORAL" as const };
 const GENERAL = { zona: "GENERAL" as const, avisoFronterizo: false, codigoPostal: "06700" };
-const FRONTERA = { zona: "FRONTERIZA_NORTE" as const, avisoFronterizo: true, codigoPostal: "22000" };
+const FRONTERA = { zona: "FRONTERIZA_NORTE" as const, avisoFronterizo: true, acuseEstimulo: "ACUSE-1", codigoPostal: "22000" };
 
 function entrada(cambios: Partial<EntradaMotor> = {}): EntradaMotor {
   return {
-    emisor: { regimen: "612", profesion: "podologia", tituloMedico: false, sellosVencen: new Date("2030-01-01") },
+    emisor: { regimen: "612", cedula: "12345678", sellosVencen: new Date("2030-01-01") },
     consultorio: GENERAL,
     receptor: PACIENTE,
     renglones: [SERVICIO],
@@ -43,7 +43,7 @@ describe("comprobante para timbrar", () => {
   it("exento y tasa 0% son distintos en el comprobante", () => {
     const r = calcularFactura(
       entrada({
-        emisor: { regimen: "612", profesion: "medicina-general", tituloMedico: true, sellosVencen: new Date("2030-01-01") },
+        emisor: { regimen: "612", cedula: "12345678", sellosVencen: new Date("2030-01-01") },
         renglones: [
           { ...SERVICIO, descripcion: "Consulta médica", iva: "EXENTO", claveSat: "85121501", precio: 800 },
           { ...PRODUCTO, descripcion: "Medicina", iva: "TASA_0", claveSat: "51101805", unidad: "XBX", precio: 200 },
@@ -73,7 +73,7 @@ describe("comprobante para timbrar", () => {
     const casos: [string, Partial<EntradaMotor>][] = [
       ["paciente", {}],
       ["empresa 612", { receptor: EMPRESA, usoCfdi: "G03" }],
-      ["empresa 626", { receptor: EMPRESA, usoCfdi: "G03", emisor: { regimen: "626", profesion: "podologia", tituloMedico: false, sellosVencen: new Date("2030-01-01") } }],
+      ["empresa 626", { receptor: EMPRESA, usoCfdi: "G03", emisor: { regimen: "626", cedula: "12345678", sellosVencen: new Date("2030-01-01") } }],
       ["frontera", { consultorio: FRONTERA }],
       ["frontera empresa", { consultorio: FRONTERA, receptor: EMPRESA, usoCfdi: "G03" }],
     ];

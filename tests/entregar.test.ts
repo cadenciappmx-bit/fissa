@@ -23,7 +23,7 @@ const FECHA = new Date("2026-12-11T19:45:30Z"); // 13:45:30 en la Ciudad de Méx
 
 function entrada(cambios: Partial<EntradaMotor> = {}): EntradaMotor {
   return {
-    emisor: { regimen: "612", profesion: "podologia", tituloMedico: false, sellosVencen: new Date("2030-01-01") },
+    emisor: { regimen: "612", cedula: "12345678", sellosVencen: new Date("2030-01-01") },
     consultorio: { zona: "GENERAL", avisoFronterizo: false, codigoPostal: "06700" },
     receptor: PACIENTE,
     renglones: [SERVICIO],
@@ -102,7 +102,7 @@ describe("XML del CFDI 4.0", () => {
   it("exento y tasa 0% son distintos", () => {
     const r = calcularFactura(
       entrada({
-        emisor: { regimen: "612", profesion: "medicina-general", tituloMedico: true, sellosVencen: new Date("2030-01-01") },
+        emisor: { regimen: "612", cedula: "12345678", sellosVencen: new Date("2030-01-01") },
         renglones: [
           { ...SERVICIO, descripcion: "Consulta médica", iva: "EXENTO", claveSat: "85121501", precio: 800 },
           { ...SERVICIO, descripcion: "Medicina", tipo: "PRODUCTO", iva: "TASA_0", claveSat: "51101805", unidad: "XBX", precio: 200 },
@@ -120,7 +120,7 @@ describe("XML del CFDI 4.0", () => {
   it("solo exento: sin total de impuestos trasladados", () => {
     const r = calcularFactura(
       entrada({
-        emisor: { regimen: "612", profesion: "medicina-general", tituloMedico: true, sellosVencen: new Date("2030-01-01") },
+        emisor: { regimen: "612", cedula: "12345678", sellosVencen: new Date("2030-01-01") },
         renglones: [{ ...SERVICIO, iva: "EXENTO", claveSat: "85121501", precio: 800 }],
       }),
     );

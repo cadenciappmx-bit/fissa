@@ -1,198 +1,156 @@
 "use client";
 
 import { useActionState, useState } from "react";
-import { Aviso, Boton, Etiqueta, Selector, Tarjeta } from "@/components/ui";
-import type { IvaMaestro, TipoConcepto } from "@/lib/fiscal/catalogo-parser";
-import { ETIQUETA_IVA, ETIQUETA_TIPO, EXPLICACION_IVA } from "@/lib/fiscal/etiquetas";
-import { pesos } from "@/lib/dinero";
+import { Aviso, Boton, Campo, Etiqueta, Selector, Tarjeta } from "@/components/ui";
+import type { PreguntaServicio } from "@/lib/catalogo/decision";
 import type { Profesion } from "@/lib/profesiones";
-import { cambiarProfesion, guardarCatalogo, type Estado } from "../acciones";
+import { PreguntaDeServicio } from "../../catalogo/formulario";
+import { guardarPerfil, guardarServicios, type Estado } from "../acciones";
 
-export function CambiarProfesion({ profesiones, actual }: { profesiones: Profesion[]; actual: string }) {
-  const [estado, accion, pendiente] = useActionState<Estado, FormData>(cambiarProfesion, {});
-  const [elegida, setElegida] = useState(actual);
+const TITULOS = [
+  { valor: "MEDICO", texto: "Médico(a) con título" },
+  { valor: "CIRUJANO_DENTISTA", texto: "Cirujano(a) dentista" },
+  { valor: "OTRO", texto: "Otro título profesional (licenciatura)" },
+  { valor: "SIN_TITULO", texto: "Sin título profesional" },
+];
+
+export function FormularioPerfil({ profesiones, actual, titulo, cedula }: { profesiones: Profesion[]; actual: string; titulo: string | null; cedula: string | null }) {
+  const [estado, accion, pendiente] = useActionState<Estado, FormData>(guardarPerfil, {});
   return (
     <Tarjeta>
-      <form
-        action={accion}
-        className="flex flex-col gap-3 sm:flex-row sm:items-end"
-        onSubmit={(e) => {
-          if (!confirm("Tu catálogo se reemplaza por el de la nueva profesión. ¿Continuar?")) e.preventDefault();
-        }}
-      >
-        <Selector etiqueta="Tu profesión" name="profesion" value={elegida} onChange={(e) => setElegida(e.target.value)} className="flex-1">
-          {profesiones.map((p) => (
-            <option key={p.clave} value={p.clave}>
-              {p.nombre}
-            </option>
-          ))}
-        </Selector>
-        {elegida !== actual && (
-          <Boton type="submit" variante="secundario" disabled={pendiente}>
-            {pendiente ? "Cambiando…" : "Cambiar profesión"}
-          </Boton>
-        )}
-      </form>
-      {estado.error && (
-        <div className="mt-3">
-          <Aviso tipo="error">{estado.error}</Aviso>
+      <form action={accion} className="space-y-4">
+        <div>
+          <h2 className="text-lg font-semibold">Tu profesión</h2>
+          <p className="text-sm text-gris">Con tu profesión te proponemos tus servicios. Tu título y cédula deciden si un servicio puede ir exento.</p>
         </div>
-      )}
+        <div className="grid gap-4 sm:grid-cols-3">
+          <Selector etiqueta="Profesión" name="profesion" defaultValue={actual}>
+            {profesiones.map((p) => (
+              <option key={p.clave} value={p.clave}>
+                {p.nombre}
+              </option>
+            ))}
+          </Selector>
+          <Selector etiqueta="Título" name="titulo" defaultValue={titulo ?? ""} error={estado.campos?.titulo}>
+            <option value="">Elige</option>
+            {TITULOS.map((t) => (
+              <option key={t.valor} value={t.valor}>
+                {t.texto}
+              </option>
+            ))}
+          </Selector>
+          <Campo etiqueta="Cédula profesional" name="cedula" defaultValue={cedula ?? ""} inputMode="numeric" placeholder="Opcional" error={estado.campos?.cedula} ayuda="Sirve para que tus pacientes deduzcan." />
+        </div>
+        {estado.error && <Aviso tipo="error">{estado.error}</Aviso>}
+        {estado.ok && <p className="text-sm text-verde">Guardado. Si cambiaste de profesión, agregamos sus servicios; no se borró nada.</p>}
+        <Boton type="submit" variante="secundario" disabled={pendiente}>
+          {pendiente ? "Guardando…" : "Guardar profesión"}
+        </Boton>
+      </form>
     </Tarjeta>
   );
 }
 
-type ConceptoForm = {
+type Servicio = {
   id: string;
   nombre: string;
-  tipo: TipoConcepto;
-  iva: IvaMaestro;
-  ivaMaestro: IvaMaestro;
-  precio: number;
+  precio: number | null;
   activo: boolean;
-  frecuente: boolean;
-  porVerificar: boolean;
-  nota: string | null;
+  favorito: boolean;
+  pregunta: PreguntaServicio | null;
+  pendiente: string | null;
+  exento: boolean;
 };
 
-function desglose(precio: number, iva: IvaMaestro, conIva: boolean): string | null {
-  if (!precio || iva !== "TASA_16") return null;
-  const base = conIva ? precio / 1.16 : precio;
-  const total = conIva ? precio : precio * 1.16;
-  return `El paciente paga ${pesos(total)}: ${pesos(base)} + IVA ${pesos(total - base)}`;
-}
-
-export function FormularioCatalogo(props: {
-  profesion: string;
-  precioConIva: boolean;
-  conceptos: ConceptoForm[];
-  partesDelServicio: { concepto: string; nota: string }[];
-}) {
-  const [estado, accion, pendiente] = useActionState<Estado, FormData>(guardarCatalogo, {});
-  const [conIva, setConIva] = useState(props.precioConIva);
-  const [precios, setPrecios] = useState<Record<string, string>>(
-    Object.fromEntries(props.conceptos.map((c) => [c.id, c.precio ? String(c.precio) : ""])),
-  );
-  const [activos, setActivos] = useState<Record<string, boolean>>(Object.fromEntries(props.conceptos.map((c) => [c.id, c.activo])));
-  const [frecuentes, setFrecuentes] = useState<Record<string, boolean>>(Object.fromEntries(props.conceptos.map((c) => [c.id, c.frecuente])));
-  const [ivaElegido, setIvaElegido] = useState<Record<string, string>>(
-    Object.fromEntries(props.conceptos.map((c) => [c.id, c.ivaMaestro === "VARIABLE" && c.iva !== "VARIABLE" ? c.iva : ""])),
-  );
-
+export function FormularioServicios(props: { precioConIva: boolean; vendeProductos: boolean | null; productosSugeridos: string[]; servicios: Servicio[] }) {
+  const [estado, accion, pendiente] = useActionState<Estado, FormData>(guardarServicios, {});
+  const [activos, setActivos] = useState<Record<string, boolean>>(Object.fromEntries(props.servicios.map((s) => [s.id, s.activo])));
+  const [vende, setVende] = useState<string>(props.vendeProductos === null ? "" : props.vendeProductos ? "si" : "no");
   return (
-    <form action={accion} className="space-y-4">
-      <Tarjeta>
-        <h2 className="text-lg font-semibold">Así facturas en {props.profesion.toLowerCase()}</h2>
-        <p className="mt-1 text-sm text-gris">
-          El IVA de cada concepto ya viene puesto según tu profesión. Tú solo pon tus precios y quita lo que no ofreces.
-        </p>
-        <label className="mt-4 flex items-start gap-3 rounded-xl bg-hueso p-3 text-sm">
-          <input type="checkbox" name="precioConIva" checked={conIva} onChange={(e) => setConIva(e.target.checked)} className="mt-0.5 h-4 w-4 accent-verde" />
-          <span>
-            <span className="font-medium">Mis precios ya incluyen IVA</span>
-            <span className="block text-gris">Es lo que el paciente paga. Desmárcalo si tu precio es antes de IVA.</span>
-          </span>
-        </label>
-      </Tarjeta>
-
-      {estado.error && <Aviso tipo="error">{estado.error}</Aviso>}
-
-      <Tarjeta className="p-0">
-        <ul className="divide-y divide-linea">
-          {props.conceptos.map((c) => {
-            const activo = activos[c.id];
-            const ivaVisible = c.ivaMaestro === "VARIABLE" ? ((ivaElegido[c.id] || "VARIABLE") as IvaMaestro) : c.iva;
-            const linea = desglose(Number(precios[c.id] || 0), ivaVisible, conIva);
-            const errorPrecio = estado.campos?.[`precio-${c.id}`];
-            return (
-              <li key={c.id} className={`space-y-3 p-5 ${activo ? "" : "bg-hueso/60"}`}>
-                <div className="flex flex-wrap items-start justify-between gap-3">
-                  <div className="min-w-0 flex-1">
-                    <p className={`font-medium ${activo ? "" : "text-gris line-through"}`}>{c.nombre}</p>
-                    <p className="text-sm text-gris">
-                      {ETIQUETA_TIPO[c.tipo]} · {EXPLICACION_IVA[ivaVisible]}
-                    </p>
-                  </div>
-                  <div className="flex items-center gap-2">
-                    {c.porVerificar && <Etiqueta tono="ambar">Por verificar</Etiqueta>}
-                    <Etiqueta tono="verde">IVA {ETIQUETA_IVA[ivaVisible]}</Etiqueta>
-                  </div>
+    <div className="space-y-4">
+      <form id="servicios" action={accion} className="space-y-4">
+        <Tarjeta>
+          <h2 className="text-lg font-semibold">Tus servicios</h2>
+          <p className="mt-1 text-sm text-gris">Pon tus precios y quita lo que no ofreces. La clave y el IVA los pone Fissa; solo te preguntamos lo que haga falta, una vez.</p>
+          <label className="mt-4 flex items-start gap-3 rounded-xl bg-hueso p-3 text-sm">
+            <input type="checkbox" name="precioConIva" defaultChecked={props.precioConIva} className="mt-0.5 h-4 w-4 accent-verde" />
+            <span>
+              <span className="font-medium">Mis precios ya incluyen IVA</span>
+              <span className="block text-gris">Es lo que el paciente paga. Desmárcalo si tu precio es antes de IVA.</span>
+            </span>
+          </label>
+        </Tarjeta>
+        {estado.error && <Aviso tipo="error">{estado.error}</Aviso>}
+        <Tarjeta className="p-0">
+          <ul className="divide-y divide-linea">
+            {props.servicios.map((s) => (
+              <li key={s.id} className={`space-y-3 p-5 ${activos[s.id] ? "" : "bg-hueso/60"}`}>
+                <div className="flex flex-wrap items-end gap-4">
+                  <label className="block min-w-0 flex-1">
+                    <span className="mb-1 block text-xs text-gris">Nombre en tu factura</span>
+                    <input name={`nombre-${s.id}`} defaultValue={s.nombre} className="w-full rounded-xl border border-linea px-3 py-2 font-medium" />
+                  </label>
+                  <label className="block">
+                    <span className="mb-1 block text-xs text-gris">Precio</span>
+                    <span className="flex items-center rounded-xl border border-linea bg-white">
+                      <span className="pl-3 text-gris">$</span>
+                      <input name={`precio-${s.id}`} defaultValue={s.precio ?? ""} inputMode="decimal" placeholder="Sin precio" aria-label={`Precio de ${s.nombre}`} className="w-28 rounded-xl px-2 py-2 outline-none" />
+                    </span>
+                  </label>
+                  <label className="flex items-center gap-2 pb-2 text-sm">
+                    <input type="checkbox" name={`favorito-${s.id}`} defaultChecked={s.favorito} className="h-4 w-4 accent-verde" /> Favorito
+                  </label>
+                  <label className="flex items-center gap-2 pb-2 text-sm">
+                    <input type="checkbox" name={`activo-${s.id}`} checked={activos[s.id]} onChange={(e) => setActivos({ ...activos, [s.id]: e.target.checked })} className="h-4 w-4 accent-verde" /> Lo ofrezco
+                  </label>
                 </div>
-
-                {activo && (
-                  <div className="flex flex-wrap items-end gap-4">
-                    <label className="block">
-                      <span className="mb-1 block text-sm font-medium">Precio</span>
-                      <span className="flex items-center rounded-xl border border-linea bg-white focus-within:border-verde">
-                        <span className="pl-3 text-gris">$</span>
-                        <input
-                          name={`precio-${c.id}`}
-                          inputMode="decimal"
-                          value={precios[c.id]}
-                          onChange={(e) => setPrecios({ ...precios, [c.id]: e.target.value })}
-                          placeholder="0.00"
-                          aria-label={`Precio de ${c.nombre}`}
-                          aria-invalid={errorPrecio ? true : undefined}
-                          className="w-32 rounded-xl px-2 py-2.5 outline-none"
-                        />
-                      </span>
-                    </label>
-                    {c.ivaMaestro === "VARIABLE" && (
-                      <Selector
-                        etiqueta="¿Cómo lo facturas?"
-                        name={`iva-${c.id}`}
-                        value={ivaElegido[c.id]}
-                        onChange={(e) => setIvaElegido({ ...ivaElegido, [c.id]: e.target.value })}
-                        error={estado.campos?.[`iva-${c.id}`]}
-                      >
-                        <option value="">Elige</option>
-                        <option value="TASA_16">16%: toma de imágenes o gabinete</option>
-                        <option value="EXENTO">Exento: diagnóstico de médico radiólogo</option>
-                      </Selector>
-                    )}
-                    <label className="flex items-center gap-2 pb-3 text-sm">
-                      <input
-                        type="checkbox"
-                        name={`frecuente-${c.id}`}
-                        checked={frecuentes[c.id]}
-                        onChange={(e) => setFrecuentes({ ...frecuentes, [c.id]: e.target.checked })}
-                        className="h-4 w-4 accent-verde"
-                      />
-                      Lo uso seguido
-                    </label>
-                  </div>
-                )}
-                {errorPrecio && <p className="text-sm text-error">{errorPrecio}</p>}
-                {activo && linea && <p className="text-sm text-gris">{linea}</p>}
-                {activo && c.porVerificar && c.nota && <p className="rounded-lg bg-ambar-claro px-3 py-2 text-sm">{c.nota}</p>}
-
-                <label className="flex items-center gap-2 text-sm text-gris">
-                  <input
-                    type="checkbox"
-                    name={`activo-${c.id}`}
-                    checked={activo}
-                    onChange={(e) => setActivos({ ...activos, [c.id]: e.target.checked })}
-                    className="h-4 w-4 accent-verde"
-                  />
-                  Lo ofrezco
-                </label>
+                {estado.campos?.[`precio-${s.id}`] && <p className="text-sm text-error">{estado.campos[`precio-${s.id}`]}</p>}
+                {s.exento && <Etiqueta tono="verde">Exento de IVA</Etiqueta>}
+                {activos[s.id] && s.pendiente && !s.pregunta && <p className="text-sm text-gris">{s.pendiente}</p>}
               </li>
-            );
-          })}
-        </ul>
-      </Tarjeta>
+            ))}
+          </ul>
+        </Tarjeta>
 
-      {props.partesDelServicio.map((p) => (
-        <Aviso key={p.concepto} titulo={`${p.concepto}: va dentro del precio del servicio`}>
-          {p.nota}
-        </Aviso>
-      ))}
+        <Tarjeta className="space-y-3">
+          <h2 className="text-lg font-semibold">¿Vendes productos?</h2>
+          {props.productosSugeridos.length > 0 && <p className="text-sm text-gris">Por ejemplo: {props.productosSugeridos.join(", ").toLowerCase()}.</p>}
+          <div className="flex gap-4 text-sm">
+            <label className="flex items-center gap-2">
+              <input type="radio" name="vendeProductos" value="si" checked={vende === "si"} onChange={() => setVende("si")} className="accent-verde" /> Sí
+            </label>
+            <label className="flex items-center gap-2">
+              <input type="radio" name="vendeProductos" value="no" checked={vende === "no"} onChange={() => setVende("no")} className="accent-verde" /> No, solo servicios
+            </label>
+          </div>
+          {estado.campos?.vendeProductos && <p className="text-sm text-error">{estado.campos.vendeProductos}</p>}
+          {vende === "si" && (
+            <p className="rounded-xl bg-menta p-3 text-sm">
+              Al terminar tu alta, en <strong>Mis productos</strong> podrás traerlos de tus compras (XML), escanear su código o escribir lo que dice el empaque. No tienes que buscar ninguna clave.
+            </p>
+          )}
+        </Tarjeta>
+      </form>
+
+      {props.servicios.some((s) => activos[s.id] && s.pregunta) && (
+        <Tarjeta className="space-y-3">
+          <h2 className="text-lg font-semibold">Una pregunta por servicio</h2>
+          {props.servicios
+            .filter((s) => activos[s.id] && s.pregunta)
+            .map((s) => (
+              <div key={s.id} className="space-y-1">
+                <p className="text-sm font-medium text-gris">{s.nombre}</p>
+                <PreguntaDeServicio id={s.id} pregunta={s.pregunta!} />
+              </div>
+            ))}
+        </Tarjeta>
+      )}
 
       <div className="flex justify-end">
-        <Boton type="submit" disabled={pendiente}>
+        <Boton type="submit" form="servicios" disabled={pendiente}>
           {pendiente ? "Guardando…" : "Guardar y seguir"}
         </Boton>
       </div>
-    </form>
+    </div>
   );
 }

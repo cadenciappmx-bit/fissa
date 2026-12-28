@@ -14,9 +14,22 @@ import {
   type FormaDePago,
   type UsoParaMotor,
 } from "@/lib/fiscal/motor";
-import type { ConceptoUI } from "@/lib/facturacion/conceptos";
-import { ElegirQueEs, ProductoNuevo } from "../productos/elegir";
+import type { PreguntaServicio } from "@/lib/catalogo/decision";
+import type { Pregunta } from "@/lib/compras/identificar";
+import type { RenglonEntrada } from "@/lib/fiscal/motor";
+import { PreguntaDeServicio } from "../catalogo/formulario";
+import { PreguntaArticulo } from "../productos/componentes";
 import { facturar, type EstadoFacturar } from "./acciones";
+
+/** Lo que la pantalla necesita de cada concepto: el renglón ya decidido por el catálogo (o bloqueado con su ruta). */
+export type ConceptoUI = Omit<RenglonEntrada, "precio"> & {
+  id: string;
+  nombre: string;
+  frecuente: boolean;
+  precio: number | null;
+  /** Pregunta que se contesta aquí mismo para desbloquearlo (servicio o artículo). */
+  resolver: { servicio: PreguntaServicio } | { articuloId: string; pregunta: Pregunta } | null;
+};
 export type PacienteUI = {
   id: string;
   nombre: string;
@@ -110,13 +123,7 @@ export function Facturar({
   // Por omisión se manda por correo si el paciente tiene correo; se guarda a quién se le quitó la palomita.
   const [sinCorreoPara, setSinCorreoPara] = useState<string | null>(null);
   const [siguienteClave, setSiguienteClave] = useState((corrige?.lineas.length ?? 1) + 1);
-  // Productos que se agregaron o se precisaron aquí mismo (ya quedaron en el catálogo).
-  const [nuevos, setNuevos] = useState<ConceptoUI[]>([]);
-  const [agregandoProducto, setAgregandoProducto] = useState(false);
-  const conceptos = [
-    ...conceptosDelCatalogo,
-    ...nuevos.filter((n) => !conceptosDelCatalogo.some((c) => c.id === n.id)),
-  ];
+  const conceptos = conceptosDelCatalogo;
   const [lineas, setLineas] = useState<Linea[]>(() => {
     if (corrige?.lineas.length) {
       return corrige.lineas.map((l, i) => ({
@@ -185,7 +192,7 @@ export function Facturar({
           ...porId.get(l.conceptoId)!,
           descripcion: l.descripcion,
           cantidad: numero(l.cantidad),
-          precio: numero(l.precio),
+          precio: l.precio.trim() ? numero(l.precio) : NaN,
         })),
         pago: {
           forma: pago === "pendiente" ? null : pago,
@@ -199,33 +206,12 @@ export function Facturar({
   // Si aún no hay a quién facturarle, solo cuentan los avisos de los conceptos y el pago.
   const avisos: Aviso[] = (resultado?.avisos ?? []).filter((a) => {
     if (!destino)
-      return !["factura-global", "deduccion", "paciente-resico"].includes(
-        a.regla,
-      );
+      return !["R011", "R002", "R005"].includes(a.regla);
     if (paciente && !paciente.completo)
-      return ![
-        "factura-global",
-        "deduccion",
-        "paciente-resico",
-        "pago-efectivo",
-      ].includes(a.regla);
+      return !["R011", "R002", "R005", "R003"].includes(a.regla);
     return true;
   });
   const bloqueos = avisos.filter((a) => a.nivel === "bloqueo");
-
-  function recordar(c: ConceptoUI) {
-    setNuevos((antes) => [...antes.filter((n) => n.id !== c.id), c]);
-  }
-
-  /** Del concepto general («Medicina de patente…») al concreto que eligió («Clotrimazol»). */
-  function precisar(l: Linea, c: ConceptoUI) {
-    recordar(c);
-    cambiar(l.clave, {
-      conceptoId: c.id,
-      descripcion: c.nombre,
-      precio: l.precio || (c.precio ? String(c.precio) : ""),
-    });
-  }
 
   function agregar(c: ConceptoUI, precio?: number) {
     const existente = lineas.find((l) => l.conceptoId === c.id);
@@ -284,7 +270,7 @@ export function Facturar({
     renglones: lineas.map((l) => ({
       conceptoId: l.conceptoId,
       cantidad: numero(l.cantidad),
-      precio: numero(l.precio),
+      precio: l.precio.trim() ? numero(l.precio) : null,
       descripcion: l.descripcion,
     })),
     pago: {
@@ -449,26 +435,13 @@ export function Facturar({
                 ) : null}
               </button>
             ))}
-            {!agregandoProducto && (
-              <button
-                type="button"
-                onClick={() => setAgregandoProducto(true)}
-                className="rounded-full border border-dashed border-verde px-3 py-1.5 text-sm font-semibold text-verde hover:bg-menta"
-              >
-                + Otro producto
-              </button>
-            )}
+            <Link
+              href="/app/productos"
+              className="rounded-full border border-dashed border-verde px-3 py-1.5 text-sm font-semibold text-verde hover:bg-menta"
+            >
+              + Otro producto
+            </Link>
           </div>
-          {agregandoProducto && (
-            <ProductoNuevo
-              onCreado={(c, precio) => {
-                recordar(c);
-                agregar(c, precio);
-                setAgregandoProducto(false);
-              }}
-              onCancelar={() => setAgregandoProducto(false)}
-            />
-          )}
           {lineas.length === 0 ? (
             <p className="text-sm text-gris">
               Toca un concepto para agregarlo.
@@ -478,12 +451,7 @@ export function Facturar({
               {lineas.map((l, i) => {
                 const c = porId.get(l.conceptoId)!;
                 const calculado = resultado?.renglones[i];
-                const porElegir = !c.claveSat && c.elegir !== null;
-                const avisosDelRenglon = avisos.filter(
-                  (a) =>
-                    a.renglon === i &&
-                    !(porElegir && a.regla === "unidad-producto"),
-                );
+                const avisosDelRenglon = avisos.filter((a) => a.renglon === i);
                 return (
                   <li
                     key={l.clave}
@@ -558,7 +526,7 @@ export function Facturar({
                           />
                         </span>
                       </label>
-                      {calculado && calculado.importe > 0 && (
+                      {calculado && calculado.importe > 0 && calculado.tratamiento && (
                         <p className="ml-auto text-sm text-gris">
                           {pesos(r2(calculado.importe))} + IVA{" "}
                           {pesos(r2(calculado.ivaImporte))} ={" "}
@@ -575,18 +543,23 @@ export function Facturar({
                         key={a.texto}
                         className={`rounded-lg border px-3 py-2 text-xs ${ESTILO_AVISO[a.nivel]}`}
                       >
-                        {a.regla === "por-verificar" && (
-                          <strong>Por verificar: </strong>
-                        )}
                         {a.texto}
+                        {a.faltantes?.map((f) =>
+                          f.href && !c.resolver ? (
+                            <Link key={f.texto} href={f.href} className="ml-1 font-semibold underline">
+                              {f.texto}
+                            </Link>
+                          ) : c.resolver ? null : (
+                            <span key={f.texto} className="ml-1">{f.texto}</span>
+                          ),
+                        )}
                       </p>
                     ))}
-                    {porElegir && (
-                      <ElegirQueEs
-                        concepto={c}
-                        precio={numero(l.precio)}
-                        onElegido={(nuevo) => precisar(l, nuevo)}
-                      />
+                    {c.bloqueo && c.resolver && "servicio" in c.resolver && <PreguntaDeServicio id={c.id} pregunta={c.resolver.servicio} />}
+                    {c.bloqueo && c.resolver && "articuloId" in c.resolver && (
+                      <div className="rounded-xl bg-menta p-3">
+                        <PreguntaArticulo articuloId={c.resolver.articuloId} pregunta={c.resolver.pregunta} />
+                      </div>
                     )}
                   </li>
                 );
@@ -691,11 +664,13 @@ export function Facturar({
             <ul className="space-y-2">
               {avisos
                 .filter((a) => a.renglon === undefined)
+                .sort((a, b) => Number(a.categoria === "deducibilidad") - Number(b.categoria === "deducibilidad"))
                 .map((a) => (
                   <li
                     key={a.texto}
                     className={`rounded-lg border px-3 py-2 text-xs ${ESTILO_AVISO[a.nivel]}`}
                   >
+                    {a.categoria === "deducibilidad" && <strong>Para que tu paciente deduzca: </strong>}
                     {a.texto}
                   </li>
                 ))}

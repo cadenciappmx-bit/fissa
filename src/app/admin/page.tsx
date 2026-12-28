@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
 import { Tarjeta } from "@/components/ui";
 import { requerirUsuario } from "@/lib/auth";
+import { edicionVigente } from "@/lib/catalogo/base";
+import { metricas } from "@/lib/compras/servicio";
 import { db } from "@/lib/db";
 import { profesionPorClave } from "@/lib/profesiones";
 
@@ -8,7 +10,7 @@ export const metadata: Metadata = { title: "Administración" };
 
 export default async function AdminInicio() {
   await requerirUsuario("administracion");
-  const [profesionales, conceptos, reglas] = await Promise.all([
+  const [profesionales, vigente, abiertas, m] = await Promise.all([
     db.profesional.findMany({
       orderBy: { creado: "desc" },
       take: 100,
@@ -17,14 +19,17 @@ export default async function AdminInicio() {
         _count: { select: { facturas: true } },
       },
     }),
-    db.conceptoMaestro.count({ where: { activo: true } }),
-    db.reglaFiscal.count({ where: { activa: true } }),
+    edicionVigente(db),
+    db.solicitudRevision.count({ where: { estado: "ABIERTA" } }),
+    metricas(db),
   ]);
+  const identificados = m.reutilizados + m.porLote + m.conPregunta + m.aRevision;
+  const pct = (n: number) => (identificados ? `${Math.round((n / identificados) * 100)}%` : "—");
 
   const cifras = [
     { t: "Profesionales", v: profesionales.length },
-    { t: "Conceptos en el catálogo", v: conceptos },
-    { t: "Reglas al facturar", v: reglas },
+    { t: "Catálogo vigente", v: vigente?.edicion ?? "Sin publicar" },
+    { t: "Expedientes abiertos", v: abiertas },
   ];
 
   return (
@@ -38,6 +43,15 @@ export default async function AdminInicio() {
           </Tarjeta>
         ))}
       </div>
+      {m.compras > 0 && (
+        <Tarjeta>
+          <h2 className="font-semibold">Identificación desde compras</h2>
+          <p className="mt-1 text-sm text-gris">
+            {m.compras} facturas de compra · {m.conceptos} renglones · {m.serviciosGasto} servicios o gastos. De los artículos: {pct(m.reutilizados)} reconocidos sin preguntar,{" "}
+            {pct(m.porLote)} confirmados por lote, {pct(m.conPregunta)} con una pregunta y {pct(m.aRevision)} a revisión. {m.sinVerificar} compras sin verificar con el SAT.
+          </p>
+        </Tarjeta>
+      )}
       <Tarjeta className="overflow-x-auto p-0">
         <table className="w-full text-left text-sm">
           <thead className="border-b border-linea text-gris">
