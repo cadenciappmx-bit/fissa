@@ -9,6 +9,7 @@ import { PrismaPg } from "@prisma/adapter-pg";
 import { PrismaClient } from "../src/generated/prisma/client";
 import { edicionVigente, publicarEdicion } from "../src/lib/catalogo/base";
 import { agregarServiciosDePlantilla } from "../src/lib/catalogo/cuenta";
+import { finDePrueba } from "../src/lib/plan";
 import { crearIndice } from "../src/lib/catalogo/indice";
 import { cargarDatos } from "../src/lib/catalogo/base";
 
@@ -49,7 +50,7 @@ async function main() {
         nombre: "Ana Demo",
         rol: "DUENO",
         passwordHash: await bcrypt.hash("fissa1234", 12),
-        profesional: { create: { nombre: "Ana Demo", profesion: "POD", titulo: "OTRO", cedula: "12345678" } },
+        profesional: { create: { nombre: "Ana Demo", profesion: "POD", titulo: "OTRO", cedula: "12345678", pruebaHasta: finDePrueba(new Date()) } },
       },
     });
     const n = await agregarServiciosDePlantilla(db, u.profesionalId!, "POD", indice);

@@ -22,7 +22,7 @@ npm run dev                   # abre http://localhost:3000
 Los correos de prueba (las facturas que manda la app) no salen a internet: se ven en http://localhost:8025.
 
 Para ver un bloque nuevo: detén la app (Ctrl+C) y corre `git pull`, `npm install`, `npm run preparar` y `npm run dev`.
-El bloque 7 cambia las tablas: si no corres `npm run preparar`, al menos corre `npx prisma migrate deploy`.
+Los bloques nuevos cambian las tablas: si no corres `npm run preparar`, al menos corre `npx prisma migrate deploy`.
 
 Cuentas de ejemplo después de sembrar:
 
@@ -76,9 +76,9 @@ data/ejemplos/compras/  Facturas de compra ficticias para probar la importación
 data/fiscal/            Tarifas del ISR (art. 96 y RESICO) con su fuente, para el estimado del resumen
 data/fuentes/           Inter y Sora para el PDF de la factura (licencia OFL)
 data/sat/               Catálogos oficiales del SAT (códigos postales, regímenes, usos, claves de producto, unidades)
-prisma/                 Modelo de datos (30 tablas) y migraciones
+prisma/                 Modelo de datos (34 tablas) y migraciones
 scripts/                Herramienta del catálogo (validar, Excel→JSON, diferencias, importar, publicar), sembrar datos de prueba
-src/app/                Pantallas: inicio público, (cuenta) registro y entrar, app/ del profesional, admin/, datos/ (link del paciente)
+src/app/                Pantallas: inicio público, (cuenta) registro, entrar e invitación, app/ del profesional, admin/, datos/ (link del paciente)
 src/lib/catalogo/       Ediciones, índice, decisión por renglón, catálogo de la cuenta y expedientes de servicios
 src/lib/compras/        XML de compra seguro, GTIN, identificación de artículos, lotes y expedientes de productos
 src/lib/fiscal/         IVA por consultorio, motor de reglas al facturar y cobertura de las reglas
@@ -87,5 +87,8 @@ src/lib/sat/            RFC, códigos postales, revisión de sellos, lectura de 
 src/lib/pacientes/      Datos fiscales del paciente y links con vencimiento
 src/lib/facturacion/    Comprobante, XML, PDF, entrega y servicio de timbrado (simulador hasta el bloque 11)
 src/lib/auth.ts         Sesión, usuario actual y permisos por rol
-tests/                  Pruebas unitarias; tests/e2e/ las de punta a punta por bloque (node tests/e2e/bloque-7.cjs con la app corriendo; tests/e2e/catalogo-automatizado.cjs para compras, preguntas y expedientes)
+src/lib/plan.ts         Plan, prueba gratis y estado de la cuenta (plan-datos.ts: timbres y pagos; usuarios.ts: invitaciones)
+src/lib/ayuda/          Artículos del centro de ayuda y su buscador
+src/lib/admin/          Panel de administración: clientes, pagos registrados a mano, mensajes
+tests/                  Pruebas unitarias; tests/e2e/ las de punta a punta por bloque (node tests/e2e/bloque-7.cjs con la app corriendo; tests/e2e/catalogo-automatizado.cjs para compras, preguntas y expedientes; tests/e2e/bloque-9.cjs usa la base local para simular un plan vencido)
 ```

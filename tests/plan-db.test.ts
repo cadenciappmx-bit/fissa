@@ -1,0 +1,123 @@
+import { afterAll, beforeEach, describe, expect, it } from "vitest";
+import { cifrasAdmin, extenderPrueba, listaClientes, quitarPago, registrarPago, responderMensaje } from "@/lib/admin/clientes";
+import { cuentaDe, puedeFacturarNuevas, timbresDelPeriodo } from "@/lib/plan-datos";
+import { aceptarInvitacion, buscarInvitacion, cambiarUsuario, cancelarInvitacion, invitarUsuario } from "@/lib/usuarios";
+import { clientePruebas, crearProfesional, hayDb, vaciar } from "./ayuda/db";
+
+const db = clientePruebas();
+afterAll(() => db.$disconnect());
+
+const dia = (iso: string) => new Date(`${iso}T18:00:00Z`);
+const cifrar = (t: string) => `cifrado:${t}`;
+
+describe.skipIf(!hayDb)("plan, usuarios y administración en PostgreSQL", () => {
+  let pro: { id: string };
+  beforeEach(async () => {
+    await vaciar(db);
+    pro = await crearProfesional(db);
+    await db.profesional.update({ where: { id: pro.id }, data: { creado: dia("2026-10-01"), pruebaHasta: dia("2026-10-31") } });
+    await db.usuario.create({ data: { email: "duena@prueba.test", nombre: "Dueña", passwordHash: "x", rol: "DUENO", profesionalId: pro.id } });
+  });
+
+  it("invitación: un solo uso, vence, se cancela y no repite correos", async () => {
+    const ahora = dia("2026-12-01");
+    const r = await invitarUsuario(db, { profesionalId: pro.id, email: " Recepcion@Prueba.test ", nombre: "Rosa", rol: "RECEPCION", invitadoPor: "duena@prueba.test", cifrar, ahora });
+    expect(r.ok).toBe(true);
+    if (!r.ok) return;
+    expect(r.token).toMatch(/^[A-Za-z0-9_-]{43}$/);
+    const guardada = await db.invitacionUsuario.findUniqueOrThrow({ where: { id: r.invitacionId } });
+    expect(guardada.token).not.toBe(r.token); // solo el hash
+    expect(guardada.email).toBe("recepcion@prueba.test");
+
+    expect((await invitarUsuario(db, { profesionalId: pro.id, email: "recepcion@prueba.test", nombre: "Rosa", rol: "RECEPCION", invitadoPor: "x", cifrar, ahora })).ok).toBe(false);
+    expect((await invitarUsuario(db, { profesionalId: pro.id, email: "duena@prueba.test", nombre: "X", rol: "RECEPCION", invitadoPor: "x", cifrar, ahora })).ok).toBe(false);
+
+    expect((await buscarInvitacion(db, r.token, dia("2026-12-09"))).estado).toBe("vencida");
+    expect((await buscarInvitacion(db, "corto", ahora)).estado).toBe("no-existe");
+
+    const a = await aceptarInvitacion(db, { token: r.token, nombre: "Rosa Pérez", passwordHash: "hash", ahora: dia("2026-12-02") });
+    expect(a.ok).toBe(true);
+    const u = await db.usuario.findUniqueOrThrow({ where: { email: "recepcion@prueba.test" } });
+    expect(u).toMatchObject({ rol: "RECEPCION", profesionalId: pro.id, nombre: "Rosa Pérez" });
+    expect((await aceptarInvitacion(db, { token: r.token, nombre: "Otra", passwordHash: "hash", ahora: dia("2026-12-02") })).ok).toBe(false);
+
+    const r2 = await invitarUsuario(db, { profesionalId: pro.id, email: "socio@prueba.test", nombre: "Socio", rol: "PROFESIONAL_ADICIONAL", invitadoPor: "x", cifrar, ahora });
+    if (!r2.ok) throw new Error(r2.error);
+    expect(await cancelarInvitacion(db, pro.id, r2.invitacionId)).toBe(true);
+    expect((await aceptarInvitacion(db, { token: r2.token, nombre: "Socio", passwordHash: "h", ahora })).ok).toBe(false);
+  });
+
+  it("el dueño cambia a sus usuarios, nunca al dueño ni a los de otra cuenta; el adicional cuesta $99", async () => {
+    const otra = await crearProfesional(db, "MISC491214B86");
+    const ajena = await db.usuario.create({ data: { email: "ajena@prueba.test", nombre: "Ajena", passwordHash: "x", rol: "RECEPCION", profesionalId: otra.id } });
+    const recep = await db.usuario.create({ data: { email: "r@prueba.test", nombre: "R", passwordHash: "x", rol: "RECEPCION", profesionalId: pro.id } });
+    const dueno = await db.usuario.findFirstOrThrow({ where: { rol: "DUENO", profesionalId: pro.id } });
+
+    expect((await cambiarUsuario(db, { profesionalId: pro.id, usuarioId: ajena.id, cambio: { activo: false } })).ok).toBe(false);
+    expect((await cambiarUsuario(db, { profesionalId: pro.id, usuarioId: dueno.id, cambio: { activo: false } })).ok).toBe(false);
+    expect((await cuentaDe(db, pro.id, dia("2026-12-01"))).monto).toBe(199);
+
+    expect((await cambiarUsuario(db, { profesionalId: pro.id, usuarioId: recep.id, cambio: { rol: "PROFESIONAL_ADICIONAL" } })).ok).toBe(true);
+    expect((await cuentaDe(db, pro.id, dia("2026-12-01"))).monto).toBe(298);
+    await cambiarUsuario(db, { profesionalId: pro.id, usuarioId: recep.id, cambio: { activo: false } });
+    expect((await cuentaDe(db, pro.id, dia("2026-12-01"))).monto).toBe(199);
+    expect((await db.usuario.findUniqueOrThrow({ where: { id: ajena.id } })).activo).toBe(true);
+  });
+
+  it("pagos registrados a mano: cubren el mes, confirman el aviso y se pueden quitar", async () => {
+    expect(await puedeFacturarNuevas(db, pro.id, dia("2026-11-20"))).toBe(false);
+    const aviso = await db.mensajeAyuda.create({
+      data: { profesionalId: pro.id, usuarioEmail: "duena@prueba.test", tema: "pago", asunto: "Aviso de pago", mensaje: "Transferí", datos: { periodo: "2026-11", monto: 199, referencia: "ABC123" } },
+    });
+    const dueno = await registrarPago(db, { profesionalId: pro.id, periodo: "2026-11", monto: 199, fechaPago: dia("2026-11-19"), referencia: "ABC123", registradoPor: "admin@fissa.local", avisoId: aviso.id });
+    expect(dueno?.email).toBe("duena@prueba.test");
+    expect(await puedeFacturarNuevas(db, pro.id, dia("2026-11-20"))).toBe(true);
+    expect((await cuentaDe(db, pro.id, dia("2026-11-20"))).estado.estado).toBe("ACTIVA");
+    expect(await db.mensajeAyuda.findUniqueOrThrow({ where: { id: aviso.id } })).toMatchObject({ estado: "RESPONDIDO", respondidoPor: "admin@fissa.local" });
+
+    // Corregir el mismo mes no duplica
+    await registrarPago(db, { profesionalId: pro.id, periodo: "2026-11", monto: 0, fechaPago: dia("2026-11-19"), registradoPor: "admin@fissa.local" });
+    expect(await db.suscripcion.count({ where: { profesionalId: pro.id } })).toBe(1);
+    await expect(registrarPago(db, { profesionalId: pro.id, periodo: "2026-13", monto: 199, fechaPago: dia("2026-11-19"), registradoPor: "a" })).rejects.toThrow();
+
+    expect(await quitarPago(db, pro.id, "2026-11")).toBe(true);
+    expect(await puedeFacturarNuevas(db, pro.id, dia("2026-11-20"))).toBe(false);
+  });
+
+  it("extender la prueba suma desde su fin o desde hoy", async () => {
+    const hasta = await extenderPrueba(db, pro.id, 15, dia("2026-10-20"));
+    expect(hasta.toISOString()).toBe(dia("2026-11-15").toISOString());
+    const despues = await extenderPrueba(db, pro.id, 7, dia("2026-12-01"));
+    expect(despues.toISOString()).toBe(dia("2026-12-08").toISOString());
+    await expect(extenderPrueba(db, pro.id, 0)).rejects.toThrow();
+  });
+
+  it("timbres del mes y el panel de clientes", async () => {
+    const consultorio = await db.consultorio.create({ data: { profesionalId: pro.id, nombre: "Roma", codigoPostal: "06700" } });
+    const base = { profesionalId: pro.id, consultorioId: consultorio.id, serie: "A", formaPago: "28", metodoPago: "PUE" as const, usoCfdi: "S01", subtotal: 100, ivaTrasladado: 16, isrRetenido: 0, ivaRetenido: 0, total: 116 };
+    await db.factura.create({ data: { ...base, folio: 1, estado: "TIMBRADA", timbrada: dia("2026-12-02") } });
+    await db.factura.create({ data: { ...base, folio: 2, estado: "CANCELADA", timbrada: dia("2026-12-03") } }); // se timbró: cuenta
+    await db.factura.create({ data: { ...base, folio: 3, estado: "TIMBRADA", timbrada: dia("2026-11-30") } }); // otro mes
+    const ppd = await db.factura.create({ data: { ...base, folio: 4, metodoPago: "PPD" as const, formaPago: "99", estado: "TIMBRADA", timbrada: dia("2026-12-04") } });
+    await db.pago.create({ data: { facturaId: ppd.id, monto: 50, fecha: dia("2026-12-05"), formaPago: "03", saldoAnterior: 116, saldoInsoluto: 66, uuidComplemento: "U1", timbrado: dia("2026-12-05") } });
+    await db.factura.create({ data: { ...base, folio: 5, estado: "BORRADOR" } });
+
+    expect((await timbresDelPeriodo(db, "2026-12", pro.id)).get(pro.id)).toBe(4);
+
+    const ahora = dia("2026-12-10");
+    const clientes = await listaClientes(db, ahora);
+    expect(clientes).toHaveLength(1);
+    expect(clientes[0]).toMatchObject({ timbres: 4, monto: 199, email: "duena@prueba.test", ultimoPago: null });
+    expect(clientes[0].estado.estado).toBe("VENCIDA");
+    await registrarPago(db, { profesionalId: pro.id, periodo: "2026-12", monto: 199, fechaPago: ahora, registradoPor: "a" });
+    const c = await cifrasAdmin(db, await listaClientes(db, ahora), ahora);
+    expect(c).toMatchObject({ clientes: 1, activos: 1, vencidas: 0, cobrado: 199, timbres: 4, costoTimbres: 2.4 });
+  });
+
+  it("responder un mensaje de ayuda", async () => {
+    const m = await db.mensajeAyuda.create({ data: { profesionalId: pro.id, usuarioEmail: "duena@prueba.test", asunto: "Duda", mensaje: "¿Cómo cancelo?" } });
+    await expect(responderMensaje(db, { id: m.id, respuesta: " ", por: "admin" })).rejects.toThrow();
+    expect(await responderMensaje(db, { id: m.id, respuesta: "Desde el detalle de la factura.", por: "admin" })).toEqual({ para: "duena@prueba.test", asunto: "Duda" });
+    expect(await db.mensajeAyuda.findUniqueOrThrow({ where: { id: m.id } })).toMatchObject({ estado: "RESPONDIDO", respuesta: "Desde el detalle de la factura." });
+  });
+});

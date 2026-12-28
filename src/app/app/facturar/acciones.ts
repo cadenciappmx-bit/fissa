@@ -4,6 +4,7 @@ import { redirect } from "next/navigation";
 import { refresh } from "next/cache";
 import { z } from "zod";
 import { requerirProfesional } from "@/lib/auth";
+import { MENSAJE_VENCIDA, puedeFacturarNuevas } from "@/lib/plan-datos";
 import { db } from "@/lib/db";
 import { SinCatalogo } from "@/lib/catalogo/servidor";
 import { calcular, renglonesDeCaptura, renglonesParaGuardar, timbrarBorrador, totalesParaGuardar } from "@/lib/facturacion/emitir";
@@ -45,6 +46,9 @@ export async function facturar(_: EstadoFacturar, form: FormData): Promise<Estad
   } catch {
     return { error: "No entendimos la factura. Recarga la página e intenta de nuevo." };
   }
+
+  // Con el plan vencido no se hacen facturas nuevas; corregir una ya timbrada sí (es una obligación).
+  if (!datos.corrige && !(await puedeFacturarNuevas(db, profesional.id))) return { error: MENSAJE_VENCIDA };
 
   const emisor = await db.profesional.findUniqueOrThrow({ where: { id: profesional.id } });
   const consultorio = await db.consultorio.findFirst({ where: { id: datos.consultorioId, profesionalId: profesional.id, activo: true } });

@@ -12,8 +12,8 @@ Once bloques, en orden; cada uno se termina antes de abrir el siguiente. Todo co
 | 6 | Entregar: PDF y XML de prueba, Mailpit, WhatsApp, descargas | Hecho |
 | 7 | Factura global, pagos pendientes con complemento, cancelaciones | Hecho |
 | 8 | Resumen del mes y deducibles del paciente | Hecho |
-| 9 | Ayuda, usuario de recepción, panel de administración, suscripciones | Siguiente |
-| 10 | Pruebas: un caso por concepto y regla, más errores | Pendiente |
+| 9 | Ayuda, usuario de recepción, panel de administración, suscripciones | Hecho |
+| 10 | Pruebas: un caso por concepto y regla, más errores | Siguiente |
 | 11 | FacturAPI: modo de pruebas y luego producción | Pendiente |
 
 ## Bloques 1 y 2: lo que quedó
@@ -341,3 +341,77 @@ Detalle completo en [catalogo.md](catalogo.md).
 
 - La tarifa del art. 96 es la del Anexo 8 de la RMF 2023. Hay que confirmar cada enero si el Anexo 8 del año la actualizó (`data/fiscal/isr.json`, campo `por_verificar`).
 - El tope anual de deducciones personales (5 UMA o 15% de los ingresos) lo aplica el paciente en su declaración. Fissa no conoce sus ingresos.
+
+## Bloque 9: lo que quedó
+
+- **Plan** (`src/lib/plan.ts`):
+  - **Precio:** $199 al mes con facturas ilimitadas y uso justo de 300 timbres al mes, más $99 por cada profesional adicional activo. Recepción va incluida.
+  - **Prueba gratis:** sin tarjeta, dura al menos 30 días y termina con el mes en que se cumplen. Así los meses pagados empiezan justo donde acaba la prueba.
+  - **Meses pagados:** cada uno cubre su mes de calendario, cortado a medianoche del centro de México.
+  - **Estados de la cuenta:**
+
+    | Estado | Qué pasa |
+    | --- | --- |
+    | En prueba | Puede facturar |
+    | Al corriente | Puede facturar |
+    | Por pagar | 10 días de gracia: puede seguir facturando |
+    | Vencida | No se hacen facturas nuevas |
+
+  - **Cuenta vencida:** se bloquea en la pantalla y en el servidor. Sí puede rehacer una factura, cancelar, registrar pagos de pacientes (complementos), la factura global y las descargas, porque son obligaciones del profesional.
+  - **Pago atrasado:** se paga el mes en curso; los meses sin usar no se cobran.
+- **Configuración** (`/app/configuracion`):
+  - **Dueño:**
+    - Ve su plan: estado, cuánto paga, hasta cuándo y las facturas del mes.
+    - Pagar: ve cómo transferir y avisa «Ya transferí» con la referencia. La CLABE se pone al publicar con `PAGO_BANCO`, `PAGO_CLABE` y `PAGO_BENEFICIARIO`; en local la pantalla no inventa datos.
+    - Ve sus pagos registrados.
+    - Usuarios: invita, cambia de rol, desactiva y activa a los usuarios de su cuenta.
+    - Tiene enlaces a sus datos para facturar.
+  - **Todos los usuarios:** cambian su contraseña.
+- **Invitaciones** (`src/lib/usuarios.ts`):
+  - El dueño invita a recepción o a un profesional adicional con nombre y correo.
+  - **El link:**
+    - Lleva un token de 256 bits; se guardan solo su hash y una copia cifrada para volver a copiarlo.
+    - Vence en 7 días, sirve una sola vez aunque lleguen dos a la vez, y se puede cancelar.
+  - **Correo:** a la persona invitada le llega por correo con el botón «Crear mi contraseña». El dueño también puede copiar el link.
+  - **Al aceptar:** la persona pone su nombre y contraseña y entra directo, en `/invitacion/<token>`, que no se indexa.
+  - **Límites:**
+    - Hasta 10 usuarios por cuenta.
+    - No se repite un correo que ya tiene cuenta.
+    - El dueño nunca se cambia a sí mismo ni a usuarios de otra cuenta.
+  - **Desactivar:** un usuario desactivado pierde la sesión en su siguiente clic.
+- **Centro de ayuda** (`/app/ayuda`):
+  - **Artículos:** 18 respuestas fijas escritas en el tono de fissa (`src/lib/ayuda/articulos.ts`), en seis temas. Cada una lleva un botón a la pantalla donde se hace.
+  - **Buscador:** es local, sin IA de pago. Encuentra sin acentos, en plural y con sinónimos («e.firma», «recepcionista», «no quiere factura»).
+  - **Recepción** no ve los artículos del dueño (sellos, alta, plan, usuarios).
+  - **«Escríbenos»:**
+    - El mensaje llega al panel de administración, con un límite de 10 al día por usuario.
+    - La respuesta se ve en «Tus mensajes» y llega por correo.
+  - Al pie, la nota de que la ayuda no sustituye a un contador.
+- **Panel de administración** (`/admin`):
+  - **Clientes:**
+    - Cifras del mes: clientes por estado, lo cobrado y los timbres con su costo estimado ($0.60 cada uno). Avisa cuántos clientes pasan el uso justo.
+    - Filtro por estado.
+    - Tabla con estado, cuánto paga, último pago, timbres del mes y usuarios.
+  - **Ficha del cliente** (`/admin/clientes/<id>`):
+    - Avisos de pago con la referencia ya puesta y «Confirmar este pago».
+    - Registrar un pago, con 0 para cortesía; se puede corregir o quitar. Al cliente le llega la confirmación por correo.
+    - Extender la prueba.
+    - Usuarios, timbres de los últimos 6 meses y nota interna.
+  - **Mensajes** (`/admin/mensajes`): sin responder y respondidos. Los avisos de pago se confirman desde la ficha.
+- **Timbres del mes**: facturas timbradas (aunque después se cancelen), facturas globales y complementos de pago.
+- **Avisos del plan** arriba de cada pantalla:
+  - Al dueño: los últimos 5 días de prueba, «por pagar» y «vencido».
+  - A los demás usuarios: solo «vencido», con «avísale al dueño».
+
+### Decisiones de implementación
+
+- Configuración se volvió visible para todos los usuarios, porque cada quien cambia su contraseña ahí. Sus otras secciones son solo del dueño.
+- El profesional adicional factura con los datos y sellos de la cuenta, igual que en los bloques anteriores. Atender a profesionales con su propio RFC sería otra cuenta.
+- Los timbres usados son los de fissa. Con FacturAPI (bloque 11) se pueden cruzar con su reporte.
+
+### Por revisar antes de lanzar
+
+- **Facturar la suscripción:** sigue «por decidir» en el documento maestro, porque falta el alta en el SAT de quien cobra. La pantalla no promete factura.
+- **Pasarela de pago con tarjeta:** cuando haya volumen.
+- **Recuperar contraseña por correo y límite de intentos al entrar:** siguen pendientes desde el bloque 4. Por ahora la ayuda dice que escriban desde otro usuario de la cuenta.
+- **Logo del profesional en el PDF:** pendiente del bloque 6. Se puede agregar en Configuración cuando se decida dónde guardar las imágenes.

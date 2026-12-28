@@ -48,6 +48,7 @@ export default async function InicioApp({ searchParams }: PageProps<"/app">) {
 
   return (
     <div className="space-y-6">
+      {parametros.bienvenida && <Aviso tipo="info" titulo="Ya estás dentro">Te damos la bienvenida a la cuenta de {profesional.nombre}. En Ayuda encuentras cómo hacer cada cosa.</Aviso>}
       {parametros["sin-permiso"] && <Aviso tipo="aviso">Tu usuario no tiene permiso para entrar a esa sección.</Aviso>}
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>

@@ -421,6 +421,8 @@ model Profesional {
   titulo             TituloProfesional? // lo declara el profesional; la profesión no lo implica
   cedula             String? // cédula profesional
   vendeProductos     Boolean? // null: aún no lo dice
+  pruebaHasta        DateTime? // fin de la prueba gratis (30 días desde el registro)
+  notaAdmin          String? // nota interna de administración de Fissa
   creado             DateTime           @default(now())
 
   usuarios       Usuario[]
@@ -437,6 +439,8 @@ model Profesional {
   suscripciones  Suscripcion[]
   gastos         GastoMes[]
   deducibles     EnvioDeducibles[]
+  invitaciones   InvitacionUsuario[]
+  mensajes       MensajeAyuda[]
 }
 
 model Usuario {
@@ -853,15 +857,19 @@ model FacturaGlobal {
   @@index([profesionalId, inicio])
 }
 
+// Un mes pagado del plan. Al lanzar se cobra por transferencia y administración lo registra a mano.
 model Suscripcion {
   id            String      @id @default(cuid())
   profesionalId String
   profesional   Profesional @relation(fields: [profesionalId], references: [id], onDelete: Cascade)
   periodo       String // «2026-12»
-  monto         Decimal     @db.Decimal(12, 2)
+  monto         Decimal     @db.Decimal(12, 2) // 0 = cortesía
   pagado        Boolean     @default(false)
   fechaPago     DateTime?
+  referencia    String? // referencia o rastreo de la transferencia
+  registradoPor String?
   nota          String?
+  creado        DateTime    @default(now())
 
   @@unique([profesionalId, periodo])
 }
@@ -899,4 +907,51 @@ model EnvioDeducibles {
   creado         DateTime    @default(now())
 
   @@unique([pacienteId, anio])
+}
+
+// Invitación a un usuario adicional de la cuenta (recepción o profesional adicional). El link es de un solo uso,
+// vence y lleva un token de 256 bits del que solo se guarda el hash (y una copia cifrada para volver a copiarlo).
+model InvitacionUsuario {
+  id            String      @id @default(cuid())
+  profesionalId String
+  profesional   Profesional @relation(fields: [profesionalId], references: [id], onDelete: Cascade)
+  email         String
+  nombre        String
+  rol           Rol
+  token         String      @unique // hash
+  cifrado       String
+  vence         DateTime
+  usada         DateTime?
+  cancelada     DateTime?
+  invitadoPor   String
+  creado        DateTime    @default(now())
+
+  @@index([profesionalId])
+}
+
+enum EstadoMensaje {
+  ABIERTO
+  RESPONDIDO
+}
+
+// «Escríbenos» del centro de ayuda: lo responde administración y el usuario ve la respuesta en Ayuda.
+model MensajeAyuda {
+  id            String        @id @default(cuid())
+  profesionalId String
+  profesional   Profesional   @relation(fields: [profesionalId], references: [id], onDelete: Cascade)
+  usuarioId     String?
+  usuarioEmail  String
+  tema          String        @default("ayuda") // «ayuda» o «pago» (aviso de transferencia del plan)
+  asunto        String
+  mensaje       String
+  pagina        String? // desde dónde escribió
+  datos         Json? // en un aviso de pago: { periodo, monto, referencia }
+  estado        EstadoMensaje @default(ABIERTO)
+  respuesta     String?
+  respondidoPor String?
+  respondido    DateTime?
+  creado        DateTime      @default(now())
+
+  @@index([estado, creado])
+  @@index([profesionalId])
 }

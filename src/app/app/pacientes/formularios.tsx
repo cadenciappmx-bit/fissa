@@ -103,7 +103,7 @@ export function FormularioCrearLink({
   );
 }
 
-export function CopiarLink({ url }: { url: string }) {
+export function CopiarLink({ url, etiqueta = "Link para el paciente" }: { url: string; etiqueta?: string }) {
   const [copiado, setCopiado] = useState(false);
   async function copiar() {
     try {
@@ -119,7 +119,7 @@ export function CopiarLink({ url }: { url: string }) {
       <input
         readOnly
         value={url}
-        aria-label="Link para el paciente"
+        aria-label={etiqueta}
         onFocus={(e) => e.target.select()}
         className="min-w-0 flex-1 rounded-xl border border-linea bg-hueso px-3 py-2.5 text-sm text-gris"
       />

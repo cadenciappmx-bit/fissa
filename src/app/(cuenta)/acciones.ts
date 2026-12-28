@@ -6,6 +6,7 @@ import { cerrarSesion, cifrarContrasena, compararContrasena, iniciarSesion } fro
 import { db } from "@/lib/db";
 import { agregarServiciosDePlantilla } from "@/lib/catalogo/cuenta";
 import { indiceVigenteONulo } from "@/lib/catalogo/servidor";
+import { finDePrueba } from "@/lib/plan";
 import { profesionPorClave } from "@/lib/profesiones";
 
 export type EstadoFormulario = {
@@ -47,7 +48,7 @@ export async function registrar(_: EstadoFormulario, form: FormData): Promise<Es
       nombre,
       passwordHash,
       rol: "DUENO",
-      profesional: { create: { nombre, profesion } },
+      profesional: { create: { nombre, profesion, pruebaHasta: finDePrueba(new Date()) } },
     },
     select: { id: true, rol: true, profesionalId: true },
   });

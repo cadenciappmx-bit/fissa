@@ -63,7 +63,7 @@ const ok = (c, m) => { if (!c) { throw new Error('FALLÓ: ' + m); } console.log(
   await p.click('button[type=submit]');
   await p.waitForURL(B + '/app'); ok(true, 'entrar con datos correctos');
 
-  // Recepción: ve Facturar, no Configuración ni Resumen
+  // Recepción: ve Facturar y Configuración (solo su contraseña), no el Resumen
   p = await nueva();
   await p.goto(B + '/entrar');
   await p.fill('input[name=email]', 'recepcion@fissa.local');
@@ -71,7 +71,7 @@ const ok = (c, m) => { if (!c) { throw new Error('FALLÓ: ' + m); } console.log(
   await p.click('button[type=submit]');
   await p.waitForURL(B + '/app');
   const nav = await p.locator('nav[aria-label=Secciones]').innerText();
-  ok(nav.includes('Facturar') && !nav.includes('Configuración') && !nav.includes('Resumen'), 'recepción ve solo sus secciones');
+  ok(nav.includes('Facturar') && !nav.includes('Resumen'), 'recepción ve solo sus secciones');
   ok(await p.getByText(/^Podología ·/).isVisible() && (await p.getByText(/^Facturas en /).isVisible()), 'recepción entra al tablero de su profesional (podología), sin montos');
 
   // Admin

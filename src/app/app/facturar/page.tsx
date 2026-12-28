@@ -9,10 +9,13 @@ import { emisorParaMotor } from "@/lib/facturacion/emitir";
 import { datosCompletos, personaDeRfc } from "@/lib/pacientes/datos";
 import { Facturar, type ConceptoUI, type CorrigeUI, type PacienteUI } from "./facturar";
 
+import { MENSAJE_VENCIDA, puedeFacturarNuevas } from "@/lib/plan-datos";
+import { puede } from "@/lib/permisos";
+
 export const metadata: Metadata = { title: "Facturar" };
 
 export default async function PaginaFacturar({ searchParams }: PageProps<"/app/facturar">) {
-  const { profesional: sesion } = await requerirProfesional("facturar");
+  const { usuario: sesionUsuario, profesional: sesion } = await requerirProfesional("facturar");
   const parametros = await searchParams;
   const profesional = await db.profesional.findUniqueOrThrow({ where: { id: sesion.id } });
 
@@ -24,6 +27,17 @@ export default async function PaginaFacturar({ searchParams }: PageProps<"/app/f
           Faltan tus precios, tus consultorios o tus datos fiscales y sellos.
         </Aviso>
         <BotonLink href="/app/alta">Terminar mi alta</BotonLink>
+      </div>
+    );
+  }
+
+  // Con el plan vencido no se hacen facturas nuevas; rehacer una ya timbrada sí.
+  if (typeof parametros.corrige !== "string" && !(await puedeFacturarNuevas(db, profesional.id))) {
+    return (
+      <div className="space-y-4">
+        <h1 className="text-2xl font-semibold">Facturar</h1>
+        <p className="text-gris">{MENSAJE_VENCIDA}</p>
+        {puede(sesionUsuario.rol, "configuracion") ? <BotonLink href="/app/configuracion">Ver cómo pagar</BotonLink> : <p className="text-gris">Avísale al dueño de la cuenta.</p>}
       </div>
     );
   }

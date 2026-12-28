@@ -11,3 +11,7 @@ export function fechaConHora(fecha: Date): string {
 
 /** Cierra una frase con punto sin repetirlo («… a las 6:39 p.m.» no lleva otro). */
 export const conPunto = (texto: string) => (texto.endsWith(".") ? texto : `${texto}.`);
+
+export function fechaConAnio(fecha: Date): string {
+  return fecha.toLocaleDateString("es-MX", { day: "numeric", month: "long", year: "numeric", timeZone: ZONA });
+}
