@@ -15,7 +15,7 @@ const ok = (c, m) => { if (!c) { throw new Error('FALLÓ: ' + m); } console.log(
   // Landing
   let p = await nueva({ deviceScaleFactor: 2 });
   await p.goto(B + '/');
-  ok(await p.getByText('Factura tu consulta en dos clics').first().isVisible(), 'landing muestra la promesa');
+  ok(await p.getByText('Factura antes de').first().isVisible(), 'landing muestra la promesa');
   await p.screenshot({ path: out + 'landing.png', fullPage: true });
 
   // Registro con errores

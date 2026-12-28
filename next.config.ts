@@ -7,6 +7,8 @@ const nextConfig: NextConfig = {
     // La constancia de situación fiscal que sube el paciente (máximo 3 MB, más el sobre del formulario).
     serverActions: { bodySizeLimit: "4mb" },
   },
+  // Fotos y objetos de la landing: se reducen al tamaño en pantalla con calidad 90 para no perder detalle.
+  images: { qualities: [75, 90] },
   turbopack: {
     rules: {
       "*.css": {

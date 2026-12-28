@@ -32,6 +32,10 @@ Cuentas de ejemplo después de sembrar:
 | recepcion@fissa.local | fissa1234 | Recepción de la misma podóloga |
 | admin@fissa.local | la imprime `db:sembrar` (o fija `ADMIN_PASSWORD`) | Administración de Fissa |
 
+## Landing pública
+
+La página de inicio (`/`) reproduce el diseño aprobado; se personaliza con `?profesion=psicologia`. Detalle en [docs/landing.md](docs/landing.md).
+
 ## Aviso de privacidad y términos
 
 Borradores en `src/lib/legal.ts` (páginas `/privacidad` y `/terminos`). Antes de cobrar los debe revisar un abogado: ver [docs/legal.md](docs/legal.md).

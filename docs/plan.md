@@ -546,3 +546,10 @@ La matriz completa, en palabras, está en [`docs/matriz-de-pruebas.md`](matriz-d
   - quien conozca un correo puede pausar esa cuenta 15 minutos a propósito; la persona puede recuperar su contraseña para entrar antes.
 - **Pruebas:** `tests/acceso-db.test.ts` y `tests/e2e/recuperar-y-limites.cjs` (20 comprobaciones, con el correo real en Mailpit).
 
+## Landing pública (diseño aprobado)
+
+- Se reprodujo en `/` el diseño del paquete `Fissa_para_Claude_Landing`: primera pantalla con foto y factura enviada, selector de profesiones, demo en el celular, bloque fiscal, precio con calculadora, preguntas, cierre y pie.
+- Se personaliza con `?profesion=`, con estilos encapsulados y las fuentes e imágenes originales.
+- «Entrar» y «Crear cuenta» llevan a los flujos reales; el registro recibe la profesión elegida.
+- Detalle, diferencias con la referencia y lo que falta confirmar (si los $199 incluyen IVA): `docs/landing.md`.
+

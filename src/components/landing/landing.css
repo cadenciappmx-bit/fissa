@@ -1,0 +1,292 @@
+/*
+ * Landing pública de Fissa (diseño aprobado en Fissa_para_Claude_Landing/codigo/landing.css).
+ * Todos los selectores van bajo .landing para no tocar el resto de la app. Convertido del original
+ * con un prefijo uniforme, que conserva el orden de la cascada; las fuentes son variables de next/font/local.
+ */
+
+/* El diseño parte de los estilos del navegador, no del reinicio de Tailwind: se recuperan dentro de la landing.
+   Sin especificidad, para que cualquier regla del diseño gane. Los SVG quedan fuera para no perder sus atributos. */
+:where(.landing *:not(svg, svg *)){all:revert}
+/* Tailwind pone los SVG como bloque; en el navegador (y en el diseño) son en línea. */
+.landing svg{display:inline}
+/* next/image pone width y height en el <img>; el diseño cuenta con el tamaño natural de cada imagen. */
+.landing img{width:auto;height:auto}
+.landing{-webkit-font-smoothing:auto;-moz-osx-font-smoothing:auto;flex:1 0 auto;min-height:100%}
+
+.landing *{box-sizing:border-box}
+html:has(.landing){scroll-behavior:smooth;scroll-padding-top:16px}
+.landing{--g:#0b6e5b;--dk:#15201c;--m:#e3f1ec;--gray:#53635c;--border:#dae5df;--bone:#f6f9f6;margin:0;color:var(--dk);background:var(--bone);font:500 16px/1.52 var(--fl-inter),Arial,sans-serif;letter-spacing:-.025em}
+.landing button,.landing a,.landing select{font:inherit;letter-spacing:inherit;cursor:pointer;text-decoration:none;color:inherit}
+.landing button{background:none;border:0;padding:0}
+.landing button,.landing a{touch-action:manipulation;transition:color .18s,background .18s,transform .18s}
+.landing button:disabled{opacity:.4;cursor:default}
+.landing :focus-visible{outline:3px solid #399f8c;outline-offset:4px}
+.landing img{display:block;max-width:100%}
+.landing svg{vertical-align:middle;flex-shrink:0}
+.landing button,.landing a,.landing .row,.landing .tools,.landing nav,.landing .actions,.landing .micro,.landing .eyebrow,.landing .quantity,.landing .change,.landing .pair{display:inline-flex;align-items:center;justify-content:center;gap:9px}
+.landing .wrap{width:min(1168px,88%);margin-inline:auto}
+.landing .spread,.landing header,.landing footer,.landing .topline{display:flex;align-items:center;justify-content:space-between;gap:15px}
+.landing .logo{width:126px}
+.landing header{height:94px}
+.landing nav,.landing .tools,.landing header button{font-size:15px;font-weight:600}
+.landing nav{gap:clamp(22px,3vw,44px)}
+.landing nav svg,.landing .change svg{width:16px}
+.landing nav button{gap:5px}
+.landing .tools{gap:26px}
+.landing .mobile{display:none}
+.landing .btn{background:var(--g);color:white;border-radius:50px;padding:16px 26px;gap:12px;font-weight:600;font-size:16px;letter-spacing:-.023em}
+.landing .tools .btn{font-size:15px;padding:12px 21px}
+.landing .tools .btn svg{width:17px}
+.landing .btn:hover{background:#075345;transform:translateY(-2px)}
+.landing .link{color:var(--g);font-size:15px;font-weight:600}
+.landing .link svg{width:18px}
+.landing a:hover:not(.btn),.landing nav button:hover,.landing .link:hover{color:#129679}
+.landing .hero,.landing .demo,.landing .price,.landing .tax .wrap{display:grid;grid-template-columns:1fr 1fr;gap:6%;align-items:center}
+.landing .hero{grid-template-columns:1.025fr 1fr;gap:4%;padding:40px 0 88px}
+.landing .eyebrow{font-size:12px;letter-spacing:.115em;text-transform:uppercase;color:var(--g);font-weight:700;gap:11px}
+.landing .eyebrow:before{content:"";width:31px;height:2px;background:currentColor}
+.landing h1,.landing h2,.landing h3,.landing .cost{font-family:var(--fl-sora),Arial,sans-serif;letter-spacing:-.06em;line-height:1.09;margin:0}
+.landing h1{font-size:clamp(40px,4.95vw,66px);margin:22px 0}
+.landing h1 span,.landing h2 span{color:var(--g);display:block}
+.landing p{color:var(--gray);margin:0;line-height:1.6}
+.landing .intro p{font-size:clamp(17px,1.42vw,20px);max-width:480px;font-weight:400}
+.landing .actions{margin:31px 0 17px;gap:28px}
+.landing .actions .btn svg{width:22px;height:22px}
+.landing .actions .link{color:#274b41;font-size:16px}
+.landing .micro{display:flex;justify-content:flex-start;gap:7px;color:var(--gray);font:500 13px var(--fl-inter);letter-spacing:-.015em}
+.landing .micro svg{width:16px;color:var(--g)}
+.landing .micro i{height:3px;width:3px;border-radius:50%;background:var(--gray);margin:0 3px}
+.landing .visual{height:clamp(425px,37vw,494px);position:relative}
+.landing .visual>img{width:100%;height:100%;object-fit:cover;object-position:65% 50%;border-radius:26px 106px 26px 26px;background:var(--m)}
+.landing .ray{position:absolute;top:-13px;right:-23px;transform:rotate(9deg)}
+.landing .receipt{position:absolute;left:-7%;bottom:7%;background:white;box-shadow:0 14px 45px #052e222c;border-radius:20px;padding:19px 21px;width:276px;letter-spacing:-.03em}
+.landing .row{gap:13px}
+.landing .status{width:42px;height:42px;background:var(--g);color:white;display:grid;place-items:center;border-radius:50%;flex-shrink:0}
+.landing .status svg{stroke-width:2.7;width:23px;height:23px}
+.landing strong{font-weight:700}
+.landing .receipt strong{font-size:17px}
+.landing small{font-size:13px;color:var(--gray);display:block}
+.landing .pair{justify-content:space-between;display:flex;border-top:1px dashed #c9d8d1;padding-top:12px;margin-top:14px;font-size:13px}
+.landing .pair b{color:var(--g);font-weight:700}
+.landing .picker{background:white;padding:44px 0 52px;border-block:1px solid #eaf0ec}
+.landing .picker h2{font-size:clamp(24px,2.1vw,29px);letter-spacing:-.045em}
+.landing .tabs{display:grid;grid-template-columns:repeat(6,1fr);gap:13px;margin-top:24px}
+.landing .tabs button{flex-direction:column;position:relative;padding:12px 4px 15px;border-radius:18px;border:1px solid var(--border);gap:6px;font-weight:600;font-size:15px}
+.landing .tabs button:is(:hover,[aria-pressed=true]){background:#ebf7f0;color:var(--g);border-color:#5b9f8e}
+.landing .tabs button:hover{transform:translateY(-3px)}
+.landing .tabs button[aria-pressed=true]:after{content:'✓';background:var(--g);color:white;border-radius:100%;position:absolute;top:10px;right:10px;width:18px;height:18px;font-size:12px}
+.landing .tabs img{width:88px;height:66px;object-fit:contain;filter:drop-shadow(0 4px 5px #17554315)}
+.landing .demo,.landing .price{padding:92px 0;gap:9%}
+.landing h2{font-size:clamp(34px,3.5vw,49px)}
+.landing .eyebrow+h2{margin:17px 0 22px}
+.landing .change{background:var(--m);color:var(--g);font-weight:600;border-radius:40px;padding:9px 16px;gap:12px;font-size:15px}
+.landing .change:hover{background:#d4e9e0}
+.landing #steps>div{display:flex;gap:17px;align-items:start;margin-top:26px}
+.landing #steps i{font:600 15px var(--fl-inter);color:var(--g);background:#e2eee8;border-radius:50%;width:34px;height:34px;display:grid;place-items:center;flex-shrink:0}
+.landing #steps .active i{background:var(--g);color:white}
+.landing #steps strong{display:block;font-size:19px}
+.landing #steps p{font-size:16px;font-weight:400;margin-top:3px}
+.landing .stage{border-radius:34px;background:radial-gradient(circle at 50% 65%,#a3d9c9 0 40%,#bde8d9 40.2% 56%,#d2eee2 56.2% 72%,#e0f4ea 72.2%);padding:35px 0 20px;display:grid;justify-items:center;gap:20px}
+.landing .stage>small{color:#315b50;font-size:12px}
+.landing h3{font-size:24px;letter-spacing:-.045em}
+.landing .phone .btn{width:100%}
+.landing #flow .spread{gap:6px}
+.landing #flow .summary small:last-child{color:var(--g)}
+.landing #flow .choices{display:grid}
+.landing #flow .choices button{border:1px solid var(--border);justify-content:flex-start}
+.landing #flow .choices button[aria-pressed=true]{border-color:var(--g);background:var(--m);color:var(--g)}
+.landing #flow .link{width:100%}
+.landing #flow .status{margin-inline:auto}
+.landing #flow .done{text-align:center}
+.landing .tax{background:linear-gradient(125deg,var(--g),#073f35);color:white;padding:54px 0}
+.landing .tax .wrap{grid-template-columns:1.5fr 1fr}
+.landing .tax .eyebrow,.landing .tax .link{color:#abf5d6}
+.landing .tax .eyebrow{gap:6px}
+.landing .tax h2{font-size:clamp(32px,3.15vw,44px);max-width:600px}
+.landing .tax p{color:#f2fff9;font-size:18px;max-width:570px}
+.landing .tax .condition{font-size:14px;color:#c9e8df;margin-top:10px}
+.landing .tax .link{margin-top:19px}
+.landing .tax img{max-height:265px;max-width:86%;margin:auto;filter:drop-shadow(0 17px 22px #001c1544)}
+.landing .price p{font-weight:400;max-width:410px;font-size:17px}
+.landing .price ul{padding:0;list-style:none;margin:24px 0 0}
+.landing .price li{margin-top:11px}
+.landing .price li svg{color:var(--g);margin-right:10px}
+.landing .plan{background:white;border:1px solid var(--border);border-radius:25px;padding:36px 40px;box-shadow:0 12px 40px #0b6e5b09}
+.landing .plan>b{color:var(--g);font-size:18px}
+.landing .cost{font-size:60px;margin:12px 0}
+.landing .cost small{display:inline;font:500 16px var(--fl-inter);letter-spacing:-.015em}
+.landing .plan hr{border:0;border-top:1px solid var(--border);margin:22px 0}
+.landing .plan .spread{margin:15px 0}
+.landing .quantity{border:1px solid var(--border);border-radius:24px}
+.landing .quantity button{width:38px;height:38px}
+.landing .quantity svg{width:16px}
+.landing .plan .btn{width:100%;margin:9px 0 13px}
+.landing .plan>small{text-align:center}
+.landing #faq{background:white;padding:75px 0}
+.landing #faq .wrap{display:grid;grid-template-columns:1fr 1.6fr;gap:9%}
+.landing #faq h2{font-size:38px}
+.landing details{border-bottom:1px solid var(--border)}
+.landing summary{list-style:none;display:flex;justify-content:space-between;gap:16px;cursor:pointer;padding:18px 0;font-size:17px;font-weight:600}
+.landing summary::-webkit-details-marker{display:none}
+.landing summary:after{content:'+';color:var(--g);font-size:23px;line-height:1}
+.landing details[open] summary:after{content:'−'}
+.landing details p{padding:0 22px 21px 0;font-weight:400}
+.landing .close{text-align:center;padding:75px 0}
+.landing .close .btn{margin-top:25px}
+.landing footer{border-top:1px solid var(--border);padding:28px 0}
+.landing footer .logo,.landing dialog .logo{width:100px}
+.landing dialog{color:inherit;border:0;border-radius:23px;padding:28px;width:min(92%,515px);max-height:90dvh}
+.landing dialog::backdrop{background:#051d1775;backdrop-filter:blur(5px)}
+.landing #dismiss{padding:6px;border-radius:50%;background:var(--bone)}
+.landing dialog h3{margin:23px 0 13px}
+.landing dialog p{margin-bottom:15px}
+.landing dialog .btn,.landing dialog .link,.landing dialog select{width:100%;margin-top:13px}
+.landing dialog select{border:1px solid var(--border);padding:13px;border-radius:12px;background:white}
+.landing .all{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:14px}
+.landing .all button{border-radius:10px;padding:10px;justify-content:flex-start;text-align:left;line-height:1.25;font-size:14px;background:var(--bone)}
+.landing .all button:hover,.landing .all .active{background:var(--m);color:var(--g)}
+@media(max-width:1000px){
+  .landing .wrap{width:91%}
+  .landing nav{gap:16px}
+  .landing nav,.landing .tools,.landing header button{font-size:14px}
+  .landing .tools{gap:14px}
+  .landing .logo{width:108px}
+  .landing .receipt{left:-3%;width:245px;padding:16px}
+  .landing .hero{gap:5%}
+  .landing .micro{font-size:12px}
+  .landing .tabs{gap:8px}
+  .landing .tabs button{font-size:13px}
+  .landing .demo,.landing .price{gap:5%}
+  .landing .plan{padding:27px}
+  .landing .ray{right:-16px;scale:.8}
+}
+@media(max-width:850px){
+  .landing nav{display:none}
+  .landing .mobile{display:flex}
+  .landing .hero{grid-template-columns:1fr;gap:36px;padding:30px 0 54px}
+  .landing .intro{max-width:610px}
+  .landing .intro p{max-width:570px}
+  .landing .visual{height:min(70vw,435px)}
+  .landing .visual>img{border-radius:22px 75px 22px 22px}
+  .landing .ray{scale:.65;top:-20px}
+  .landing h1{font-size:clamp(37px,8.6vw,56px);margin:16px 0}
+  .landing header{height:76px}
+  .landing .wrap{width:89%}
+  .landing .actions{margin:23px 0 14px}
+  .landing .tabs{grid-template-columns:repeat(3,1fr)}
+  .landing .demo,.landing .price,.landing #faq .wrap{grid-template-columns:1fr;gap:32px}
+  .landing .demo,.landing .price,.landing #faq,.landing .close{padding:53px 0}
+  .landing .stage{grid-row:2}
+  .landing .tax .wrap{grid-template-columns:1fr;gap:22px}
+  .landing .tax img{max-height:175px}
+  .landing .receipt{left:-2%;bottom:-17px}
+  .landing .picker{padding:34px 0}
+  .landing .eyebrow{font-size:11px}
+  .landing footer{flex-wrap:wrap}
+  .landing footer small,.landing footer .legales{order:3;width:100%}
+  .landing #faq h2{font-size:32px}
+  .landing .tabs button{font-size:14px}
+  .landing #steps{display:none}
+  .landing .demo{gap:21px}
+  .landing .story h2{margin:14px 0 19px}
+}
+@media(max-width:530px){
+  .landing .wrap{width:89%}
+  .landing .tools{gap:14px}
+  .landing .logo{width:94px}
+  .landing .tools .btn{font-size:13px;padding:10px 14px}
+  .landing .tools .btn svg{display:none}
+  .landing .tools>:first-child{display:none}
+  .landing .hero{padding-top:20px}
+  .landing .intro p{font-size:16px}
+  .landing .actions{gap:21px}
+  .landing .actions .btn{padding:14px 18px;font-size:15px}
+  .landing .actions .link{font-size:14px}
+  .landing .micro{font-size:11.5px;gap:5px}
+  .landing .visual{height:76vw}
+  .landing .receipt{scale:.84;transform-origin:left bottom}
+  .landing .picker .spread{gap:5px}
+  .landing .picker h2{font-size:21px}
+  .landing .picker .link{font-size:13px;gap:4px;white-space:nowrap}
+  .landing .tabs img{width:66px;height:52px}
+  .landing .tabs button{font-size:12px;line-height:1.2}
+  .landing .plan{padding:23px}
+  .landing .all button{font-size:13px}
+  .landing dialog{padding:21px}
+  .landing .tabs button[aria-pressed=true]:after{right:4px;top:4px}
+  .landing .tax .eyebrow{flex-wrap:wrap;justify-content:start}
+  .landing .spread{gap:8px}
+}
+@media(prefers-reduced-motion:reduce){
+  html:has(.landing){scroll-behavior:auto}
+  .landing *{transition:none!important}
+}
+.landing .hero>*,.landing .demo>*,.landing .price>*,.landing .tax .wrap>*,.landing .tabs>*{min-width:0}
+.landing .visual{isolation:isolate}
+.landing .intro{position:relative;z-index:1}
+.landing .phone button{overflow-wrap:anywhere}
+.landing .stage{grid-template-columns:minmax(0,1fr)}
+.landing .tax .eyebrow{display:flex;justify-content:start;flex-wrap:wrap}
+.landing .micro{flex-wrap:wrap}
+.landing .eyebrow{max-width:100%}
+.landing .phone #flow .btn{line-height:1.25}
+.landing #flow .spread strong{white-space:nowrap}
+.landing #flow .summary b{overflow-wrap:anywhere}
+.landing .tabs button{overflow-wrap:anywhere}
+.landing .visual .receipt{z-index:2}
+@media(min-width:851px) and (max-width:1020px){
+  .landing .picker .tabs{grid-template-columns:repeat(3,1fr)}
+  .landing .actions{gap:16px}
+  .landing .intro p{max-width:97%}
+}
+@media(max-width:530px){
+  .landing h1{font-size:clamp(34px,10.4vw,49px)}
+  .landing .eyebrow{font-size:10px;letter-spacing:.08em}
+  .landing .tax .eyebrow{font-size:10px}
+  .landing #steps{display:block}
+  .landing #steps>div{display:none}
+  .landing #steps>div.active{display:flex;margin-top:18px}
+  .landing #steps .active i{display:none}
+  .landing #steps p{font-size:14px}
+  .landing #steps strong{font-size:16px}
+}
+@media(max-width:360px){
+  .landing .actions{gap:12px}
+  .landing .actions .btn{font-size:14px;padding:12px 13px}
+  .landing .micro{font-size:10px}
+  .landing .picker h2{font-size:18px}
+  .landing .tabs button{font-size:11px}
+  .landing .tax .eyebrow{display:block}
+  .landing .price .plan{padding:18px}
+  .landing .quantity{gap:2px}
+}
+.landing .stage .phone{position:relative;isolation:isolate;container-type:inline-size;align-self:center;width:min(89%,clamp(254px,calc(50svh - 103px),326px));aspect-ratio:1/2;min-height:0;min-width:0;padding:0;border:0;box-shadow:none;background:none}
+.landing .phone-hardware{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;filter:drop-shadow(0 2px 2px #15342d30) drop-shadow(0 12px 12px #103a3030)}
+.landing .phone-screen{position:absolute;inset:8.6% 5% 5.6%;padding:1.5cqw 5cqw 2cqw;font-size:4.45cqw;line-height:1.42;overflow:auto;scrollbar-width:thin}
+.landing .phone .topline{margin:0 0 7cqw;gap:3cqw}
+.landing .phone .topline img{width:25cqw}
+.landing .phone .topline span{font-size:3.1cqw;padding:1.15cqw 2.7cqw}
+.landing .phone #flow h3{font-size:7.1cqw;margin-bottom:5.7cqw}
+.landing .phone #flow .summary{background:#fff;border:1px solid #dae7e1;padding:4cqw;margin:4.6cqw 0;border-radius:4.6cqw;box-shadow:0 2px 7px #0c584607}
+.landing .phone #flow p{font-size:4.38cqw;line-height:1.46;margin:3.2cqw 0}
+.landing .phone #flow small{font-size:3.8cqw}
+.landing .phone #flow .summary b{font-size:4.65cqw}
+.landing .phone #flow .summary small:last-child{margin-top:1.5cqw}
+.landing .phone #flow .summary:first-of-type:not(:has(.spread)){padding-block:5cqw}
+.landing .phone #flow .summary>small:first-child+b{display:block;margin:1.2cqw 0 2.7cqw;font-size:5.5cqw}
+.landing .phone #flow .choices{gap:2.4cqw;margin:3.4cqw 0}
+.landing .phone #flow .choices button{padding:3.35cqw 4cqw;border-radius:3.4cqw}
+.landing .phone #flow button svg{width:5.7cqw;height:5.7cqw}
+.landing .phone #flow .btn{padding:4.2cqw 3cqw;margin-top:5cqw;font-size:4.55cqw;gap:2cqw}
+.landing .phone #flow .link{margin-top:3.3cqw;font-size:4.15cqw;padding:1.3cqw}
+.landing .phone #flow .done .status{width:17cqw;height:17cqw;margin:8cqw auto 5cqw}
+@media(max-width:850px){
+  .landing .stage .phone{width:min(89%,clamp(254px,calc(50svh - 62px),318px))}
+}
+
+/* Integración con Fissa: los enlaces legales reales ocupan el lugar del aviso de la maqueta en el pie. */
+.landing footer .legales{display:flex;flex-wrap:wrap;gap:6px 18px;justify-content:center;font-size:13px;color:var(--gray)}
+@media(max-width:850px){.landing footer .legales{justify-content:flex-start}}
+/* El original muestra «@X@» (marcador sin sustituir) en el botón de cerrar; aquí va el icono X de Lucide.
+   Con 8px de relleno mide lo mismo de alto que el original, para no mover el contenido del cuadro. */
+.landing #dismiss{padding:8px}
