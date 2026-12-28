@@ -19,14 +19,21 @@ export function FormularioEntrar() {
         error={estado.campos?.email}
         required
       />
-      <Campo
-        etiqueta="Contraseña"
-        name="contrasena"
-        type="password"
-        autoComplete="current-password"
-        error={estado.campos?.contrasena}
-        required
-      />
+      <div>
+        <Campo
+          etiqueta="Contraseña"
+          name="contrasena"
+          type="password"
+          autoComplete="current-password"
+          error={estado.campos?.contrasena}
+          required
+        />
+        <p className="mt-1.5 text-right text-sm">
+          <Link href="/recuperar" className="font-semibold text-verde">
+            ¿Olvidaste tu contraseña?
+          </Link>
+        </p>
+      </div>
       <Boton type="submit" className="w-full" disabled={pendiente}>
         {pendiente ? "Entrando…" : "Entrar"}
       </Boton>

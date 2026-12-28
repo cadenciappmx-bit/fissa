@@ -239,11 +239,13 @@ export const ARTICULOS: Articulo[] = [
   {
     slug: "contrasena",
     tema: "Tu cuenta",
-    titulo: "Cambiar mi contraseña",
-    resumen: "En Configuración, con tu contraseña actual.",
+    titulo: "Cambiar o recuperar mi contraseña",
+    resumen: "En Configuración con tu contraseña actual, o con «¿Olvidaste tu contraseña?» al entrar.",
     parrafos: [
       "En Configuración → Tu contraseña escribe la actual y la nueva dos veces. Usa al menos 8 caracteres y no la compartas: cada persona de tu equipo debe tener su propio usuario.",
-      "Si olvidaste tu contraseña, escríbenos desde Ayuda con otro usuario de tu cuenta o pídele al dueño de la cuenta que nos escriba.",
+      "Al cambiarla se cierra tu sesión en los demás aparatos.",
+      "Si la olvidaste, en la pantalla de entrar toca «¿Olvidaste tu contraseña?» y escribe tu correo. Te llega un link para escribir una nueva; vence en una hora y sirve una vez. Si no llega, revisa la carpeta de spam.",
+      "Por seguridad, después de 5 intentos con la contraseña equivocada se pausa la entrada con ese correo unos minutos.",
     ],
     ir: { texto: "Ir a Configuración", href: "/app/configuracion" },
     palabras: "contraseña password clave acceso olvide cambiar",

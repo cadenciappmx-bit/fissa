@@ -2,7 +2,7 @@
 
 import { refresh } from "next/cache";
 import { z } from "zod";
-import { cifrarContrasena, compararContrasena, requerirProfesional } from "@/lib/auth";
+import { cifrarContrasena, compararContrasena, iniciarSesion, requerirProfesional } from "@/lib/auth";
 import { cifrar } from "@/lib/cifrado";
 import { correoSencillo, enviarCorreo } from "@/lib/correo";
 import { db } from "@/lib/db";
@@ -35,8 +35,14 @@ export async function cambiarContrasena(_: EstadoConfig, form: FormData): Promis
   if (!d.success) return { error: primerError(d.error) };
   const u = await db.usuario.findUniqueOrThrow({ where: { id: usuario.id }, select: { passwordHash: true } });
   if (!(await compararContrasena(d.data.actual, u.passwordHash))) return { error: "Tu contraseña actual no es esa." };
-  await db.usuario.update({ where: { id: usuario.id }, data: { passwordHash: await cifrarContrasena(d.data.nueva) } });
-  return { ok: "Listo: tu contraseña cambió. La próxima vez entra con la nueva." };
+  // Sube la versión de sesión: se cierran las sesiones en otros aparatos y esta se renueva.
+  const nuevo = await db.usuario.update({
+    where: { id: usuario.id },
+    data: { passwordHash: await cifrarContrasena(d.data.nueva), sesionVersion: { increment: 1 } },
+    select: { id: true, rol: true, profesionalId: true, sesionVersion: true },
+  });
+  await iniciarSesion({ uid: nuevo.id, rol: nuevo.rol, pid: nuevo.profesionalId, v: nuevo.sesionVersion });
+  return { ok: "Listo: tu contraseña cambió y cerramos tu sesión en otros aparatos. La próxima vez entra con la nueva." };
 }
 
 // ── Usuarios de la cuenta (solo el dueño) ───────────────────────────────────

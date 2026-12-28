@@ -447,18 +447,20 @@ model Profesional {
 }
 
 model Usuario {
-  id            String       @id @default(cuid())
-  email         String       @unique
-  passwordHash  String
-  nombre        String
-  rol           Rol
-  activo        Boolean      @default(true)
-  profesionalId String?
-  profesional   Profesional? @relation(fields: [profesionalId], references: [id], onDelete: Cascade)
-  creado        DateTime     @default(now())
-  ultimoAcceso  DateTime?
-  versionLegal  String? // versión del aviso de privacidad y los términos que aceptó (src/lib/legal.ts)
-  aceptoLegal   DateTime? // cuándo la aceptó
+  id             String                   @id @default(cuid())
+  email          String                   @unique
+  passwordHash   String
+  nombre         String
+  rol            Rol
+  activo         Boolean                  @default(true)
+  profesionalId  String?
+  profesional    Profesional?             @relation(fields: [profesionalId], references: [id], onDelete: Cascade)
+  creado         DateTime                 @default(now())
+  ultimoAcceso   DateTime?
+  versionLegal   String? // versión del aviso de privacidad y los términos que aceptó (src/lib/legal.ts)
+  aceptoLegal    DateTime? // cuándo la aceptó
+  sesionVersion  Int                      @default(0) // sube al cambiar o recuperar la contraseña: cierra las sesiones abiertas
+  recuperaciones RecuperacionContrasena[]
 
   @@index([profesionalId])
 }
@@ -970,4 +972,29 @@ model LogoProfesional {
   ancho         Int // en píxeles
   alto          Int
   actualizado   DateTime    @default(now()) @updatedAt
+}
+
+/// Link para recuperar la contraseña: se guarda solo la huella del token; vence en 1 hora y sirve una vez.
+model RecuperacionContrasena {
+  id        String    @id @default(cuid())
+  usuarioId String
+  usuario   Usuario   @relation(fields: [usuarioId], references: [id], onDelete: Cascade)
+  tokenHash String    @unique
+  vence     DateTime
+  usado     DateTime?
+  creado    DateTime  @default(now())
+
+  @@index([usuarioId])
+}
+
+/// Intentos de entrar (fallidos) y de pedir un link de recuperación, para frenar a quien prueba contraseñas.
+/// La clave es una huella (HMAC) del correo o de la dirección IP: no se guarda ninguno de los dos.
+model IntentoAcceso {
+  id     String   @id @default(cuid())
+  tipo   String // «entrar» o «recuperar»
+  clave  String
+  creado DateTime @default(now())
+
+  @@index([tipo, clave, creado])
+  @@index([creado])
 }

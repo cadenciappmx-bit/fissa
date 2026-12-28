@@ -46,11 +46,18 @@ export async function crearLinkPaciente(profesionalId: string, pacienteId: strin
   ]);
 }
 
-/** Dirección pública de la app. En local sale de la petición; al publicar, de APP_URL. */
+/**
+ * Dirección pública de la app, para los links que van por correo. Al publicar sale de APP_URL; sin ella, de la
+ * petición, pero en producción solo si es localhost: el «host» lo puede falsear quien hace la petición y así un link
+ * de recuperación de contraseña apuntaría a otro sitio.
+ */
 export async function urlBase(): Promise<string> {
   if (process.env.APP_URL) return process.env.APP_URL.replace(/\/$/, "");
   const h = await headers();
   const host = h.get("x-forwarded-host") ?? h.get("host") ?? "localhost:3000";
+  if (process.env.NODE_ENV === "production" && !/^(localhost|127\.0\.0\.1)(:\d+)?$/.test(host)) {
+    throw new Error("Falta APP_URL: al publicar, los links de los correos se arman con ella.");
+  }
   const protocolo = h.get("x-forwarded-proto") ?? (host.startsWith("localhost") ? "http" : "https");
   return `${protocolo}://${host}`;
 }

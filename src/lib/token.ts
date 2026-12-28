@@ -6,7 +6,8 @@ export const COOKIE_SESION = "fissa_sesion";
 export const DURACION_SESION_SEG = 60 * 60 * 24 * 30; // 30 días
 
 export type Rol = "DUENO" | "PROFESIONAL_ADICIONAL" | "RECEPCION" | "ADMIN";
-export type DatosSesion = { uid: string; rol: Rol; pid: string | null };
+/** v: versión de sesión del usuario; si cambió la contraseña, las sesiones con una versión anterior ya no sirven. */
+export type DatosSesion = { uid: string; rol: Rol; pid: string | null; v?: number };
 
 function secreto() {
   const s = process.env.SESSION_SECRET;
@@ -15,7 +16,7 @@ function secreto() {
 }
 
 export async function firmarSesion(datos: DatosSesion): Promise<string> {
-  return new SignJWT({ rol: datos.rol, pid: datos.pid })
+  return new SignJWT({ rol: datos.rol, pid: datos.pid, v: datos.v ?? 0 })
     .setProtectedHeader({ alg: "HS256" })
     .setSubject(datos.uid)
     .setIssuedAt()
@@ -28,7 +29,7 @@ export async function verificarSesion(token: string | undefined): Promise<DatosS
   try {
     const { payload } = await jwtVerify(token, secreto(), { algorithms: ["HS256"] });
     if (!payload.sub || typeof payload.rol !== "string") return null;
-    return { uid: payload.sub, rol: payload.rol as Rol, pid: (payload.pid as string | null) ?? null };
+    return { uid: payload.sub, rol: payload.rol as Rol, pid: (payload.pid as string | null) ?? null, v: typeof payload.v === "number" ? payload.v : 0 };
   } catch {
     return null;
   }

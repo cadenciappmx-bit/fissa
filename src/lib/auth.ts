@@ -1,6 +1,6 @@
 import "server-only";
 import bcrypt from "bcryptjs";
-import { cookies } from "next/headers";
+import { cookies, headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { cache } from "react";
 import { db } from "./db";
@@ -42,11 +42,13 @@ export const usuarioActual = cache(async () => {
       nombre: true,
       rol: true,
       activo: true,
+      sesionVersion: true,
       profesionalId: true,
       profesional: { select: { id: true, nombre: true, profesion: true, pasoAlta: true } },
     },
   });
-  if (!usuario || !usuario.activo) return null;
+  // Una sesión abierta antes de cambiar o recuperar la contraseña ya no sirve.
+  if (!usuario || !usuario.activo || usuario.sesionVersion !== (sesion.v ?? 0)) return null;
   return usuario;
 });
 
@@ -67,4 +69,10 @@ export async function requerirProfesional(permiso?: Permiso) {
   const usuario = await requerirUsuario(permiso);
   if (!usuario.profesional) redirect(usuario.rol === "ADMIN" ? "/admin" : "/entrar");
   return { usuario, profesional: usuario.profesional };
+}
+
+/** La dirección IP de quien hace la petición, según el proxy de enfrente (para el límite de intentos). */
+export async function ipDeLaPeticion(): Promise<string> {
+  const h = await headers();
+  return h.get("x-forwarded-for")?.split(",")[0]?.trim() || h.get("x-real-ip")?.trim() || "desconocida";
 }

@@ -9,7 +9,7 @@ beforeAll(() => {
 describe("sesión", () => {
   it("firma y verifica", async () => {
     const t = await firmarSesion({ uid: "u1", rol: "DUENO", pid: "p1" });
-    expect(await verificarSesion(t)).toEqual({ uid: "u1", rol: "DUENO", pid: "p1" });
+    expect(await verificarSesion(t)).toEqual({ uid: "u1", rol: "DUENO", pid: "p1", v: 0 });
   });
 
   it("rechaza un token alterado o vacío", async () => {

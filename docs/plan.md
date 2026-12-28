@@ -413,7 +413,7 @@ Detalle completo en [catalogo.md](catalogo.md).
 
 - **Facturar la suscripción:** sigue «por decidir» en el documento maestro, porque falta el alta en el SAT de quien cobra. La pantalla no promete factura.
 - **Pasarela de pago con tarjeta:** cuando haya volumen.
-- **Recuperar contraseña por correo y límite de intentos al entrar:** siguen pendientes desde el bloque 4. Por ahora la ayuda dice que escriban desde otro usuario de la cuenta.
+- ~~**Recuperar contraseña por correo y límite de intentos al entrar.**~~ Hecho (ver «Pendientes sueltos: recuperar contraseña» al final).
 - ~~**Logo del profesional en el PDF:** pendiente del bloque 6.~~ Hecho (ver «Pendientes sueltos» al final).
 
 ## Bloque 10: lo que quedó
@@ -524,4 +524,25 @@ La matriz completa, en palabras, está en [`docs/matriz-de-pruebas.md`](matriz-d
   - se quitó la columna sin usar `Profesional.logoUrl`.
 - **Hallazgo de seguridad:** pdf-lib se queda en un ciclo sin fin con un PNG cortado, lo que trabaría el servidor. Fissa revisa antes, a mano, que el PNG esté completo: cada bloque con su suma de control, la cabecera, el cierre y los datos completos. Al JPG le pide su marca de cierre.
 - **Pruebas:** `tests/logo-y-legal.test.ts`, el caso del logo en `tests/entregar.test.ts` y `tests/e2e/legal-y-logo.cjs` (22 comprobaciones). Imágenes de prueba ficticias en `tests/fixtures/logos/`.
+
+## Pendientes sueltos: recuperar contraseña y límite de intentos
+
+- **Recuperar la contraseña:**
+  - al entrar, «¿Olvidaste tu contraseña?» lleva a `/recuperar`; se escribe el correo y llega un link a `/recuperar/<token>`;
+  - el link es largo, vence en una hora y sirve una vez; pedir uno nuevo anula el anterior; en la base solo queda la huella (`RecuperacionContrasena`);
+  - la respuesta es la misma haya cuenta o no, para no revelar qué correos están registrados;
+  - aunque lleguen dos peticiones juntas con el mismo link, solo una cambia la contraseña.
+- **Cerrar sesiones:**
+  - `Usuario.sesionVersion` va dentro de la cookie de sesión y sube al recuperar o cambiar la contraseña;
+  - las sesiones abiertas en otros aparatos dejan de servir; quien la cambió en Configuración sigue dentro.
+- **Límite de intentos** (`src/lib/acceso.ts`, tabla `IntentoAcceso`):
+  - entrar: 5 contraseñas equivocadas en 15 minutos pausan ese correo, y 30 desde una misma conexión pausan la conexión;
+  - durante la pausa, ni con la contraseña correcta se entra; entrar bien o recuperar la contraseña borra los fallos de ese correo;
+  - links de recuperación: 3 por correo y 10 por conexión cada hora;
+  - se guarda una huella (HMAC con `SESSION_SECRET`) del correo y de la IP, no el dato; los intentos de más de un día se borran.
+- **`APP_URL` es obligatoria al publicar:** sin ella, en producción solo se arman links a localhost. Así nadie puede mandar un link de recuperación que apunte a otro sitio falseando la dirección de la petición.
+- **Al publicar:**
+  - confirmar que el hosting pone la IP real en `x-forwarded-for` y no deja pasar la que mande el navegador; si no, el límite por conexión se puede brincar (el límite por correo sigue);
+  - quien conozca un correo puede pausar esa cuenta 15 minutos a propósito; la persona puede recuperar su contraseña para entrar antes.
+- **Pruebas:** `tests/acceso-db.test.ts` y `tests/e2e/recuperar-y-limites.cjs` (20 comprobaciones, con el correo real en Mailpit).
 
