@@ -11,7 +11,7 @@ Mientras `ES_BORRADOR` sea `true`, cada página lo dice. Lo que falta llenar va 
 - Los proveedores de alojamiento y de correo, cuando se elijan.
 - Plazo para borrar los datos al cerrar una cuenta (el borrador propone 90 días).
 - Plazo para responder solicitudes ARCO (el borrador propone 20 días hábiles).
-- Si los $199 incluyen IVA, y cómo se factura la suscripción (decisión abierta del documento maestro).
+- Cómo se factura la suscripción (decisión abierta del documento maestro). El precio se muestra solo con su costo ($199), sin mencionar el IVA.
 - Ciudad de los tribunales.
 
 ## Para que el abogado confirme

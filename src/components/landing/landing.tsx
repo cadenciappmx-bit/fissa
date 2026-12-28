@@ -65,7 +65,7 @@ export function Landing({ inicial, personalizado }: { inicial: Slug; personaliza
                 </a>
               </div>
               <div className="micro">
-                <I.CirculoPalomita /> Demo sin registro <i></i> $199 MXN al mes, IVA incluido
+                <I.CirculoPalomita /> Demo sin registro <i></i> $199 MXN al mes
               </div>
             </div>
             <VisualHero />
@@ -111,7 +111,7 @@ export function Landing({ inicial, personalizado }: { inicial: Slug; personaliza
               <div className="cost">
                 $199 <small>MXN / mes</small>
               </div>
-              <p>IVA incluido · 1 profesional</p>
+              <p>1 profesional</p>
               <hr />
               <Calculadora />
               <BotonAbrir tipo="signup" className="btn">

@@ -27,6 +27,8 @@ Diseño aprobado: paquete `Fissa_para_Claude_Landing` (referencia `referencia/Fi
 
 ## Diferencias con la referencia (a propósito)
 
+0. **Precio:** sin «IVA incluido», por decisión del equipo (solo el costo).
+
 1. **«Entrar»** (encabezado y menú del celular) lleva a `/entrar`. Se quitó el cuadro «Acceso a Fissa» de la maqueta.
 2. **«Crear cuenta» y «Crear mi cuenta»** abren el cuadro «Configura tu consultorio» del diseño. «Continuar» lleva a `/registro?profesion=<clave del catálogo>`, con la profesión preseleccionada. Se quitó el aviso «Vista previa del registro…».
 3. **Pie:** en lugar de «Prototipo de demostración · Sin captura de datos personales» van los enlaces reales al aviso de privacidad y a los términos de uso.
@@ -37,7 +39,7 @@ Diseño aprobado: paquete `Fissa_para_Claude_Landing` (referencia `referencia/Fi
 
 ## Por confirmar antes de publicar
 
-- **«$199 MXN al mes, IVA incluido»:** el plan de Fissa cobra $199 + $99 por profesional adicional, con uso justo de 300 facturas al mes, igual que la landing. Pero el borrador de los términos de uso aún tiene marcado «confirmar si incluye IVA» (`docs/legal.md`). La landing ya lo promete: hay que decidirlo y dejar ambos iguales.
+- **Precio sin mencionar el IVA (decisión del equipo):** la landing, los términos y la ayuda muestran solo el costo, $199 al mes más $99 por profesional adicional, con uso justo de 300 facturas al mes. Por eso se quitó «IVA incluido» de la primera pantalla («$199 MXN al mes») y de la tarjeta del plan («1 profesional»).
 - **Textos fiscales de ejemplo** (por ejemplo, «Está exenta si la presta y factura un médico titulado como persona física»): son del diseño aprobado y describen la regla general. Conviene que el contador los revise junto con los avisos.
 
 ## Pruebas
