@@ -1,0 +1,31 @@
+{
+  "revisado": "2026-12-28",
+  "por_verificar": "La tarifa del art. 96 es la del Anexo 8 de la RMF 2023. Confirmar cada enero si el Anexo 8 del año la actualizó (se actualiza cuando la inflación acumulada pasa de 10%).",
+  "tarifa_mensual_612": {
+    "fuente": "LISR art. 96 y 106; tarifa mensual del Anexo 8 RMF 2023",
+    "renglones": [
+      { "limite_inferior": 0.01, "cuota_fija": 0, "porcentaje": 1.92 },
+      { "limite_inferior": 746.05, "cuota_fija": 14.32, "porcentaje": 6.4 },
+      { "limite_inferior": 6332.06, "cuota_fija": 371.83, "porcentaje": 10.88 },
+      { "limite_inferior": 11128.02, "cuota_fija": 893.63, "porcentaje": 16 },
+      { "limite_inferior": 12935.83, "cuota_fija": 1182.88, "porcentaje": 17.92 },
+      { "limite_inferior": 15487.72, "cuota_fija": 1640.18, "porcentaje": 21.36 },
+      { "limite_inferior": 31236.5, "cuota_fija": 5004.12, "porcentaje": 23.52 },
+      { "limite_inferior": 49233.01, "cuota_fija": 9236.89, "porcentaje": 30 },
+      { "limite_inferior": 93993.91, "cuota_fija": 22665.17, "porcentaje": 32 },
+      { "limite_inferior": 125325.21, "cuota_fija": 32691.18, "porcentaje": 34 },
+      { "limite_inferior": 375975.62, "cuota_fija": 117912.32, "porcentaje": 35 }
+    ]
+  },
+  "resico_mensual": {
+    "fuente": "LISR art. 113-E: la tasa se aplica a todos los ingresos cobrados del mes, sin deducciones",
+    "limite_anual": 3500000,
+    "renglones": [
+      { "hasta": 25000, "tasa": 1.0 },
+      { "hasta": 50000, "tasa": 1.1 },
+      { "hasta": 83333.33, "tasa": 1.5 },
+      { "hasta": 208333.33, "tasa": 2.0 },
+      { "hasta": 3500000, "tasa": 2.5 }
+    ]
+  }
+}

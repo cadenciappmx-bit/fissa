@@ -73,6 +73,7 @@ python3 scripts/sat/generar_catalogos.py catCFDI_V_4_AAAAMMDD.xls
 ```
 data/catalogo-fiscal/   Catálogo maestro (Excel y JSON), flujos de preguntas y nombres de las profesiones
 data/ejemplos/compras/  Facturas de compra ficticias para probar la importación
+data/fiscal/            Tarifas del ISR (art. 96 y RESICO) con su fuente, para el estimado del resumen
 data/fuentes/           Inter y Sora para el PDF de la factura (licencia OFL)
 data/sat/               Catálogos oficiales del SAT (códigos postales, regímenes, usos, claves de producto, unidades)
 prisma/                 Modelo de datos (30 tablas) y migraciones
@@ -81,6 +82,7 @@ src/app/                Pantallas: inicio público, (cuenta) registro y entrar, 
 src/lib/catalogo/       Ediciones, índice, decisión por renglón, catálogo de la cuenta y expedientes de servicios
 src/lib/compras/        XML de compra seguro, GTIN, identificación de artículos, lotes y expedientes de productos
 src/lib/fiscal/         IVA por consultorio, motor de reglas al facturar y cobertura de las reglas
+src/lib/resumen/        Resumen del mes (cobrado, ISR 612/RESICO, IVA, gastos) y deducibles del paciente (lista, PDF, ZIP, link)
 src/lib/sat/            RFC, códigos postales, revisión de sellos, lectura de la constancia
 src/lib/pacientes/      Datos fiscales del paciente y links con vencimiento
 src/lib/facturacion/    Comprobante, XML, PDF, entrega y servicio de timbrado (simulador hasta el bloque 11)

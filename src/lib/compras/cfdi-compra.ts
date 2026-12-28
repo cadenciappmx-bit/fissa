@@ -26,6 +26,8 @@ export type Compra = {
   emisor: { rfc: string; nombre: string | null };
   receptor: { rfc: string; nombre: string | null };
   total: number;
+  subtotal: number; // SubTotal − Descuento: lo que cuenta como gasto
+  iva: number; // IVA trasladado (impuesto 002) del comprobante
   sello: string;
   selloTimbre: string;
   conceptos: ConceptoCompra[];
@@ -78,6 +80,17 @@ export function leerCompra(xml: string, rfcCuenta: string): Compra {
   const total = numero(raiz, "Total");
   if (!(total >= 0)) throw new ErrorCompra("formato", "El total no es válido.");
 
+  const descuento = numero(raiz, "Descuento") || 0;
+  const subtotal = Math.round(((numero(raiz, "SubTotal") || 0) - descuento) * 100) / 100;
+  const iva =
+    Math.round(
+      hijos(raiz, "Impuestos", NS_CFDI)
+        .flatMap((i) => hijos(i, "Traslados", NS_CFDI))
+        .flatMap((t) => hijos(t, "Traslado", NS_CFDI))
+        .filter((t) => t.attrs.get("Impuesto") === "002")
+        .reduce((suma, t) => suma + (numero(t, "Importe") || 0), 0) * 100,
+    ) / 100;
+
   const lista = hijos(raiz, "Conceptos", NS_CFDI).flatMap((c) => hijos(c, "Concepto", NS_CFDI));
   if (!lista.length || lista.length > LIMITE_CONCEPTOS) throw new ErrorCompra("conceptos", `La factura debe traer de 1 a ${LIMITE_CONCEPTOS} conceptos.`);
   const conceptos = lista.map((c, indice): ConceptoCompra => {
@@ -106,6 +119,8 @@ export function leerCompra(xml: string, rfcCuenta: string): Compra {
     emisor: { rfc: rfcEmisor.rfc, nombre: emisor.attrs.get("Nombre") ?? null },
     receptor: { rfc: rfcReceptor, nombre: receptor.attrs.get("Nombre") ?? null },
     total,
+    subtotal,
+    iva,
     sello,
     selloTimbre,
     conceptos,

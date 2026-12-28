@@ -11,8 +11,8 @@ Once bloques, en orden; cada uno se termina antes de abrir el siguiente. Todo co
 | 5 | Facturar: motor de reglas con simulador de timbrado | Hecho |
 | 6 | Entregar: PDF y XML de prueba, Mailpit, WhatsApp, descargas | Hecho |
 | 7 | Factura global, pagos pendientes con complemento, cancelaciones | Hecho |
-| 8 | Resumen del mes y deducibles del paciente | Siguiente |
-| 9 | Ayuda, usuario de recepción, panel de administración, suscripciones | Pendiente |
+| 8 | Resumen del mes y deducibles del paciente | Hecho |
+| 9 | Ayuda, usuario de recepción, panel de administración, suscripciones | Siguiente |
 | 10 | Pruebas: un caso por concepto y regla, más errores | Pendiente |
 | 11 | FacturAPI: modo de pruebas y luego producción | Pendiente |
 
@@ -288,3 +288,56 @@ Detalle completo en [catalogo.md](catalogo.md).
 
 - Conectar un servicio de verificación de CFDI de compra (SAT) antes de producción.
 - La foto de la etiqueta no tiene OCR: el profesional escribe el nombre.
+
+## Bloque 8: lo que quedó
+
+- **Resumen del mes** (`/app/resumen`, dueño y profesional adicional; recepción no). Para cada mes de los últimos 12 muestra:
+  - lo facturado, lo que te pagaron, el IVA cobrado y lo que falta por cobrar;
+  - **cuánto apartar** (ISR más IVA) y la fecha límite para declarar (día 17);
+  - los pagos en efectivo, las facturas por cobrar y la descarga del mes en ZIP para el contador.
+- **Base de flujo de efectivo**: las personas físicas pagan sobre lo cobrado. Cada tipo de factura cuenta así:
+
+  | Factura | Cuándo cuenta |
+  | --- | --- |
+  | PUE | Al timbrarse |
+  | PPD | Con cada complemento de pago timbrado y sin cancelar |
+  | Venta al público | El día de la venta |
+  | Cancelada | No cuenta |
+
+- **ISR estimado** según el régimen:
+  - **RESICO (626)**: tasa del art. 113-E sobre todo lo cobrado en el mes, sin restar gastos, menos el 1.25% que retienen las empresas. Avisa si el año pasa de $3.5 millones.
+  - **Actividad profesional (612)**: pago provisional acumulado con la tarifa del art. 96. Se calcula sobre lo cobrado menos los gastos de enero a la fecha, y se restan las retenciones y los pagos estimados de los meses anteriores.
+  - Las tablas están en `data/fiscal/isr.json`, con su fuente.
+- **IVA estimado** = IVA cobrado − IVA de los gastos que se puede acreditar − IVA retenido.
+  - Si hay cobros exentos, el IVA de los gastos solo se acredita en la proporción de lo cobrado con IVA.
+  - Si todo es exento, el IVA no se paga y el de los gastos no se recupera.
+  - Si el acreditable es mayor, queda saldo a favor.
+- **Gastos del mes**:
+  - Las compras subidas en XML se suman solas, con su IVA. Ahora se guardan el subtotal y el IVA de cada compra; las importadas antes cuentan completas, sin IVA que acreditar.
+  - Los demás gastos (renta, luz…) se anotan una vez por mes en `GastoMes`.
+- **Deducibles del paciente**:
+  - **Listado** (`/app/deducibles`): por año. Hasta abril muestra el año que se declara. Indica a quién ya se le mandó y permite mandar a todos por correo.
+  - **Detalle por paciente**: cada factura queda como deducible, por revisar, no deducible u otro uso, con el motivo en palabras:
+    - efectivo;
+    - paciente en RESICO;
+    - falta de cédula (R002);
+    - tope de lentes (R018);
+    - certificado de discapacidad (D02).
+  - **Facturas a plazos**: cuenta lo pagado en el año, separando lo pagado en efectivo.
+  - **Formas de compartir**: correo con el resumen en PDF adjunto, WhatsApp (wa.me) y un link `/d/<token>` para el paciente sin cuenta. El link usa un token de 256 bits, guarda solo su hash, vence a los 120 días y se puede renovar. Desde él se descargan el resumen en PDF y un ZIP con el PDF y el XML de cada factura.
+- **Inicio**:
+  - La tarjeta «Para apartar» lleva al resumen.
+  - De febrero a abril, un pendiente recuerda mandar los deducibles.
+  - La ficha del paciente tiene el botón «Deducibles».
+
+### Decisiones de implementación
+
+- El estimado usa solo lo que está en Fissa. El texto en la pantalla aclara que no sustituye al contador ni a la declaración.
+- Se supone que los pagos de los meses anteriores fueron los estimados (612).
+- La proporción del IVA se calcula con el mes, no con la del año anterior. Tampoco distingue gastos que solo sirven a actos gravados.
+- La lista del paciente se calcula al abrir el link: si una factura se cancela después, ya no aparece.
+
+### Por revisar
+
+- La tarifa del art. 96 es la del Anexo 8 de la RMF 2023. Hay que confirmar cada enero si el Anexo 8 del año la actualizó (`data/fiscal/isr.json`, campo `por_verificar`).
+- El tope anual de deducciones personales (5 UMA o 15% de los ingresos) lo aplica el paciente en su declaración. Fissa no conoce sus ingresos.

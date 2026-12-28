@@ -11,7 +11,8 @@ const SECCIONES: (ItemNav & { permiso?: Permiso })[] = [
   { href: "/app/pacientes", texto: "Pacientes", listo: true, permiso: "pacientes" },
   { href: "/app/catalogo", texto: "Catálogo", listo: true, permiso: "catalogo" },
   { href: "/app/productos", texto: "Productos", listo: true, permiso: "catalogo" },
-  { href: "/app/resumen", texto: "Resumen del mes", listo: false, permiso: "resumen" },
+  { href: "/app/resumen", texto: "Resumen del mes", listo: true, permiso: "resumen" },
+  { href: "/app/deducibles", texto: "Deducibles", listo: true, permiso: "pacientes" },
   { href: "/app/configuracion", texto: "Configuración", listo: false, permiso: "configuracion" },
   { href: "/app/ayuda", texto: "Ayuda", listo: false },
 ];

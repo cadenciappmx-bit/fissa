@@ -435,6 +435,8 @@ model Profesional {
   facturas       Factura[]
   facturasGlobal FacturaGlobal[]
   suscripciones  Suscripcion[]
+  gastos         GastoMes[]
+  deducibles     EnvioDeducibles[]
 }
 
 model Usuario {
@@ -574,6 +576,8 @@ model CompraXml {
   receptorRfc   String
   fecha         DateTime
   total         Decimal          @db.Decimal(14, 2)
+  subtotal      Decimal?         @db.Decimal(14, 2) // sin IVA y con descuentos aplicados: gasto del mes en el resumen
+  iva           Decimal?         @db.Decimal(14, 2) // IVA trasladado de la compra
   huella        String // sha256 del archivo (no se guarda el XML)
   verificacion  VerificacionCfdi
   verificadaEn  DateTime?
@@ -651,8 +655,9 @@ model Paciente {
   creado          DateTime    @default(now())
   actualizado     DateTime    @default(now()) @updatedAt
 
-  links    LinkPaciente[]
-  facturas Factura[]
+  links      LinkPaciente[]
+  facturas   Factura[]
+  deducibles EnvioDeducibles[]
 
   @@index([profesionalId, nombre])
   @@index([profesionalId, rfc])
@@ -859,4 +864,39 @@ model Suscripcion {
   nota          String?
 
   @@unique([profesionalId, periodo])
+}
+
+// Otros gastos con factura del mes (renta, luz, material…) que el profesional anota para el estimado de impuestos.
+// Las compras que sube en XML se suman aparte: aquí no se repiten.
+model GastoMes {
+  id            String      @id @default(cuid())
+  profesionalId String
+  profesional   Profesional @relation(fields: [profesionalId], references: [id], onDelete: Cascade)
+  anio          Int
+  mes           Int // 1..12
+  subtotal      Decimal     @db.Decimal(14, 2) // sin IVA
+  iva           Decimal     @db.Decimal(14, 2)
+  actualizado   DateTime    @default(now()) @updatedAt
+
+  @@unique([profesionalId, anio, mes])
+}
+
+// Lista anual de facturas deducibles que se comparte con un paciente. El link lleva un token de 256 bits:
+// en la base queda su hash y una copia cifrada para volver a compartirlo. Vence; la lista se calcula al abrirlo.
+model EnvioDeducibles {
+  id             String      @id @default(cuid())
+  profesionalId  String
+  profesional    Profesional @relation(fields: [profesionalId], references: [id], onDelete: Cascade)
+  pacienteId     String
+  paciente       Paciente    @relation(fields: [pacienteId], references: [id], onDelete: Cascade)
+  anio           Int
+  token          String      @unique // hash
+  cifrado        String
+  vence          DateTime
+  correoEnviadoA String?
+  correoEnviado  DateTime?
+  compartido     DateTime? // se copió el link o se abrió WhatsApp
+  creado         DateTime    @default(now())
+
+  @@unique([pacienteId, anio])
 }

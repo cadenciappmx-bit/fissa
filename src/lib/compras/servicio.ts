@@ -191,6 +191,8 @@ export async function importarCompras(
             receptorRfc: compra.receptor.rfc,
             fecha: compra.fecha,
             total: compra.total,
+            subtotal: compra.subtotal,
+            iva: compra.iva,
             huella: createHash("sha256").update(archivo.contenido).digest("hex"),
             verificacion,
             verificadaEn: verificacion === "VERIFICADA" ? new Date() : null,

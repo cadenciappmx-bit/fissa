@@ -13,13 +13,13 @@ import { nombreRegimen, nombreUso } from "../pacientes/datos";
 import { NOMBRE_PERIODICIDAD } from "../fiscal/periodos";
 import { cadenaOriginalTimbre, resumenImpuestos, urlVerificacion, type DatosComprobante, type DatosPago, type Timbre } from "./xml";
 
-const VERDE = rgb(11 / 255, 110 / 255, 91 / 255);
-const TINTA = rgb(21 / 255, 32 / 255, 28 / 255);
-const GRIS = rgb(91 / 255, 102 / 255, 97 / 255);
-const MENTA = rgb(227 / 255, 241 / 255, 236 / 255);
-const LINEA = rgb(214 / 255, 224 / 255, 219 / 255);
+export const VERDE = rgb(11 / 255, 110 / 255, 91 / 255);
+export const TINTA = rgb(21 / 255, 32 / 255, 28 / 255);
+export const GRIS = rgb(91 / 255, 102 / 255, 97 / 255);
+export const MENTA = rgb(227 / 255, 241 / 255, 236 / 255);
+export const LINEA = rgb(214 / 255, 224 / 255, 219 / 255);
 const AMBAR = rgb(242 / 255, 181 / 255, 68 / 255);
-const AMBAR_CLARO = rgb(253 / 255, 243 / 255, 222 / 255);
+export const AMBAR_CLARO = rgb(253 / 255, 243 / 255, 222 / 255);
 const ROJO = rgb(180 / 255, 35 / 255, 24 / 255);
 const ROJO_CLARO = rgb(253 / 255, 236 / 255, 234 / 255);
 
@@ -31,7 +31,7 @@ const DERECHA = ANCHO - M;
 const ETIQUETA_IVA = { TASA_16: "IVA 16%", TASA_8: "IVA 8%", TASA_0: "IVA 0%", EXENTO: "IVA exento" } as const;
 const METODO = { PUE: "Pago en una sola exhibición", PPD: "Pago en parcialidades o diferido" } as const;
 
-type Fuentes = { normal: PDFFont; media: PDFFont; negrita: PDFFont; marca: PDFFont };
+export type Fuentes = { normal: PDFFont; media: PDFFont; negrita: PDFFont; marca: PDFFont };
 
 /**
  * WOFF → TTF: fontkit descomprime las tablas del WOFF cada vez que las lee (era más de la mitad del tiempo de
@@ -78,7 +78,7 @@ function leerFuente(nombre: string) {
 }
 
 /** Quita caracteres que la fuente no tiene (por ejemplo emojis) para que el PDF no falle. */
-function limpiador(fuente: PDFFont) {
+export function limpiador(fuente: PDFFont) {
   const permitidos = new Set(fuente.getCharacterSet());
   return (s: string) =>
     Array.from(s.normalize("NFC"))
@@ -87,7 +87,7 @@ function limpiador(fuente: PDFFont) {
 }
 
 /** Parte un texto en renglones que quepan en el ancho; corta palabras muy largas (sellos). */
-function envolver(texto: string, fuente: PDFFont, tamano: number, ancho: number): string[] {
+export function envolver(texto: string, fuente: PDFFont, tamano: number, ancho: number): string[] {
   // Ancho de cada letra medido una sola vez (medir el texto completo en cada intento era muy lento con los sellos).
   const cache = new Map<string, number>();
   const medir = (s: string) => {
@@ -131,6 +131,17 @@ function envolver(texto: string, fuente: PDFFont, tamano: number, ancho: number)
   }
   if (actual) renglones.push(actual);
   return renglones.length ? renglones : [""];
+}
+
+/** Inter y Sora incrustadas en un documento nuevo (las mismas de la factura). */
+export async function incrustarFuentes(doc: PDFDocument): Promise<Fuentes> {
+  doc.registerFontkit(fontkit);
+  return {
+    normal: await doc.embedFont(leerFuente("inter-latin-400-normal.woff"), { subset: true }),
+    media: await doc.embedFont(leerFuente("inter-latin-600-normal.woff"), { subset: true }),
+    negrita: await doc.embedFont(leerFuente("inter-latin-700-normal.woff"), { subset: true }),
+    marca: await doc.embedFont(leerFuente("sora-latin-700-normal.woff"), { subset: true }),
+  };
 }
 
 export type OpcionesPdf = { simulado: boolean; cancelada?: boolean };

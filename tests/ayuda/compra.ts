@@ -27,6 +27,7 @@ export function xmlCompra(o: {
   <${q}Emisor Rfc="${o.emisor ?? "EKU9003173C9"}" Nombre="DISTRIBUIDORA MEDICA FICTICIA" RegimenFiscal="601"/>
   <${q}Receptor Rfc="${o.receptor ?? "CACX7605101P8"}" Nombre="JUANA PEREZ GOMEZ" DomicilioFiscalReceptor="22000" RegimenFiscalReceptor="612" UsoCFDI="G01"/>
   <${q}Conceptos>${conceptos}</${q}Conceptos>
+  <${q}Impuestos TotalImpuestosTrasladados="32"><${q}Traslados><${q}Traslado Base="200" Impuesto="002" TipoFactor="Tasa" TasaOCuota="0.160000" Importe="32"/></${q}Traslados></${q}Impuestos>
   <${q}Complemento><tfd:TimbreFiscalDigital Version="1.1" UUID="${o.uuid ?? "5A1B2C3D-0000-4000-8000-00000000A001"}" FechaTimbrado="2026-12-10T10:01:00" SelloCFD="${o.selloTimbre ?? sello}" NoCertificadoSAT="00001000000500000000" SelloSAT="U0FU"/></${q}Complemento>
 </${q}Comprobante>`;
 }

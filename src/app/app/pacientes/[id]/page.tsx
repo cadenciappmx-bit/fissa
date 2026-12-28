@@ -41,9 +41,10 @@ export default async function Paciente({ params, searchParams }: PageProps<"/app
         <div className="mt-1 flex flex-wrap items-center gap-3">
           <h1 className="text-2xl font-semibold">{paciente.nombre}</h1>
           {completo ? <Etiqueta tono="verde">Listo para facturar</Etiqueta> : <Etiqueta tono="ambar">Faltan datos</Etiqueta>}
-          <BotonLink href={`/app/facturar?paciente=${paciente.id}`} className="ml-auto">
-            Facturarle
+          <BotonLink href={`/app/deducibles/${paciente.id}`} variante="secundario" className="ml-auto">
+            Deducibles
           </BotonLink>
+          <BotonLink href={`/app/facturar?paciente=${paciente.id}`}>Facturarle</BotonLink>
         </div>
         {completo && (
           <p className="text-sm text-gris">

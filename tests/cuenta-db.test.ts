@@ -95,7 +95,8 @@ describe.skipIf(!hayDb)("catálogo de la cuenta y expedientes de servicios", () 
     const cierre = { modo: "RESOLUCION" as const, claveSat: "85151600", unidad: "E48", factor: "Tasa" as const, tasa: 0.16, fundamento: "LIVA art. 1", documento: "Dictamen interno 1", paraTodas: false, respuesta: "Se cobra como estudio aparte al 16%." };
     await expect(cerrarSolicitudServicio(db, { solicitudId: s.id, responsable: "admin", indice, cierre: { ...cierre, claveSat: "01010101" } })).rejects.toThrow(/genérica/);
     await expect(cerrarSolicitudServicio(db, { solicitudId: s.id, responsable: "admin", indice, cierre: { ...cierre, factor: "Exento", tasa: 0 } })).rejects.toThrow(/tasa 0/);
-    await cerrarSolicitudServicio(db, { solicitudId: s.id, responsable: "admin", indice, cierre });
+    // Fechada antes del día con que decide la prueba: la resolución rige desde su fecha
+    await cerrarSolicitudServicio(db, { solicitudId: s.id, responsable: "admin", indice, cierre, fecha: new Date("2026-12-01T18:00:00Z") });
     expect(await decide(c.id)).toMatchObject({ ok: true, claveSat: "85151600", iva: "TASA_16" });
     await expect(cerrarSolicitudServicio(db, { solicitudId: s.id, responsable: "admin", indice, cierre })).rejects.toThrow(/cerrado/);
   });

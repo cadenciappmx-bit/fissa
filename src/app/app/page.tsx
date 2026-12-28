@@ -10,6 +10,8 @@ import { puede } from "@/lib/permisos";
 import { profesionPorClave } from "@/lib/profesiones";
 import { generarGlobalesPendientes } from "@/lib/facturacion/global";
 import { cambioPorcentual, datosDelTablero, ultimosMeses } from "@/lib/tablero";
+import { pacientesConDeducibles, resumenDelMes } from "@/lib/resumen/datos";
+import { anioPorOmision, temporadaDeDeclaracion } from "@/lib/resumen/deducibles";
 import { ESTADO_FACTURA, folioDe } from "./facturas/etiquetas";
 
 export const metadata: Metadata = { title: "Inicio" };
@@ -98,6 +100,7 @@ export default async function InicioApp({ searchParams }: PageProps<"/app">) {
       ) : (
         <Tablero
           profesionalId={profesional.id}
+          regimen={profesional.regimenFiscal}
           sellosVencen={profesional.sellosVencen}
           veDinero={veDinero}
           puedeConfigurar={puedeConfigurar}
@@ -109,11 +112,13 @@ export default async function InicioApp({ searchParams }: PageProps<"/app">) {
 
 async function Tablero({
   profesionalId,
+  regimen,
   sellosVencen,
   veDinero,
   puedeConfigurar,
 }: {
   profesionalId: string;
+  regimen: string | null;
   sellosVencen: Date | null;
   veDinero: boolean;
   puedeConfigurar: boolean;
@@ -135,6 +140,12 @@ async function Tablero({
     db.factura.count({ where: { profesionalId, estado: "TIMBRADA", cancelacionSolicitada: { not: null } } }),
   ]);
   const mes = t.meses[t.meses.length - 1];
+  const ahora = new Date();
+  const [resumen, deducibles] = await Promise.all([
+    veDinero ? resumenDelMes(db, profesionalId, mes.anio, mes.mes + 1, regimen) : null,
+    temporadaDeDeclaracion(ahora) ? pacientesConDeducibles(db, profesionalId, anioPorOmision(ahora)) : [],
+  ]);
+  const sinMandar = deducibles.filter((p) => !p.envio?.correoEnviado).length;
   const pasado = t.meses[t.meses.length - 2];
   const cambio = cambioPorcentual(t.mes.facturado, t.mesPasado.mismoCorte);
 
@@ -159,6 +170,12 @@ async function Tablero({
       href: "/app/facturas/globales",
       tono: "gris",
     });
+  if (sinMandar > 0)
+    pendientes.push({
+      texto: `Tus pacientes declaran en abril: ${plural(sinMandar, "paciente espera", "pacientes esperan")} su lista de deducibles de ${anioPorOmision(ahora)}`,
+      href: `/app/deducibles?anio=${anioPorOmision(ahora)}`,
+      tono: "ambar",
+    });
   if (sellosVencen && sellosVencen < enDias(45))
     pendientes.push({
       texto: sellosVencen < new Date() ? "Tus sellos digitales vencieron: sin ellos no se puede timbrar" : `Tus sellos digitales vencen el ${fechaCorta(sellosVencen)}: tramita unos nuevos en el SAT`,
@@ -181,8 +198,13 @@ async function Tablero({
               }
               tonoNota={cambio === null ? "gris" : cambio >= 0 ? "verde" : "gris"}
             />
-            <Dato etiqueta="Facturas timbradas" valor={String(t.mes.facturas)} nota={`${pasado.largo}: ${t.mesPasado.facturas}`} />
-            <Dato etiqueta="IVA que cobraste" valor={pesos(t.mes.iva)} nota="Lo declaras el mes que entra" />
+            <Dato
+              etiqueta="Para apartar"
+              valor={pesos(resumen?.apartar ?? 0)}
+              href="/app/resumen"
+              nota={resumen?.regimen ? "Estimado de ISR e IVA · ver resumen" : "Falta tu régimen · ver resumen"}
+            />
+            <Dato etiqueta="IVA que cobraste" valor={pesos(t.mes.iva)} nota={`${plural(t.mes.facturas, "factura timbrada", "facturas timbradas")} · lo declaras el mes que entra`} />
             <Dato
               etiqueta="Por cobrar"
               valor={pesos(t.porCobrar.monto)}
