@@ -15,12 +15,33 @@ export class ErrorTimbrado extends Error {
 }
 
 /**
+ * RFC de prueba que publica el SAT, con el nombre que tienen registrado. El SAT rechaza un CFDI cuyo
+ * nombre del receptor no corresponde al de su RFC (CFDI40145); Fissa no puede consultar el padrón,
+ * así que el simulador lo revisa solo con estos RFC de prueba. Con FacturAPI lo dice el SAT.
+ */
+export const PADRON_DE_PRUEBA: Record<string, string> = {
+  CACX7605101P8: "XOCHILT CASAS CHAVEZ",
+  MISC491214B86: "CECILIA MIRANDA SANCHEZ",
+  EKU9003173C9: "ESCUELA KEMPER URGATE",
+};
+
+const nombreSat = (s: string) =>
+  s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toUpperCase().replace(/[^A-Z0-9Ñ& ]/g, " ").replace(/\s+/g, " ").trim();
+
+/**
  * Revisiones que hace un servicio de timbrado real antes de mandar al SAT. El simulador las aplica
  * para que los errores aparezcan desde ya y no hasta conectar FacturAPI.
  */
 export function revisarComprobante(c: CfdiEntrada): void {
   const rfc = validarRfc(c.customer.tax_id);
   if (!rfc.valido) throw new ErrorTimbrado("receptor-rfc", `El RFC del receptor no es válido: ${rfc.error}`);
+  const registrado = PADRON_DE_PRUEBA[rfc.rfc];
+  if (registrado && nombreSat(c.customer.legal_name) !== registrado) {
+    throw new ErrorTimbrado(
+      "receptor-nombre",
+      `El nombre del receptor no coincide con el que tiene el SAT para el RFC ${rfc.rfc}. Escríbelo como aparece en su constancia de situación fiscal, sin «S.A. de C.V.» ni abreviaturas.`,
+    );
+  }
   const regimen = catalogos.regimenes.find((r) => r.clave === c.customer.tax_system);
   if (!regimen) throw new ErrorTimbrado("receptor-regimen", "El régimen fiscal del receptor no existe en el catálogo del SAT.");
   if (!buscarCodigoPostal(c.customer.address.zip)) {

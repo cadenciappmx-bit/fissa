@@ -209,6 +209,15 @@ export default async function DetalleFactura({ params, searchParams }: PageProps
       {f.estado === "BORRADOR" && f.error && !esperaDatos && (
         <Aviso tipo="error" titulo="No se pudo timbrar">
           {f.error}
+          {f.paciente && /receptor|paciente/i.test(f.error) && (
+            <>
+              {" "}
+              <Link href={`/app/pacientes/${f.paciente.id}`} className="font-semibold underline">
+                Corregir los datos de {f.paciente.nombre}
+              </Link>{" "}
+              y vuelve a timbrar.
+            </>
+          )}
         </Aviso>
       )}
 

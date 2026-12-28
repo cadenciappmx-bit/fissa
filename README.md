@@ -90,5 +90,5 @@ src/lib/auth.ts         Sesión, usuario actual y permisos por rol
 src/lib/plan.ts         Plan, prueba gratis y estado de la cuenta (plan-datos.ts: timbres y pagos; usuarios.ts: invitaciones)
 src/lib/ayuda/          Artículos del centro de ayuda y su buscador
 src/lib/admin/          Panel de administración: clientes, pagos registrados a mano, mensajes
-tests/                  Pruebas unitarias; tests/e2e/ las de punta a punta por bloque (node tests/e2e/bloque-7.cjs con la app corriendo; tests/e2e/catalogo-automatizado.cjs para compras, preguntas y expedientes; tests/e2e/bloque-9.cjs usa la base local para simular un plan vencido)
+tests/                  Pruebas unitarias; tests/e2e/ las de punta a punta por bloque (node tests/e2e/bloque-7.cjs con la app corriendo; tests/e2e/catalogo-automatizado.cjs para compras, preguntas y expedientes; tests/e2e/bloque-9.cjs usa la base local para simular un plan vencido; tests/e2e/bloque-10.cjs, los errores). La matriz de casos por concepto y regla está en docs/matriz-de-pruebas.md
 ```

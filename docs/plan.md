@@ -13,8 +13,8 @@ Once bloques, en orden; cada uno se termina antes de abrir el siguiente. Todo co
 | 7 | Factura global, pagos pendientes con complemento, cancelaciones | Hecho |
 | 8 | Resumen del mes y deducibles del paciente | Hecho |
 | 9 | Ayuda, usuario de recepción, panel de administración, suscripciones | Hecho |
-| 10 | Pruebas: un caso por concepto y regla, más errores | Siguiente |
-| 11 | FacturAPI: modo de pruebas y luego producción | Pendiente |
+| 10 | Pruebas: un caso por concepto y regla, más errores | Hecho |
+| 11 | FacturAPI: modo de pruebas y luego producción | Siguiente |
 
 ## Bloques 1 y 2: lo que quedó
 
@@ -415,3 +415,33 @@ Detalle completo en [catalogo.md](catalogo.md).
 - **Pasarela de pago con tarjeta:** cuando haya volumen.
 - **Recuperar contraseña por correo y límite de intentos al entrar:** siguen pendientes desde el bloque 4. Por ahora la ayuda dice que escriban desde otro usuario de la cuenta.
 - **Logo del profesional en el PDF:** pendiente del bloque 6. Se puede agregar en Configuración cuando se decida dónde guardar las imágenes.
+
+## Bloque 10: lo que quedó
+
+La matriz completa, en palabras, está en [`docs/matriz-de-pruebas.md`](matriz-de-pruebas.md). Se genera de las mismas tablas que usan las pruebas, y una prueba falla si queda desactualizada (`npx tsx tests/casos/reporte.ts` la vuelve a generar).
+
+- **Un caso por concepto** (`tests/casos/conceptos.ts`, `tests/matriz-conceptos.test.ts`):
+  - Los 39 conceptos de la hoja «Maestro», cada uno con quién lo factura, qué contestó y qué artículo o resolución tiene. El resultado esperado (clave, unidad e IVA) está escrito a mano, no se calcula con el código que se prueba.
+  - Cada caso va de punta a punta: decisión del catálogo → cálculo → comprobante → revisión del simulador → XML del CFDI 4.0 validado con `xmllint` contra el esquema oficial del SAT (`cfdv40.xsd` y el timbre). Se prueba con un paciente y con una empresa (con retenciones).
+  - 14 casos de lo que no se debe poder facturar así: sin confirmar, sin título médico, especialidad sin elegir, medición incluida, consulta a alguien en el extranjero, sin resolución documentada…
+  - Una prueba exige exactamente un caso por concepto de la hoja: si se agrega un concepto, falla hasta que tenga el suyo.
+  - Los esquemas del SAT viven en `tests/fixtures/xsd/` (el catálogo de claves, comprimido). Sin `xmllint` esa validación se salta con aviso.
+- **Un caso por regla** (`tests/casos/reglas.ts`, `tests/matriz-reglas.test.ts`): R002 a R020, con montos exactos (por ejemplo, $580 a una empresa: retiene $50 de ISR y $53.33 de IVA) y el XML validado donde la regla lo toca (retenciones, mixta, global, exento y tasa 0, frontera al 8%). Una prueba exige un caso por regla de la hoja.
+- **Errores** (`tests/errores.test.ts` y `tests/e2e/bloque-10.cjs`):
+  - **RFC mal escrito:** homoclave equivocada, fecha que no existe, incompleto. Se explica junto al campo y no se guarda.
+  - **Sello vencido al subirlo:** no se acepta y los sellos vigentes no se tocan. Nuevo sello de prueba `tests/fixtures/sellos/vencido.cer` (vigente de 2022 a 2025).
+  - **Sellos que vencen después del alta:** la vista previa lo dice y no deja timbrar.
+  - **Timbre rechazado:** el simulador ahora rechaza, como el SAT (CFDI40145), un nombre que no corresponde al RFC. Solo lo revisa con los RFC de prueba que publica el SAT. La factura queda por timbrar, el folio se devuelve, el error lleva a corregir los datos del paciente y «Timbrar ahora» la timbra con el folio que tocaba.
+  - Código postal que no existe y uso que no le toca al régimen: rechazos del simulador.
+- **Resultado:** 358 pruebas unitarias y 11 pruebas de punta a punta (388 revisiones en el navegador), todas en verde sobre una base limpia.
+
+### Decisiones de implementación
+
+- El simulador no inventa un padrón: compara el nombre solo con los tres RFC de prueba del SAT que ya usa el sembrado. Con FacturAPI (bloque 11) el SAT revisa cualquier RFC y el error llega igual, en palabras, por el mismo camino.
+- La comparación del nombre no distingue acentos, mayúsculas ni espacios de más.
+
+### Por revisar antes de lanzar
+
+- **Matriz con un contador:** conviene que un contador revise `docs/matriz-de-pruebas.md`. Sobre todo los casos de exención (médicos, dentistas, ultrasonido con resolución) y los de productos al 0%.
+- **Con FacturAPI en modo de pruebas (bloque 11):** correr la misma matriz contra su timbrado de pruebas para comparar los rechazos reales con los del simulador.
+
