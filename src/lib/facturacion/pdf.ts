@@ -253,7 +253,7 @@ export async function pdfFactura(d: DatosComprobante, t: Timbre, opciones: Opcio
     }
     if (opciones.simulado) {
       pagina.drawRectangle({ x: 0, y: ALTO - 22, width: ANCHO, height: 22, color: AMBAR_CLARO });
-      const aviso = "Factura de prueba hecha con el simulador de timbrado: no tiene validez fiscal.";
+      const aviso = "Factura de prueba: no se mandó al SAT y no tiene validez fiscal.";
       pagina.drawText(aviso, { x: (ANCHO - f.media.widthOfTextAtSize(aviso, 8)) / 2, y: ALTO - 14, size: 8, font: f.media, color: TINTA });
       y = ALTO - M - 10;
     }
@@ -280,7 +280,7 @@ export async function pdfFactura(d: DatosComprobante, t: Timbre, opciones: Opcio
     pie(pagina);
     if (continuacion) {
       escribir(`${titulo} ${d.serie}-${d.folio} · continuación`, M, y, 9, f.media, GRIS);
-      aLaDerecha(`Folio fiscal ${t.uuid}`, DERECHA, y, 7.5, f.normal, GRIS);
+      aLaDerecha(`Folio fiscal ${t.uuid.toUpperCase()}`, DERECHA, y, 7.5, f.normal, GRIS);
       y -= 22;
     }
   };
@@ -300,7 +300,7 @@ export async function pdfFactura(d: DatosComprobante, t: Timbre, opciones: Opcio
   yDer -= 14;
   aLaDerecha("Folio fiscal", DERECHA, yDer, 7, f.normal, GRIS);
   yDer -= 10;
-  aLaDerecha(t.uuid, DERECHA, yDer, 8, f.media);
+  aLaDerecha(t.uuid.toUpperCase(), DERECHA, yDer, 8, f.media);
   yDer -= 12;
   aLaDerecha(`Emitida el ${fechaConHora(d.fecha)}`, DERECHA, yDer, 8, f.normal, GRIS);
   yDer -= 11;

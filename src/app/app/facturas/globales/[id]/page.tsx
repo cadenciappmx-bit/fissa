@@ -93,7 +93,7 @@ export default async function DetalleGlobal({ params }: PageProps<"/app/facturas
       {timbrada && g.uuid && (
         <Tarjeta className="space-y-3">
           <p className="text-sm text-gris">
-            {esDePrueba(g) ? "Es de prueba (simulador): no tiene validez fiscal. " : ""}
+            {esDePrueba(g) ? "Es de prueba: no tiene validez fiscal. " : ""}
             Esta factura no se le manda a nadie: es para ti y para quien lleva tu contabilidad.
           </p>
           <div className="flex flex-wrap gap-2">

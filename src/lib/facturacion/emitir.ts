@@ -202,7 +202,8 @@ export async function timbrarBorrador(facturaId: string): Promise<ResultadoTimbr
   const devolverFolio = () =>
     db.consultorio.updateMany({ where: { id: f.consultorioId, folioSiguiente: folio + 1 }, data: { folioSiguiente: folio } });
 
-  const cfdi = construirCfdi(r, { serie: f.consultorio.serie, folio, email: f.paciente.email });
+  // El correo del paciente no se manda al proveedor: Fissa entrega la factura (un dato personal menos con terceros).
+  const cfdi = construirCfdi(r, { serie: f.consultorio.serie, folio, lugarExpedicion: f.consultorio.codigoPostal });
   // Si corrige otra factura, va relacionada como sustitución (04) de la original.
   const sustituye = f.sustituye?.estado === "TIMBRADA" && f.sustituye.uuid ? f.sustituye : null;
   if (sustituye) cfdi.related_documents = [{ relationship: "04", documents: [sustituye.uuid!] }];
@@ -238,15 +239,16 @@ export async function timbrarBorrador(facturaId: string): Promise<ResultadoTimbr
         formaPago: r.formaPago,
         metodoPago: r.metodoPago,
         ...totalesParaGuardar(r),
-        lugarExpedicion: f.consultorio.codigoPostal,
-        emisorRfc: f.profesional.rfc,
-        emisorNombre: f.profesional.razonSocial,
-        emisorRegimen: f.profesional.regimenFiscal,
+        // Lo que dice el XML timbrado manda (con FacturAPI de pruebas, el emisor es su RFC de prueba).
+        lugarExpedicion: timbrada.xml?.lugarExpedicion || f.consultorio.codigoPostal,
+        emisorRfc: timbrada.xml?.emisor.rfc || f.profesional.rfc,
+        emisorNombre: timbrada.xml?.emisor.nombre || f.profesional.razonSocial,
+        emisorRegimen: timbrada.xml?.emisor.regimen || f.profesional.regimenFiscal,
         receptorRfc: r.receptor.rfc,
         receptorNombre: r.receptor.nombre,
         receptorRegimen: r.receptor.regimen,
         receptorCp: r.receptor.codigoPostal,
-        noCertificado: f.profesional.noCertificado,
+        noCertificado: timbrada.xml?.noCertificado || f.profesional.noCertificado,
         renglones: { create: renglonesParaGuardar(r) },
       },
     }),

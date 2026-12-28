@@ -8,7 +8,7 @@ import { correoDePrueba } from "@/lib/correo";
 import { db } from "@/lib/db";
 import { pesos } from "@/lib/dinero";
 import { conPunto, fechaConHora, fechaCorta } from "@/lib/fechas";
-import { enlaceDescarga, esDePrueba, whatsappFactura } from "@/lib/facturacion/entregar";
+import { enlaceDescarga, esDePrueba, esSimulada, whatsappFactura } from "@/lib/facturacion/entregar";
 import { limiteParaCancelar, MOTIVOS_CANCELACION, revisarCancelacion, type MotivoCancelacion } from "@/lib/fiscal/cancelacion";
 import { ETIQUETA_TRATAMIENTO } from "@/lib/fiscal/iva";
 import { hoyLocal, plazoComplemento, saldoDe } from "@/lib/fiscal/pagos";
@@ -144,9 +144,9 @@ export default async function DetalleFactura({ params, searchParams }: PageProps
               buzón tributario. Si no contesta en 3 días hábiles, el SAT la cancela sola.
             </p>
           </div>
-          {esDePrueba(f) && puedeCancelar && (
+          {esSimulada(f) && puedeCancelar && (
             <div className="space-y-2">
-              <p className="text-xs text-gris">Factura de prueba: haz tú las veces del paciente.</p>
+              <p className="text-xs text-gris">Factura del simulador: haz tú las veces del paciente.</p>
               <SimularRespuesta id={f.id} />
             </div>
           )}
@@ -255,7 +255,7 @@ export default async function DetalleFactura({ params, searchParams }: PageProps
           <div>
             <h2 className="text-lg font-semibold">Entregar la factura</h2>
             <p className="text-sm text-gris">
-              {esDePrueba(f) ? "Es de prueba (simulador): el PDF lo dice y no tiene validez fiscal. " : ""}
+              {esDePrueba(f) ? "Es de prueba: el PDF lo dice y no tiene validez fiscal. " : ""}
               El PDF es para verla; el XML es el que vale ante el SAT. Tu paciente necesita los dos.
             </p>
           </div>

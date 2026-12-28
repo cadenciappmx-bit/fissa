@@ -4,6 +4,7 @@ import { db } from "@/lib/db";
 import { requiereAceptacion, type MotivoCancelacion } from "../fiscal/cancelacion";
 import { totalesDelCfdi, type CfdiEntrada, type CfdiPago } from "./cfdi";
 import { comprobanteDeFactura, comprobanteDeGlobal, comprobanteDePago } from "./comprobante";
+import { cancelarEnFacturapi, descargarXmlFacturapi, estadoCancelacionFacturapi, modoFacturapi, timbrarEnFacturapi } from "./facturapi";
 import { ErrorTimbrado, revisarComprobante, revisarPago } from "./revision";
 import { timbreSimulado, xmlCfdi, xmlPago } from "./xml";
 
@@ -20,10 +21,18 @@ export type DatosFiscalesEmisor = {
   cpFiscal: string;
 };
 
-export type FacturaTimbrada = { id: string; uuid: string; fecha: Date; total: number };
+export type FacturaTimbrada = {
+  id: string;
+  uuid: string;
+  fecha: Date;
+  total: number;
+  /** Lo que dice el XML timbrado (FacturAPI): Fissa lo guarda tal cual para que el PDF coincida con el XML. */
+  xml?: { emisor: { rfc: string; nombre: string; regimen: string }; lugarExpedicion: string; noCertificado: string };
+};
 
 /** «pendiente»: el receptor tiene que aceptarla en el portal del SAT. */
 export type ResultadoCancelacion = { estado: "cancelada" | "pendiente" };
+export type EstadoCancelacionPendiente = "cancelada" | "pendiente" | "rechazada" | "vigente";
 
 export interface ProveedorFacturacion {
   readonly nombre: "simulador" | "facturapi";
@@ -40,6 +49,8 @@ export interface ProveedorFacturacion {
   descargarXml(organizacionId: string, facturaId: string): Promise<string>;
   /** Pide la cancelación al SAT. Con motivo 01 va el folio fiscal de la que la sustituye. */
   cancelar(organizacionId: string, facturaId: string, motivo: MotivoCancelacion, sustitucion?: string): Promise<ResultadoCancelacion>;
+  /** Cómo va una cancelación pendiente; null si este proveedor no la consulta (el simulador responde con un botón). */
+  consultarCancelacion(organizacionId: string, facturaId: string): Promise<EstadoCancelacionPendiente | null>;
 }
 
 const simulador: ProveedorFacturacion = {
@@ -99,10 +110,60 @@ const simulador: ProveedorFacturacion = {
     if (!existe) throw new ErrorTimbrado("cancelar", "El SAT no encuentra ese comprobante.");
     return { estado: "cancelada" };
   },
+  async consultarCancelacion() {
+    return null;
+  },
 };
 
+/** Organización única: mientras no haya llave de usuario de FacturAPI, todas las cuentas timbran con la misma organización de pruebas. */
+const ORGANIZACION_UNICA = "fapi_org_unica";
+
+const facturapi: ProveedorFacturacion = {
+  nombre: "facturapi",
+  async crearOrganizacion() {
+    // Una organización por profesional necesita la llave de usuario de FacturAPI (siguiente fase del bloque 11).
+    return { organizacionId: ORGANIZACION_UNICA };
+  },
+  async actualizarDatosFiscales() {
+    // En la organización única de pruebas, el emisor es el de FacturAPI (RFC de prueba del SAT).
+  },
+  async subirSellos() {
+    // En pruebas FacturAPI firma con un sello de prueba del SAT. Los sellos del profesional ya se revisaron y no se guardan.
+  },
+  async timbrar(_organizacionId, cfdi) {
+    const t = await timbrarEnFacturapi(cfdi);
+    return { id: t.id, uuid: t.uuid, fecha: t.fecha, total: t.total, xml: t.datos };
+  },
+  async timbrarPago(_organizacionId, cfdi) {
+    const t = await timbrarEnFacturapi(cfdi);
+    return { id: t.id, uuid: t.uuid, fecha: t.fecha, total: 0, xml: t.datos };
+  },
+  async descargarXml(_organizacionId, facturaId) {
+    return descargarXmlFacturapi(facturaId);
+  },
+  async cancelar(_organizacionId, facturaId, motivo, sustitucion) {
+    if (motivo === "01" && !sustitucion) throw new ErrorTimbrado("cancelar", "Para el motivo 01 hace falta la factura que la sustituye.");
+    const estado = await cancelarEnFacturapi(facturaId, motivo, sustitucion);
+    if (estado === "cancelada" || estado === "pendiente") return { estado };
+    throw new ErrorTimbrado("cancelar", "El SAT no aceptó la cancelación.");
+  },
+  async consultarCancelacion(_organizacionId, facturaId) {
+    return estadoCancelacionFacturapi(facturaId);
+  },
+};
+
+/** El proveedor con el que se timbra lo nuevo (FACTURACION_PROVEEDOR: «simulador» o «facturapi»). */
 export function proveedorFacturacion(): ProveedorFacturacion {
   const elegido = process.env.FACTURACION_PROVEEDOR ?? "simulador";
   if (elegido === "simulador") return simulador;
-  throw new Error(`Proveedor de facturación «${elegido}» aún no disponible: FacturAPI se conecta en el bloque 11.`);
+  if (elegido === "facturapi") {
+    modoFacturapi(); // el modo de producción solo se activa con FACTURAPI_MODO=produccion
+    return facturapi;
+  }
+  throw new Error(`Proveedor de facturación «${elegido}» no existe: usa «simulador» o «facturapi».`);
+}
+
+/** El proveedor que timbró un comprobante ya hecho: descargarlo o cancelarlo va con él aunque después se cambie. */
+export function proveedorDe(facturapiId: string): ProveedorFacturacion {
+  return facturapiId.startsWith("sim_") ? simulador : facturapi;
 }

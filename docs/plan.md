@@ -14,7 +14,7 @@ Once bloques, en orden; cada uno se termina antes de abrir el siguiente. Todo co
 | 8 | Resumen del mes y deducibles del paciente | Hecho |
 | 9 | Ayuda, usuario de recepción, panel de administración, suscripciones | Hecho |
 | 10 | Pruebas: un caso por concepto y regla, más errores | Hecho |
-| 11 | FacturAPI: modo de pruebas y luego producción | Siguiente |
+| 11 | FacturAPI: modo de pruebas y luego producción | En curso: modo de pruebas hecho |
 
 ## Bloques 1 y 2: lo que quedó
 
@@ -444,4 +444,46 @@ La matriz completa, en palabras, está en [`docs/matriz-de-pruebas.md`](matriz-d
 
 - **Matriz con un contador:** conviene que un contador revise `docs/matriz-de-pruebas.md`. Sobre todo los casos de exención (médicos, dentistas, ultrasonido con resolución) y los de productos al 0%.
 - **Con FacturAPI en modo de pruebas (bloque 11):** correr la misma matriz contra su timbrado de pruebas para comparar los rechazos reales con los del simulador.
+
+## Bloque 11: lo que quedó (fase de pruebas)
+
+- **Conexión** (`src/lib/facturacion/facturapi.ts`): cliente de FacturAPI detrás de la misma interfaz del simulador (`proveedor.ts`). Se activa con `FACTURACION_PROVEEDOR="facturapi"` y la llave Test en `FACTURAPI_LLAVE_PRUEBAS`.
+  - Timbra facturas, globales y complementos de pago. Baja el XML, cancela (con sustituta para el motivo 01) y consulta las cancelaciones pendientes.
+  - **Errores:** un rechazo de FacturAPI o del SAT llega en palabras por el mismo camino que los del simulador: la factura queda por timbrar y el folio se devuelve. Llave mala, caída o tiempo agotado se dicen como «No pudimos conectar».
+- **Candado de producción:**
+  - El modo es de pruebas salvo que `FACTURAPI_MODO="produccion"` lo diga de forma explícita, con su propia llave Live en `FACTURAPI_LLAVE_PRODUCCION`.
+  - Una llave Live no sirve en pruebas y una Test no sirve en producción.
+  - Si FacturAPI responde en un modo distinto al esperado, Fissa se detiene.
+  - **No hay llave Live configurada.**
+- **Cada comprobante recuerda con quién se timbró:**
+  - En el simulador su id empieza con `sim_`; en FacturAPI de pruebas, con `test_`.
+  - Descargar, cancelar o hacer el complemento de pago va siempre con quien lo timbró, aunque después se cambie de modo.
+  - Las de prueba (simulador o FacturAPI) llevan para siempre la marca «PRUEBA · SIN VALIDEZ FISCAL».
+- **El XML timbrado manda:** Fissa guarda el emisor, el lugar de expedición y el número de certificado que dice el XML de FacturAPI, así el PDF coincide con el XML.
+- **Cancelaciones pendientes:** `GET /api/cron/cancelaciones` (cada hora, con `CRON_SECRET`) pregunta a FacturAPI si el paciente aceptó o rechazó en el portal del SAT.
+- **Prueba de contrato** (`tests/facturapi-contrato.test.ts`, a mano: `FISSA_FACTURAPI=1`):
+  - Manda la matriz del bloque 10 a FacturAPI de pruebas: los 39 conceptos, retenciones, mixta, exento con tasa 0, frontera al 8%, pago pendiente con complemento, factura global, cancelación y rechazos.
+  - Compara los totales con el motor (todos iguales) y valida los XML contra el esquema del SAT (todos pasan).
+- **Prueba sin red** del cliente (`tests/facturapi.test.ts`) y de punta a punta en la app (`tests/e2e/bloque-11.cjs`, con la app en modo FacturAPI): timbrar, XML, PDF, correo con el XML idéntico al de FacturAPI y cancelar.
+
+### Hallazgos de la prueba de contrato
+
+- **IVA exento:** FacturAPI pide `rate: 0` aunque sea exento. El XML sale bien, sin TasaOCuota ni Importe (regla R013).
+- **Folio fiscal:** el XML trae el UUID en minúsculas y la respuesta en mayúsculas. Fissa guarda y muestra mayúsculas, y la cadena original del timbre queda tal cual la firmó el SAT.
+- **Revisiones que FacturAPI de pruebas no hace:** no revisa el dígito verificador del RFC ni que el nombre corresponda al RFC. Lo primero lo detiene la revisión de Fissa al capturar al paciente. Lo segundo lo revisa el SAT en producción, y el simulador lo imita con los RFC de prueba.
+- **Correo del paciente:** FacturAPI rechaza correos de dominios de prueba. De todos modos ya no se le manda: Fissa entrega la factura, y es un dato personal menos con terceros.
+- **Emisor en pruebas:** con la organización de pruebas, el emisor es el RFC de prueba de FacturAPI (XIA190128J61, régimen 601), no el del profesional. Por eso las retenciones salen en el XML pero el régimen del emisor es de persona moral.
+
+### Falta para producción (segunda fase del bloque 11)
+
+- **Una organización por profesional:** necesita la User Secret Key de FacturAPI como secreto del servidor, nunca en el entorno de desarrollo. Con ella:
+  - crear la organización al terminar el alta;
+  - mandar sus datos fiscales;
+  - subir su .cer, .key y contraseña directo a FacturAPI (Fissa no los guarda);
+  - guardar cifrada la llave de su organización (`Profesional.facturapiLlave`, ya existe).
+
+  Hoy todas las cuentas timbran con la misma organización de pruebas.
+- **Programar las tareas:** el cron de cancelaciones (cada hora) junto al de la factura global.
+- **Primera factura real:** con el profesional, una consulta de monto chico, y revisarla en el portal del SAT antes de abrir a más cuentas.
+- Que un contador revise la matriz de pruebas (pendiente del bloque 10).
 

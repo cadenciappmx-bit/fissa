@@ -1,7 +1,7 @@
 import "server-only";
 import { db } from "@/lib/db";
 import { revisarCancelacion, type MotivoCancelacion } from "@/lib/fiscal/cancelacion";
-import { ErrorTimbrado, proveedorFacturacion } from "./proveedor";
+import { ErrorTimbrado, proveedorDe } from "./proveedor";
 
 // Cancelación de facturas y complementos de pago ante el SAT. Se guarda en el mismo registro (motivo y sustituta).
 
@@ -27,7 +27,7 @@ export async function cancelarFactura(facturaId: string, motivo: Exclude<MotivoC
   if (!f.facturapiId || !f.profesional.facturapiOrgId) return { ok: false, error: "Esta factura no está timbrada." };
 
   try {
-    const r = await proveedorFacturacion().cancelar(f.profesional.facturapiOrgId, f.facturapiId, motivo, f.sustituta?.uuid ?? undefined);
+    const r = await proveedorDe(f.facturapiId).cancelar(f.profesional.facturapiOrgId, f.facturapiId, motivo, f.sustituta?.uuid ?? undefined);
     const ahora = new Date();
     await db.factura.update({
       where: { id: facturaId },
@@ -72,10 +72,41 @@ export async function cancelarPago(pagoId: string): Promise<ResultadoCancelar> {
   const posterior = await db.pago.count({ where: { facturaId: p.facturaId, cancelado: null, parcialidad: { gt: p.parcialidad } } });
   if (posterior) return { ok: false, error: "Cancela primero los pagos que se registraron después de este." };
   try {
-    await proveedorFacturacion().cancelar(p.factura.profesional.facturapiOrgId, p.facturapiId, "02");
+    await proveedorDe(p.facturapiId).cancelar(p.factura.profesional.facturapiOrgId, p.facturapiId, "02");
   } catch (e) {
     return { ok: false, error: errorDeProveedor(e) };
   }
   await db.pago.update({ where: { id: pagoId }, data: { cancelado: new Date() } });
   return { ok: true, estado: "cancelada" };
+}
+
+/**
+ * Cancelaciones que esperan la respuesta del paciente en el portal del SAT (FacturAPI): se consulta cada una y se
+ * guarda si la aceptó o la rechazó. Las del simulador se responden con un botón, así que aquí se saltan.
+ */
+export async function revisarCancelacionesPendientes(): Promise<{ revisadas: number; canceladas: number; rechazadas: number; errores: number }> {
+  const pendientes = await db.factura.findMany({
+    where: { estado: "TIMBRADA", cancelacionSolicitada: { not: null }, facturapiId: { not: null } },
+    select: { id: true, facturapiId: true, profesional: { select: { facturapiOrgId: true } } },
+    take: 200,
+  });
+  const r = { revisadas: 0, canceladas: 0, rechazadas: 0, errores: 0 };
+  for (const f of pendientes) {
+    try {
+      const estado = await proveedorDe(f.facturapiId!).consultarCancelacion(f.profesional.facturapiOrgId ?? "", f.facturapiId!);
+      if (estado === null) continue;
+      r.revisadas++;
+      if (estado === "cancelada") {
+        await respuestaDeCancelacion(f.id, true);
+        r.canceladas++;
+      } else if (estado === "rechazada" || estado === "vigente") {
+        await respuestaDeCancelacion(f.id, false);
+        r.rechazadas++;
+      }
+    } catch (e) {
+      r.errores++;
+      console.error("No se pudo consultar la cancelación", f.id, e instanceof Error ? e.message : e);
+    }
+  }
+  return r;
 }

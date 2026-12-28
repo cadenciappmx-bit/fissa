@@ -6,7 +6,7 @@ import { z } from "zod";
 import { requerirProfesional } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { cancelarFactura, cancelarPago, respuestaDeCancelacion } from "@/lib/facturacion/cancelar";
-import { esDePrueba, enviarPagoPorCorreo } from "@/lib/facturacion/entregar";
+import { esSimulada, enviarPagoPorCorreo } from "@/lib/facturacion/entregar";
 import { timbrarBorrador } from "@/lib/facturacion/emitir";
 import { registrarPago } from "@/lib/facturacion/pagos";
 import { fechaDePago } from "@/lib/fiscal/pagos";
@@ -142,7 +142,7 @@ export async function simularRespuestaCancelacion(_: EstadoCaso, form: FormData)
     where: { id: String(form.get("id") ?? ""), profesionalId: profesional.id, cancelacionSolicitada: { not: null } },
     select: { id: true, facturapiId: true },
   });
-  if (!f || !esDePrueba(f)) return { error: "Esa factura no espera respuesta del simulador." };
+  if (!f || !esSimulada(f)) return { error: "Esa factura no espera respuesta del simulador." };
   await respuestaDeCancelacion(f.id, form.get("acepto") === "si");
   refresh();
   return {};

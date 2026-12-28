@@ -51,7 +51,8 @@ describe("comprobante para timbrar", () => {
       }),
     );
     const c = cfdi(r);
-    expect(c.items[0].product.taxes).toEqual([{ type: "IVA", factor: "Exento" }]);
+    // FacturAPI pide rate aunque sea exento; el XML sale sin TasaOCuota ni Importe (comprobado en la prueba de contrato).
+    expect(c.items[0].product.taxes).toEqual([{ type: "IVA", factor: "Exento", rate: 0 }]);
     expect(c.items[1].product.taxes).toEqual([{ type: "IVA", factor: "Tasa", rate: 0 }]);
     expect(totalesDelCfdi(c)).toEqual({ subtotal: 1000, trasladados: 0, retenidos: 0, total: 1000 });
   });

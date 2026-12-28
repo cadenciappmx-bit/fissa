@@ -4,7 +4,7 @@ import { db } from "@/lib/db";
 import { periodoCerrado, periodoDe } from "@/lib/fiscal/periodos";
 import { cfdiDesdeComprobante, totalesDelCfdi } from "./cfdi";
 import { comprobanteDeGlobal, formaPagoDeGlobal, renglonesDeGlobal, totalesDeGlobal } from "./comprobante";
-import { ErrorTimbrado, proveedorFacturacion } from "./proveedor";
+import { ErrorTimbrado, proveedorDe, proveedorFacturacion } from "./proveedor";
 
 // Factura global: junta las ventas al público de un consultorio por periodo (diario, semanal, quincenal o
 // mensual, según elija el profesional) y la timbra sola dentro de las 24 horas del cierre (RMF 2.7.1.21).
@@ -163,11 +163,12 @@ export async function timbrarGlobal(globalId: string): Promise<ResultadoGlobal> 
       subtotal: totales.subtotal,
       ivaTrasladado: totales.iva,
       total: totales.total,
-      lugarExpedicion: guardada.lugarExpedicion,
-      emisorRfc: guardada.emisorRfc,
-      emisorNombre: guardada.emisorNombre,
-      emisorRegimen: guardada.emisorRegimen,
-      noCertificado: guardada.noCertificado,
+      // Lo que dice el XML timbrado manda (con FacturAPI de pruebas, el emisor es su RFC de prueba).
+      lugarExpedicion: timbrada.xml?.lugarExpedicion || guardada.lugarExpedicion,
+      emisorRfc: timbrada.xml?.emisor.rfc || guardada.emisorRfc,
+      emisorNombre: timbrada.xml?.emisor.nombre || guardada.emisorNombre,
+      emisorRegimen: timbrada.xml?.emisor.regimen || guardada.emisorRegimen,
+      noCertificado: timbrada.xml?.noCertificado || guardada.noCertificado,
     },
   });
   return { ok: true, timbrada: true };
@@ -189,7 +190,7 @@ export async function sacarDeGlobal(facturaId: string): Promise<{ ok: true } | {
   if (g.estado !== "TIMBRADA" || !g.facturapiId || !g.profesional.facturapiOrgId) return { ok: true };
 
   try {
-    await proveedorFacturacion().cancelar(g.profesional.facturapiOrgId, g.facturapiId, "04");
+    await proveedorDe(g.facturapiId).cancelar(g.profesional.facturapiOrgId, g.facturapiId, "04");
   } catch (e) {
     const error = e instanceof ErrorTimbrado ? e.message : "No pudimos conectar con el servicio de timbrado.";
     await db.facturaGlobal.update({ where: { id: g.id }, data: { error: `No se pudo cancelar para reexpedirla: ${error}` } });

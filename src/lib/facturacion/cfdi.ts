@@ -7,7 +7,7 @@ import { fechaCfdi, impuestosDelPago, type DatosComprobante, type DatosPago } fr
 
 export type ImpuestoCfdi =
   | { type: "IVA"; factor: "Tasa"; rate: number; withholding?: false }
-  | { type: "IVA"; factor: "Exento"; withholding?: false }
+  | { type: "IVA"; factor: "Exento"; rate: 0; withholding?: false } // FacturAPI pide rate aunque el XML de exento no lleve tasa
   | { type: "ISR" | "IVA"; factor: "Tasa"; rate: number; withholding: true };
 
 export type CfdiEntrada = {
@@ -37,6 +37,8 @@ export type CfdiEntrada = {
   global?: { periodicity: "day" | "week" | "fortnight" | "month" | "two_months"; months: string; year: number };
   /** Por ejemplo 04 (sustitución) con el folio fiscal de la factura que reemplaza. */
   related_documents?: { relationship: string; documents: string[] }[];
+  /** Lugar de expedición: el código postal del consultorio. */
+  address?: { zip: string };
 };
 
 /** Complemento de pago (CFDI tipo P) en el formato de FacturAPI. */
@@ -60,9 +62,13 @@ export type CfdiPago = {
   }[];
   series?: string;
   folio_number?: number;
+  address?: { zip: string };
 };
 
-export function construirCfdi(r: ResultadoMotor, opciones: { serie: string; folio: number; email?: string | null }): CfdiEntrada {
+export function construirCfdi(
+  r: ResultadoMotor,
+  opciones: { serie: string; folio: number; email?: string | null; lugarExpedicion?: string },
+): CfdiEntrada {
   return {
     type: "I",
     customer: {
@@ -75,7 +81,7 @@ export function construirCfdi(r: ResultadoMotor, opciones: { serie: string; foli
     items: r.renglones.map((x) => {
       const taxes: ImpuestoCfdi[] = [
         x.tratamiento === "EXENTO"
-          ? { type: "IVA", factor: "Exento" }
+          ? { type: "IVA", factor: "Exento", rate: 0 }
           : { type: "IVA", factor: "Tasa", rate: TASA[x.tratamiento ?? "TASA_16"] },
       ];
       if (x.tasaIsrRetenido > 0) taxes.push({ type: "ISR", factor: "Tasa", rate: x.tasaIsrRetenido, withholding: true });
@@ -99,6 +105,7 @@ export function construirCfdi(r: ResultadoMotor, opciones: { serie: string; foli
     series: opciones.serie,
     folio_number: opciones.folio,
     currency: "MXN",
+    ...(opciones.lugarExpedicion ? { address: { zip: opciones.lugarExpedicion } } : {}),
   };
 }
 
@@ -143,7 +150,7 @@ export function cfdiDesdeComprobante(d: DatosComprobante): CfdiEntrada {
         price: r.valorUnitario,
         tax_included: false,
         taxability: "02",
-        taxes: [r.tratamiento === "EXENTO" ? { type: "IVA", factor: "Exento" } : { type: "IVA", factor: "Tasa", rate: TASA[r.tratamiento] }],
+        taxes: [r.tratamiento === "EXENTO" ? { type: "IVA", factor: "Exento", rate: 0 } : { type: "IVA", factor: "Tasa", rate: TASA[r.tratamiento] }],
       },
     })),
     use: d.usoCfdi,
@@ -154,6 +161,7 @@ export function cfdiDesdeComprobante(d: DatosComprobante): CfdiEntrada {
     currency: "MXN",
     ...(d.global ? { global: { periodicity: PERIODICIDAD_PROVEEDOR[d.global.periodicidad], months: d.global.meses, year: d.global.anio } } : {}),
     ...(d.relacionados ? { related_documents: [{ relationship: d.relacionados.tipoRelacion, documents: d.relacionados.uuids }] } : {}),
+    ...(d.lugarExpedicion ? { address: { zip: d.lugarExpedicion } } : {}),
   };
 }
 
@@ -199,5 +207,6 @@ export function cfdiDePago(d: DatosPago): CfdiPago {
     ],
     series: d.serie,
     folio_number: d.folio,
+    ...(d.lugarExpedicion ? { address: { zip: d.lugarExpedicion } } : {}),
   };
 }

@@ -59,7 +59,13 @@ export function xmlDe(r: ReturnType<typeof calcularFactura>, folio: number, luga
   const cfdi = construirCfdi(r, { serie: "T", folio });
   revisarComprobante(cfdi); // lanza ErrorTimbrado si el simulador lo rechazaría
   if (totalesDelCfdi(cfdi).total !== r.total) throw new Error("El total del comprobante no cuadra con el del motor");
-  const d: DatosComprobante = {
+  const uuid = `0000000A-0000-4000-8000-${String(folio).padStart(12, "0")}`;
+  return xmlCfdi(comprobanteDe(r, folio, lugar), timbreSimulado(uuid, FECHA));
+}
+
+/** Los datos del comprobante como los guarda Fissa (para el XML del simulador y el complemento de pago). */
+export function comprobanteDe(r: ReturnType<typeof calcularFactura>, folio: number, lugar = "06700"): DatosComprobante {
+  return {
     serie: "T",
     folio,
     fecha: FECHA,
@@ -87,8 +93,6 @@ export function xmlDe(r: ReturnType<typeof calcularFactura>, folio: number, luga
     subtotal: r.subtotal,
     total: r.total,
   };
-  const uuid = `0000000A-0000-4000-8000-${String(folio).padStart(12, "0")}`;
-  return xmlCfdi(d, timbreSimulado(uuid, FECHA));
 }
 
 // ── Validación contra los esquemas oficiales del SAT (cfdv40.xsd y TimbreFiscalDigitalv11.xsd) ──

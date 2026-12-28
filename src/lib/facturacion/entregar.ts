@@ -7,7 +7,8 @@ import { descifrar } from "@/lib/cifrado";
 import { hashToken, nuevoToken, urlBase } from "@/lib/pacientes/links";
 import { comprobanteDeFactura, comprobanteDeGlobal, comprobanteDePago, type FacturaConRenglones, type GlobalGuardada, type PagoGuardado, type VentaParaGlobal } from "./comprobante";
 import { pdfFactura, pdfPago } from "./pdf";
-import { proveedorFacturacion } from "./proveedor";
+import { esDeFacturapiPruebas } from "./facturapi";
+import { proveedorDe } from "./proveedor";
 import { leerTimbre } from "./xml";
 
 // Entregar la factura timbrada: PDF y XML, link de descarga para el paciente, correo y WhatsApp.
@@ -26,8 +27,10 @@ export const incluirParaEntregar = {
   sustituye: { select: { uuid: true } },
 } as const;
 
-/** Las facturas del simulador llevan la marca «PRUEBA · SIN VALIDEZ FISCAL» aunque después se conecte FacturAPI. */
-export const esDePrueba = (f: { facturapiId: string | null }) => Boolean(f.facturapiId?.startsWith("sim_"));
+/** Hecha con el simulador local (sin FacturAPI): la respuesta del paciente a una cancelación se simula con un botón. */
+export const esSimulada = (f: { facturapiId: string | null }) => Boolean(f.facturapiId?.startsWith("sim_"));
+/** Sin validez fiscal (simulador o FacturAPI de pruebas): lleva la marca «PRUEBA · SIN VALIDEZ FISCAL» para siempre. */
+export const esDePrueba = (f: { facturapiId: string | null }) => esSimulada(f) || esDeFacturapiPruebas(f.facturapiId);
 
 export function nombreArchivo(f: { serie: string | null; folio: number | null; receptorRfc: string | null }, extension: "pdf" | "xml") {
   return `Factura_${f.serie}-${f.folio}_${f.receptorRfc}.${extension}`;
@@ -35,7 +38,7 @@ export function nombreArchivo(f: { serie: string | null; folio: number | null; r
 
 export async function xmlDeFactura(f: FacturaParaEntregar): Promise<string> {
   if (!f.facturapiId || !f.profesional.facturapiOrgId) throw new Error("La factura no está timbrada");
-  return proveedorFacturacion().descargarXml(f.profesional.facturapiOrgId, f.facturapiId);
+  return proveedorDe(f.facturapiId).descargarXml(f.profesional.facturapiOrgId, f.facturapiId);
 }
 
 export async function pdfDeFactura(f: FacturaParaEntregar, xml?: string): Promise<Uint8Array> {
@@ -52,7 +55,7 @@ type ConOrganizacion = { facturapiId: string | null; profesional: { facturapiOrg
 
 async function xmlDelProveedor(c: ConOrganizacion): Promise<string> {
   if (!c.facturapiId || !c.profesional.facturapiOrgId || c.facturapiId.startsWith("timbrando:")) throw new Error("No está timbrado");
-  return proveedorFacturacion().descargarXml(c.profesional.facturapiOrgId, c.facturapiId);
+  return proveedorDe(c.facturapiId).descargarXml(c.profesional.facturapiOrgId, c.facturapiId);
 }
 
 type GlobalParaEntregar = GlobalGuardada & ConOrganizacion & { estado: string; ventas: VentaParaGlobal[] };

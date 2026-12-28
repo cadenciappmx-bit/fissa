@@ -4,7 +4,7 @@ import { revisarPago, saldoDe } from "@/lib/fiscal/pagos";
 import { cfdiDePago } from "./cfdi";
 import { comprobanteDePago } from "./comprobante";
 import { enviarPagoPorCorreo } from "./entregar";
-import { ErrorTimbrado, proveedorFacturacion } from "./proveedor";
+import { ErrorTimbrado, proveedorDe, proveedorFacturacion } from "./proveedor";
 
 // Registrar un pago de una factura PPD y timbrar su complemento (CFDI de pago 2.0).
 
@@ -73,7 +73,8 @@ export async function registrarPago(d: {
   const cfdi = cfdiDePago(comprobanteDePago({ ...pago, timbrado: new Date() }, f));
   let timbrado;
   try {
-    timbrado = await proveedorFacturacion().timbrarPago(f.profesional.facturapiOrgId, cfdi);
+    // El complemento va con el mismo proveedor que timbró la factura (uno del simulador no existe para el SAT).
+    timbrado = await (f.facturapiId ? proveedorDe(f.facturapiId) : proveedorFacturacion()).timbrarPago(f.profesional.facturapiOrgId, cfdi);
   } catch (e) {
     await db.pago.delete({ where: { id: pago.id } });
     await devolverFolio();
@@ -82,7 +83,13 @@ export async function registrarPago(d: {
   }
   await db.pago.update({
     where: { id: pago.id },
-    data: { uuidComplemento: timbrado.uuid, facturapiId: timbrado.id, timbrado: timbrado.fecha, cfdi },
+    data: {
+      uuidComplemento: timbrado.uuid,
+      facturapiId: timbrado.id,
+      timbrado: timbrado.fecha,
+      cfdi,
+      ...(timbrado.xml ? { lugarExpedicion: timbrado.xml.lugarExpedicion, noCertificado: timbrado.xml.noCertificado } : {}),
+    },
   });
 
   let correo: string | null = null;
