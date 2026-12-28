@@ -182,7 +182,7 @@ Once bloques, en orden; cada uno se termina antes de abrir el siguiente. Todo co
 
 ## Después del bloque 6: claves del SAT en palabras e Inicio como tablero
 
-A pedido de Uziel: que nadie se trabe por no saberse una clave del SAT, y que Inicio muestre datos en vez del catálogo.
+A pedido del equipo: que nadie se trabe por no saberse una clave del SAT, y que Inicio muestre datos en vez del catálogo.
 
 - **Nadie escribe claves.** Cuando el catálogo maestro dice «Según medicamento/artículo/estudio…», Fissa pregunta en
   palabras ahí mismo en Facturar: «¿Qué medicina es?» (Clotrimazol, Ibuprofeno…), «¿Qué le vendes?» (Plantillas, Órtesis
