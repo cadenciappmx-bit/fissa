@@ -53,13 +53,17 @@ await new Promise((r) => setTimeout(r, 2000)); // PostgreSQL acepta conexiones u
 // 3. Tablas, catálogo y cuentas de ejemplo
 paso("Creando o actualizando las tablas");
 correr("npx prisma migrate deploy");
+// Prisma 7 ya no regenera el cliente al migrar: sin este paso, tras un git pull con tablas nuevas la app
+// falla con «Cannot read properties of undefined (reading 'findMany')».
+paso("Actualizando el cliente de la base de datos");
+correr("npx prisma generate");
 paso("Cargando el catálogo fiscal (la edición se importa sin publicar; db:sembrar la publica solo en desarrollo)");
 correr("npm run catalogo:importar");
 paso("Cargando las cuentas de ejemplo");
 correr("npm run db:sembrar");
 
 console.log(`
-Listo. Ahora corre:  npm run dev
+Listo. Ahora corre:  npm run dev   (si ya estaba corriendo, detenlo con Ctrl+C y vuelve a correrlo)
 y abre http://localhost:3000 en tu navegador.
 
   Profesional de ejemplo:  demo@fissa.local / fissa1234
