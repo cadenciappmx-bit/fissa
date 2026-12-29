@@ -181,6 +181,11 @@ export default async function ResumenDelMes({ searchParams }: PageProps<"/app/re
             )}
           </div>
         </dl>
+        <Aviso tipo="info" titulo={`Y la declaración anual, en abril de ${elegido.anio + 1}`}>
+          Lo que pagas cada mes es un pago provisional: un adelanto de tu ISR. En abril de {elegido.anio + 1} presentas la declaración anual de{" "}
+          {elegido.anio}, donde se suma todo el año y se descuentan estos pagos; puede salir a pagar, en ceros o a tu favor. El IVA no
+          entra ahí: se paga cada mes y queda saldado.
+        </Aviso>
         <p className="text-xs text-gris">
           Es un estimado para que apartes, con lo que registraste en Fissa: no sustituye a tu contador ni a tu declaración. Tarifas: {FUENTES_ISR.tarifa}; {FUENTES_ISR.resico}.
         </p>
