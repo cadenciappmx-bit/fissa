@@ -7,8 +7,10 @@ import { FormularioPacienteNuevo } from "./elegir";
 
 export const metadata: Metadata = { title: "Nuevo paciente" };
 
-export default async function NuevoPaciente() {
+export default async function NuevoPaciente({ searchParams }: PageProps<"/app/pacientes/nuevo">) {
   await requerirProfesional("pacientes");
+  // Los accesos rápidos de Inicio abren directo la opción elegida.
+  const modoInicial = (await searchParams).modo === "captura" ? "captura" : "link";
   return (
     <div className="space-y-6">
       <div>
@@ -21,6 +23,7 @@ export default async function NuevoPaciente() {
           usos={usosPara(null, null)}
           vigencias={VIGENCIAS}
           predeterminada={VIGENCIA_PREDETERMINADA}
+          modoInicial={modoInicial}
         />
       </Tarjeta>
     </div>

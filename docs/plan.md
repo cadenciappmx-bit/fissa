@@ -617,3 +617,13 @@ La identidad de `Fissa_Premium.html` es el estándar permanente para todo el sis
 
 - No hay «consultorio activo» en la sesión, así que «Cambiar consultorio» del prototipo se resolvió como «Consultorios» (para la titular) y con el selector de consultorio dentro de Nueva factura.
 - La campana de notificaciones del prototipo no se incluyó porque aún no hay un sistema de notificaciones.
+
+## Subir la constancia del paciente desde el panel
+
+Muchos pacientes le mandan su constancia al profesional por WhatsApp o correo. Ahora el profesional o recepción la suben en «Capturar yo sus datos» (paciente nuevo) o en la ficha de un paciente, y sus datos se llenan solos para revisarlos y guardarlos.
+
+- **Lectura compartida:** el link del paciente y el panel usan `interpretarConstancia` (`src/lib/pacientes/lectura-constancia.ts`), que habla de «tu constancia» o «su constancia» según quién la sube.
+- **Privacidad:** el PDF se lee en memoria en nuestro servidor y no se guarda ni se manda a terceros. Es lo mismo que en el link del paciente.
+- **Cómo se ve:** al elegir el PDF se lee de inmediato, sin otro botón. Si la constancia trae un solo régimen, queda elegido; si trae varios, solo se ofrecen esos. Avisa si falta algún dato o si el RFC no está activo. Si ese RFC ya es de otro paciente, lo dice en lugar de duplicarlo. La ficha anota «Datos leídos de su constancia».
+- Los accesos rápidos de Inicio abren directo la opción elegida en Paciente nuevo (`?modo=captura` o `?modo=link`).
+- **Pruebas:** `tests/e2e/bloque-4.cjs` (48 comprobaciones). Cubre un PDF que no es constancia, la lectura automática en un paciente nuevo, el RFC repetido y la actualización de un paciente que ya existe.

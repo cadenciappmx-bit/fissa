@@ -5,6 +5,7 @@ import { redirect } from "next/navigation";
 import { requerirProfesional } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { validarPaciente } from "@/lib/pacientes/datos";
+import { interpretarConstancia, type LecturaConstancia } from "@/lib/pacientes/lectura-constancia";
 import { crearLinkPaciente, VIGENCIA_PREDETERMINADA, VIGENCIAS } from "@/lib/pacientes/links";
 
 export type Estado = {
@@ -47,13 +48,21 @@ export async function guardarPaciente(_: Estado, form: FormData): Promise<Estado
     if (otro) return { campos: { rfc: `Ya tienes a ${otro.nombre} con este RFC.` }, valores: entrada };
   }
 
+  // Si se llenó leyendo su constancia, se anota (como cuando la sube el paciente); capturar a mano no lo borra.
+  const data = form.get("origen") === "constancia" ? { ...r.datos, desdeConstancia: true } : r.datos;
   if (id) {
-    await db.paciente.update({ where: { id }, data: r.datos });
+    await db.paciente.update({ where: { id }, data });
     refresh();
     return { ok: true };
   }
-  const nuevo = await db.paciente.create({ data: { ...r.datos, profesionalId: profesional.id } });
+  const nuevo = await db.paciente.create({ data: { ...data, profesionalId: profesional.id } });
   redirect(`/app/pacientes/${nuevo.id}?guardado=1`);
+}
+
+/** El paciente le mandó su constancia al profesional (por WhatsApp, correo…): se leen sus datos para revisarlos y guardarlos. */
+export async function leerConstanciaEnPanel(_: LecturaConstancia, form: FormData): Promise<LecturaConstancia> {
+  await requerirProfesional("pacientes");
+  return interpretarConstancia(form.get("constancia"), "profesional");
 }
 
 /** Paciente nuevo del que solo se sabe el nombre: se crea y se le manda el link. */

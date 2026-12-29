@@ -4,19 +4,13 @@ import type { ValoresFiscales } from "@/components/campos-fiscales";
 import { db } from "@/lib/db";
 import { timbrarBorrador } from "@/lib/facturacion/emitir";
 import { enlaceDescarga } from "@/lib/facturacion/entregar";
-import { usoSugerido, validarPaciente } from "@/lib/pacientes/datos";
+import { validarPaciente } from "@/lib/pacientes/datos";
+import { interpretarConstancia, type LecturaConstancia } from "@/lib/pacientes/lectura-constancia";
 import { buscarLink, type EstadoDelLink } from "@/lib/pacientes/links";
-import { leerConstancia, MENSAJE_CONSTANCIA } from "@/lib/sat/constancia";
 
 // Acciones públicas del link del paciente: no hay sesión, la autorización es el token (vigente y sin usar).
 
-export type EstadoLectura = {
-  error?: string;
-  valores?: ValoresFiscales;
-  regimenes?: string[];
-  avisos?: string[];
-  leido?: number; // cambia en cada lectura para volver a montar el formulario con lo leído
-};
+export type EstadoLectura = LecturaConstancia;
 
 export type EstadoConfirmacion = {
   error?: string;
@@ -33,39 +27,10 @@ const MENSAJE_LINK: Record<Exclude<EstadoDelLink, "vigente">, string> = {
   "no-existe": "Este link no existe. Revisa que esté completo.",
 };
 
-const NOMBRES_FALTANTES = { rfc: "el RFC", nombre: "el nombre", codigoPostal: "el código postal", regimen: "el régimen" } as const;
-
 export async function leerConstanciaDelPaciente(token: string, _: EstadoLectura, form: FormData): Promise<EstadoLectura> {
   const { estado } = await buscarLink(token);
   if (estado !== "vigente") return { error: MENSAJE_LINK[estado] };
-
-  const archivo = form.get("constancia");
-  if (!(archivo instanceof File) || archivo.size === 0) return { error: "Elige el PDF de tu constancia." };
-  const r = await leerConstancia(new Uint8Array(await archivo.arrayBuffer()));
-  if (!r.ok) return { error: MENSAJE_CONSTANCIA[r.error], leido: Date.now() };
-
-  const { datos, faltantes } = r;
-  const regimen = datos.regimenes.length === 1 ? datos.regimenes[0] : "";
-  const avisos: string[] = [];
-  if (faltantes.length) {
-    const lista = faltantes.map((f) => NOMBRES_FALTANTES[f]);
-    avisos.push(`No encontramos ${lista.join(", ").replace(/, ([^,]*)$/, " ni $1")} en tu constancia: complétalo abajo.`);
-  }
-  if (datos.estatus && datos.estatus !== "ACTIVO") {
-    avisos.push(`Tu constancia dice que tu RFC está ${datos.estatus.toLowerCase()}. Revisa con el SAT: la factura podría no poder hacerse.`);
-  }
-  return {
-    leido: Date.now(),
-    regimenes: datos.regimenes,
-    avisos,
-    valores: {
-      rfc: datos.rfc ?? "",
-      nombre: datos.nombre ?? "",
-      codigoPostal: datos.codigoPostal ?? "",
-      regimenFiscal: regimen,
-      usoCfdi: regimen ? usoSugerido(regimen, datos.tipo) : "",
-    },
-  };
+  return interpretarConstancia(form.get("constancia"), "paciente");
 }
 
 export async function confirmarDatosDelPaciente(token: string, _: EstadoConfirmacion, form: FormData): Promise<EstadoConfirmacion> {

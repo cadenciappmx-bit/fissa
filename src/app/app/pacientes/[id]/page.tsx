@@ -54,6 +54,7 @@ export default async function Paciente({ params, searchParams }: PageProps<"/app
             {paciente.desdeConstancia ? ", leídos de su constancia." : "."}
           </p>
         )}
+        {!paciente.confirmado && paciente.desdeConstancia && <p className="mt-1 text-sm text-verde">Datos leídos de su constancia de situación fiscal.</p>}
       </div>
 
       {parametros.guardado && <Aviso>Paciente guardado.</Aviso>}

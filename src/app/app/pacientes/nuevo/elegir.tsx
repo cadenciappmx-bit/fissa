@@ -6,7 +6,7 @@ import { FormularioPaciente, FormularioPedirDatos } from "../formularios";
 
 const OPCIONES = [
   { clave: "link", titulo: "Mandarle un link", texto: "Sube su constancia o escribe sus datos desde su celular. Lo más rápido si no los tienes a la mano." },
-  { clave: "captura", titulo: "Capturar yo sus datos", texto: "Si ya tienes su RFC, régimen y código postal." },
+  { clave: "captura", titulo: "Capturar yo sus datos", texto: "Si te mandó su constancia o ya tienes su RFC, régimen y código postal." },
 ] as const;
 
 export function FormularioPacienteNuevo({
@@ -14,13 +14,15 @@ export function FormularioPacienteNuevo({
   usos,
   vigencias,
   predeterminada,
+  modoInicial = "link",
 }: {
   regimenes: RegimenCatalogo[];
   usos: UsoCatalogo[];
   vigencias: readonly { dias: number; texto: string }[];
   predeterminada: number;
+  modoInicial?: "link" | "captura";
 }) {
-  const [modo, setModo] = useState<"link" | "captura">("link");
+  const [modo, setModo] = useState<"link" | "captura">(modoInicial);
   return (
     <div className="space-y-5">
       <fieldset className="grid gap-3 sm:grid-cols-2">

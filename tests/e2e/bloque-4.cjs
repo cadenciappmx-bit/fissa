@@ -146,6 +146,33 @@ const ok = (c, m) => { if (!c) throw new Error('FALLÓ: ' + m); console.log('✓
   ok(await p.getByRole('heading', { name: 'OTRA PERSONA' }).isVisible(), 'guarda al paciente capturado por el profesional');
   await p.screenshot({ path: out + 'pacientes-ficha.png', fullPage: true });
 
+  // ── El paciente le mandó su constancia al profesional: se sube desde el panel ──
+  await p.goto(B + '/app/pacientes/nuevo?modo=captura');
+  ok(await p.locator('input[name=modo] >> nth=1').isChecked(), 'el acceso rápido abre directo «Capturar yo sus datos»');
+  const lector = p.getByLabel('Constancia de situación fiscal del paciente (PDF)');
+  await lector.setInputFiles(constancia('otro.pdf'));
+  await p.getByText('no parece una constancia de situación fiscal').waitFor();
+  ok(true, 'un PDF que no es constancia se explica sin llenar nada');
+  await lector.setInputFiles(constancia('moral.pdf'));
+  await p.getByText(/Leímos moral\.pdf/).waitFor();
+  ok(await p.locator('input[name=rfc]').inputValue() === 'EKU9003173C9', 'al elegir el PDF se lee solo y llena el RFC');
+  ok(await p.locator('input[name=nombre]').inputValue() === 'ESCUELA KEMPER URGATE', 'y el nombre de su constancia');
+  ok(await p.locator('input[name=codigoPostal]').inputValue() !== '', 'y su código postal');
+  ok(await p.locator('select[name=regimenFiscal]').inputValue() === '601', 'con un solo régimen en la constancia, lo deja elegido');
+  await p.screenshot({ path: out + 'pacientes-constancia-panel.png', fullPage: true });
+  await p.click('text=Guardar paciente');
+  await p.getByText('Ya tienes a ESCUELA KEMPER URGATE con este RFC').waitFor();
+  ok(true, 'si ese paciente ya existe, lo dice en lugar de duplicarlo');
+  await p.goto(B + '/app/pacientes?q=kemper');
+  await p.getByRole('link', { name: /ESCUELA KEMPER URGATE/ }).first().click();
+  await p.waitForURL(/\/app\/pacientes\/[^/]+$/);
+  await p.getByLabel('Constancia de situación fiscal del paciente (PDF)').setInputFiles(constancia('moral.pdf'));
+  await p.getByText(/Leímos moral\.pdf/).waitFor();
+  await p.click('text=Guardar cambios');
+  await p.getByText('Datos guardados.').waitFor();
+  await p.reload();
+  ok(await p.getByText('Datos leídos de su constancia').isVisible(), 'en un paciente que ya existe actualiza sus datos y anota que vienen de su constancia');
+
   // ── Directorio y búsqueda ──
   await p.goto(B + '/app/pacientes?q=xochilt');
   ok(await p.getByRole('link', { name: /XOCHILT CASAS CHAVEZ/ }).first().isVisible(), 'busca por nombre');
