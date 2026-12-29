@@ -63,10 +63,7 @@ export default async function InicioApp({ searchParams }: PageProps<"/app">) {
       {parametros["sin-permiso"] && <Aviso tipo="aviso">Tu usuario no tiene permiso para entrar a esa sección.</Aviso>}
       <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-4">
         <div>
-          <h1 className="flex items-center gap-2 font-marca text-[30px] leading-tight font-semibold tracking-[-0.05em] sm:text-[38px]">
-            Hola, {primerNombre(usuario.nombre)}
-            <Icono nombre="Sparkles" className="size-7 text-verde" trazo={1.5} />
-          </h1>
+          <h1 className="titulo-pagina">Hola, {primerNombre(usuario.nombre)}</h1>
           <p className="mt-1 text-[15px] text-gris">Este es el resumen de tu consultorio.</p>
         </div>
         <div className="grid w-full grid-cols-2 gap-2.5 sm:flex sm:w-auto">
