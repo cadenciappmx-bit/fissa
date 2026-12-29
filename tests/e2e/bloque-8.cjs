@@ -69,9 +69,9 @@ const esperarCorreo = async (para, asunto) => {
   ok(Math.abs((await dato(p, 'IVA que cobraste')) - antes.iva - 248.28) < 0.01, 'el IVA cobrado suma el de las tres facturas: +$248.28');
   const apartar = dinero(await p.getByTestId('apartar').innerText());
   ok(apartar > antes.apartar, `cuánto apartar sube con lo cobrado (${apartar})`);
-  ok(await p.getByText('ISR estimado').isVisible() && (await p.getByText(/Del 1 de enero a fin de mes/).isVisible()), 'explica el ISR del régimen 612 en palabras');
+  ok(await p.getByText('ISR estimado').isVisible() && (await p.getByText(/Del 1 (de enero )?al \d+ de \w+ de \d{4} te pagaron/).isVisible()), 'explica el ISR del régimen 612 en palabras');
   ok(await p.getByText(/Menos lo que te retuvieron empresas/).first().isVisible(), 'resta lo que retuvo la empresa');
-  ok(await p.getByText(/Se declara a más tardar el 17 de/).isVisible(), 'dice hasta cuándo se declara');
+  ok(await p.getByText(/se declara en \w+: a más tardar el 17 de \w+ de \d{4}/).isVisible(), 'dice hasta cuándo se declara');
   ok(await p.getByText(/no sustituye a tu contador/).isVisible(), 'aclara que es un estimado');
   const efectivo = p.locator('section', { has: p.getByRole('heading', { name: 'Pagos en efectivo' }) });
   ok(await efectivo.getByText(/CECILIA MIRANDA SANCHEZ/).first().isVisible(), 'lista los pagos en efectivo');

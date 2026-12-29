@@ -16,6 +16,11 @@ import { FormularioGastos } from "./gastos";
 export const metadata: Metadata = { title: "Resumen del mes" };
 
 const NOMBRES = ["enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto", "septiembre", "octubre", "noviembre", "diciembre"];
+// «Del 1 de enero al 31 de diciembre de 2026»: el ISR del 612 se calcula con lo acumulado desde enero del mismo año.
+const periodoDelAnio = (anio: number, mes: number) => {
+  const ultimo = new Date(Date.UTC(anio, mes, 0)).getUTCDate();
+  return mes === 1 ? `Del 1 al ${ultimo} de enero de ${anio}` : `Del 1 de enero al ${ultimo} de ${NOMBRES[mes - 1]} de ${anio}`;
+};
 const clave = (anio: number, mes: number) => `${anio}-${String(mes).padStart(2, "0")}`;
 const porcentaje = (n: number) => `${(n * 100).toLocaleString("es-MX", { maximumFractionDigits: 2 })}%`;
 
@@ -106,8 +111,8 @@ export default async function ResumenDelMes({ searchParams }: PageProps<"/app/re
               Cuánto apartar
             </h2>
             <p className="text-sm text-gris">
-              Se declara a más tardar el {limite.dia} de {NOMBRES[limite.mes - 1]}
-              {limite.anio !== elegido.anio ? ` de ${limite.anio}` : ""}.
+              Lo de {NOMBRES[elegido.mes - 1]} se declara en {NOMBRES[limite.mes - 1]}: a más tardar el {limite.dia} de {NOMBRES[limite.mes - 1]} de{" "}
+              {limite.anio}.
             </p>
           </div>
           <p className="font-marca text-3xl font-semibold tabular-nums text-verde" data-testid="apartar">
@@ -143,7 +148,8 @@ export default async function ResumenDelMes({ searchParams }: PageProps<"/app/re
               ) : (
                 <ul className="space-y-0.5 text-sm text-gris">
                   <li>
-                    Del 1 de enero a fin de mes: te pagaron {pesos(r.isr.ingresosAcumulados)} sin IVA y gastaste {pesos(r.isr.gastosAcumulados)}.
+                    {periodoDelAnio(elegido.anio, elegido.mes)} te pagaron {pesos(r.isr.ingresosAcumulados)} sin IVA y gastaste{" "}
+                    {pesos(r.isr.gastosAcumulados)}. El ISR se calcula con lo acumulado en el año.
                   </li>
                   <li>
                     ISR del año con la tarifa del SAT sobre {pesos(r.isr.base)}: {pesos(r.isr.causado)}.
