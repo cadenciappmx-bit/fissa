@@ -88,3 +88,31 @@ export const periodoCerrado = (p: { fin: Date }, ahora: Date) => ahora.getTime()
 
 /** Hasta cuándo hay para timbrar la global de un periodo. */
 export const plazoGlobal = (p: { fin: Date }) => new Date(p.fin.getTime() + 24 * 3_600_000);
+
+/** La fecha (AAAA-MM-DD) de un instante en la hora del centro de México. */
+export function diaLocal(fecha: Date): string {
+  return new Date(fecha.getTime() - DESFASE).toISOString().slice(0, 10);
+}
+
+/**
+ * Días en que se puede registrar una venta al público hoy: del inicio del periodo de la global que sigue abierta
+ * hasta hoy. Una venta de un periodo que ya cerró caería en una global ya hecha, y una venta futura no existe.
+ */
+export function diasParaRegistrar(periodicidad: Periodicidad, ahora: Date): { desde: string; hasta: string; periodo: Periodo } {
+  const periodo = periodoDe(ahora, periodicidad);
+  return { desde: diaLocal(periodo.inicio), hasta: diaLocal(ahora), periodo };
+}
+
+/**
+ * El instante con el que se guarda una venta capturada para el día dado: hoy es «ahora»; un día anterior, el
+ * mediodía de ese día. Devuelve null si el día no es válido o queda fuera del periodo abierto.
+ */
+export function instanteDeVenta(dia: string, periodicidad: Periodicidad, ahora: Date): Date | null {
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(dia);
+  if (!m) return null;
+  const { desde, hasta } = diasParaRegistrar(periodicidad, ahora);
+  if (dia < desde || dia > hasta) return null;
+  if (dia === hasta) return ahora;
+  const instante = new Date(medianoche(Number(m[1]), Number(m[2]) - 1, Number(m[3])).getTime() + 12 * 3_600_000);
+  return diaLocal(instante) === dia ? instante : null; // descarta días que no existen, como el 31 de abril
+}

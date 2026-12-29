@@ -98,10 +98,11 @@ export const ARTICULOS: Articulo[] = [
     parrafos: [
       "Aunque el paciente no pida factura, ese ingreso se tiene que facturar. En Facturar elige «No quiere factura» y queda como venta al público.",
       "fissa junta las ventas al público de cada consultorio y hace la factura global sola al cerrar el periodo que elijas (diario, semanal, quincenal o mensual). La ves en Facturas → Facturas globales.",
+      "¿Prefieres capturarlas juntas? En Facturas → Facturas globales, «Registrar varias ventas» te deja meter muchas de una vez, cada una con su fecha, precio y forma de pago. Hazlo antes de que cierre el periodo: lo que registras después cae en la global siguiente y en otro mes de tus impuestos.",
       "Si después el paciente sí la pide, abre la venta y elige al paciente: fissa le hace su factura y la saca de la global.",
     ],
-    ir: { texto: "Ver facturas globales", href: "/app/facturas/globales" },
-    palabras: "publico en general global sin factura ticket venta mostrador xaxx",
+    ir: { texto: "Registrar varias ventas", href: "/app/facturas/globales/capturar" },
+    palabras: "publico en general global sin factura ticket venta mostrador xaxx varias juntas captura rapida efectivo tarjeta",
   },
   {
     slug: "paciente-sin-datos",

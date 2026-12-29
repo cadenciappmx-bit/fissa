@@ -45,7 +45,7 @@ Diseño aprobado: paquete `Fissa_para_Claude_Landing` (referencia `referencia/Fi
 ## Pruebas
 
 - `tests/landing.test.ts` prueba los perfiles, el parámetro, la liga al registro, los textos y la calculadora.
-- `tests/e2e/landing.cjs` (52 comprobaciones) recorre:
+- `tests/e2e/landing.cjs` (53 comprobaciones) recorre:
   - la portada, Psicología, Veterinaria, un perfil genérico y una profesión desconocida;
   - el enlace de campaña;
   - los cuatro pasos de la demo, sin peticiones ni correos;

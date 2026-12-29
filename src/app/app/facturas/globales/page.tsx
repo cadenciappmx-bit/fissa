@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { Aviso, Etiqueta, Tarjeta } from "@/components/ui";
+import { Aviso, BotonLink, Etiqueta, Tarjeta } from "@/components/ui";
 import { requerirProfesional } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { pesos } from "@/lib/dinero";
@@ -13,7 +13,8 @@ import { BotonTimbrarGlobales, FormularioPeriodicidad } from "./formularios";
 
 export const metadata: Metadata = { title: "Facturas globales" };
 
-export default async function Globales() {
+export default async function Globales({ searchParams }: PageProps<"/app/facturas/globales">) {
+  const { capturadas } = await searchParams;
   const { usuario, profesional: sesion } = await requerirProfesional("facturar");
   // Por si el cron no ha corrido: las de periodos cerrados se arman y se timbran al abrir esta página.
   await generarGlobalesPendientes({ profesionalId: sesion.id });
@@ -65,8 +66,19 @@ export default async function Globales() {
         </Aviso>
       )}
 
+      {typeof capturadas === "string" && /^\d+$/.test(capturadas) && (
+        <Aviso titulo={capturadas === "1" ? "Registramos 1 venta al público" : `Registramos ${capturadas} ventas al público`}>
+          Ya están en curso: entran solas en tu factura global al cierre del periodo.
+        </Aviso>
+      )}
+
       <Tarjeta className="space-y-3">
-        <h2 className="text-lg font-semibold">En curso</h2>
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <h2 className="text-lg font-semibold">En curso</h2>
+          <BotonLink href="/app/facturas/globales/capturar" variante="secundario">
+            Registrar varias ventas
+          </BotonLink>
+        </div>
         {enCurso.size === 0 ? (
           <p className="text-sm text-gris">No hay ventas al público esperando su factura global.</p>
         ) : (

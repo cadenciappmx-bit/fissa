@@ -553,3 +553,16 @@ La matriz completa, en palabras, está en [`docs/matriz-de-pruebas.md`](matriz-d
 - «Entrar» y «Crear cuenta» llevan a los flujos reales; el registro recibe la profesión elegida.
 - Detalle, diferencias con la referencia y lo que falta confirmar (si los $199 incluyen IVA): `docs/landing.md`.
 
+
+## Captura rápida de ventas al público
+
+Para quien prefiere registrar lo que cobró sin factura una vez a la semana o al final del mes, en lugar de venta por venta.
+
+- **Dónde:** Facturas → Facturas globales → «Registrar varias ventas» (`/app/facturas/globales/capturar`). También hay un enlace en Facturar al elegir «No quiere factura», y en el artículo de ayuda «El paciente no quiere factura». La pueden usar el titular, los profesionales adicionales y recepción (permiso `facturar`).
+- **Cómo:** una tabla donde cada renglón es una venta: fecha, concepto del catálogo (con su precio de lista), cantidad, precio y forma de pago (sin «Todavía no me paga»: una venta sin factura se registra cuando te pagan). La venta nueva repite la fecha, el concepto y la forma de pago de la anterior. El total de cada venta y el de todas se calculan en vivo con el mismo motor que Facturar. Hasta 100 de una vez.
+- **Cada venta es su propio registro** (`Factura` en estado `VENTA_PUBLICO`): en la global va como un concepto con su número de ticket (`NoIdentificacion`), como pide la guía del SAT. No se junta un total del mes.
+- **Fechas:** solo del periodo de la global que sigue abierto hasta hoy (`diasParaRegistrar` e `instanteDeVenta` en `src/lib/fiscal/periodos.ts`). En mensual, del día 1 a hoy; en diaria, solo hoy. Una venta de un periodo que ya cerró caería en una global ya timbrada, y una futura no existe. Una venta de hoy se guarda con la hora actual; una de un día anterior, a mediodía (hora del centro) de ese día, para que entre en el mes correcto del Resumen.
+- **El servidor no confía en la pantalla:** vuelve a decidir cada concepto con el catálogo vigente, revisa la fecha y pasa cada venta por el motor. Si una no pasa, responde «Venta N: …» y no guarda ninguna (todas se guardan en una sola transacción).
+- **Solo aparecen los conceptos ya resueltos.** Uno con una pregunta pendiente se resuelve en Facturar o en el catálogo; la pantalla dice cuántos faltan.
+- `src/app/app/facturar/conceptos.ts` (nuevo) arma los conceptos decididos por el catálogo para Facturar y para la captura rápida.
+- **Pruebas:** `tests/ventas-rapidas.test.ts` (fechas permitidas por periodicidad) y `tests/e2e/ventas-rapidas.cjs` (28 comprobaciones). Cubren: tres ventas con fechas, conceptos y formas de pago distintas; errores en pantalla; el servidor rechaza una fecha alterada a mano sin guardar ninguna; las tres entran en la misma global con su ticket al cerrar el periodo; recepción en el celular sin scroll de lado.

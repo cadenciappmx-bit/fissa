@@ -332,7 +332,10 @@ export function Facturar({
                       Sin factura · venta al público
                     </p>
                     <p className="text-sm text-gris">
-                      Se junta en tu factura global.
+                      Se junta en tu factura global.{" "}
+                      <Link href="/app/facturas/globales/capturar" className="font-semibold text-verde hover:underline">
+                        ¿Varias? Regístralas juntas
+                      </Link>
                     </p>
                   </>
                 ) : (
