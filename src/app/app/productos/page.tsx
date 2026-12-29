@@ -57,7 +57,7 @@ export default async function Productos() {
   return (
     <div className="space-y-6">
       <header>
-        <h1 className="font-marca text-2xl font-semibold">Mis productos</h1>
+        <h1 className="titulo-pagina">Mis productos</h1>
         <p className="text-gris">Trae tus compras, escanea o escribe el producto. Fissa pone la clave; tú solo contestas lo que dice el empaque.</p>
       </header>
       {!indice && <Aviso tipo="aviso">Todavía no hay una edición del catálogo publicada. Podrás identificar productos en cuanto administración la publique.</Aviso>}
@@ -65,12 +65,12 @@ export default async function Productos() {
       {indice && (
         <div className="grid gap-4 lg:grid-cols-2">
           <Tarjeta>
-            <h2 className="mb-1 text-lg font-semibold">Traer de mis compras</h2>
+            <h2 className="titulo-seccion mb-1">Traer de mis compras</h2>
             <p className="mb-3 text-sm text-gris">Sube los XML de las facturas de tus proveedores. No se guarda el archivo, solo lo necesario para reconocer cada producto.</p>
             <ImportarCompras />
           </Tarjeta>
           <Tarjeta>
-            <h2 className="mb-1 text-lg font-semibold">Escanear o escribir</h2>
+            <h2 className="titulo-seccion mb-1">Escanear o escribir</h2>
             <p className="mb-3 text-sm text-gris">Si el código ya está vinculado, aparece solo. Si no, escribe el nombre del empaque una vez.</p>
             <BuscarOEscanear />
           </Tarjeta>
@@ -91,7 +91,7 @@ export default async function Productos() {
 
       {pendientes > 0 && indice && (
         <section className="space-y-4">
-          <h2 className="text-lg font-semibold">
+          <h2 className="titulo-seccion">
             Por contestar <Etiqueta tono="ambar">{pendientes}</Etiqueta>
           </h2>
           {[...lotes.entries()].map(([id, lista]) => (
@@ -126,7 +126,7 @@ export default async function Productos() {
 
       {enRevision.length > 0 && (
         <Tarjeta>
-          <h2 className="text-lg font-semibold">Los revisa Fissa</h2>
+          <h2 className="titulo-seccion">Los revisa Fissa</h2>
           <p className="text-sm text-gris">No tienes que investigar nada: te avisamos al resolverlos. Mientras, puedes preparar facturas con lo demás.</p>
           <ul className="mt-3 divide-y divide-linea">
             {enRevision.map((a) => (
@@ -143,7 +143,7 @@ export default async function Productos() {
 
       <Tarjeta className="p-0">
         <div className="flex items-center justify-between p-5 pb-3">
-          <h2 className="text-lg font-semibold">Listos para facturar</h2>
+          <h2 className="titulo-seccion">Listos para facturar</h2>
           <span className="text-sm text-gris">{listos.length}</span>
         </div>
         {listos.length === 0 ? (

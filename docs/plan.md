@@ -566,3 +566,54 @@ Para quien prefiere registrar lo que cobró sin factura una vez a la semana o al
 - **Solo aparecen los conceptos ya resueltos.** Uno con una pregunta pendiente se resuelve en Facturar o en el catálogo; la pantalla dice cuántos faltan.
 - `src/app/app/facturar/conceptos.ts` (nuevo) arma los conceptos decididos por el catálogo para Facturar y para la captura rápida.
 - **Pruebas:** `tests/ventas-rapidas.test.ts` (fechas permitidas por periodicidad) y `tests/e2e/ventas-rapidas.cjs` (28 comprobaciones). Cubren: tres ventas con fechas, conceptos y formas de pago distintas; errores en pantalla; el servidor rechaza una fecha alterada a mano sin guardar ninguna; las tres entran en la misma global con su ticket al cerrar el periodo; recepción en el celular sin scroll de lado.
+
+## Rediseño del panel: identidad premium en todo el sistema
+
+La identidad de `Fissa_Premium.html` es el estándar permanente para todo el sistema: panel, administración, cuenta y páginas del paciente. La landing no cambia. Las reglas están en [DESIGN_SYSTEM.md](../DESIGN_SYSTEM.md) y en [CLAUDE.md](../CLAUDE.md).
+
+- **Sistema de diseño centralizado:**
+  - Tokens, utilidades y animaciones en `src/app/globals.css`.
+  - Componentes base en `src/components/ui.tsx`.
+  - Componentes del sistema en `src/components/sistema/`: panel, menú de cuenta, avatar, íconos Lucide, tarjeta de cifra, menú por renglón, sello, bienvenida, avisos breves y marco público.
+- **Marco del panel:**
+  - Barra lateral agrupada (General, Mi consultorio, Finanzas), compactable y con íconos.
+  - Ruta superior y avatar con menú de cuenta: Mi perfil, Consultorios, Plan y suscripción, Configuración, Ayuda y Cerrar sesión. Solo muestra lo que el rol puede usar.
+  - En el celular hay barra inferior con «Más» y el menú de cuenta sube como hoja inferior.
+  - Si hay una captura sin terminar, el menú avisa antes de cerrar sesión.
+- **Foto de perfil:** se guarda en la base (`FotoUsuario`) y se sirve solo a su dueño en `/cuenta/foto`. Sin foto se ven las iniciales.
+- **Inicio:**
+  - Cifras con datos reales: facturado, para apartar, IVA y por cobrar.
+  - Gráfica de 3, 6 o 12 meses (`?periodo=`) que nunca inventa meses.
+  - Accesos rápidos y pendientes. Cuando no hay pendientes, «Todo al día», con ilustración solo en podología.
+  - Últimas facturas con iniciales y menú de acciones.
+- **Nueva factura:**
+  - Pasos numerados y consultorio arriba. Solo se preselecciona el último usado (cookie `fissa_consultorio`).
+  - Vista previa fija en escritorio; en el celular, total siempre visible.
+  - Pistas neutras antes de validar y revisión explícita antes de timbrar.
+- **Timbrado seguro:**
+  - `Factura.operacionId` es único: un doble clic o un reenvío nunca timbra dos veces.
+  - Si se pierde la respuesta, la pantalla verifica la operación (`estadoOperacion`) y no vuelve a emitir.
+  - El sello girando sale solo si tarda más de 250 ms.
+  - La palomita sale solo con la factura TIMBRADA y su UUID, una vez por pestaña.
+  - El correo se confirma solo si salió.
+- **Mis facturas:**
+  - Pestañas con conteo y búsqueda en el servidor (`?q=`: paciente, RFC o folio).
+  - Filtro por mes y ZIP del mes elegido.
+  - Tabla en escritorio y lista en el celular, con «N de M facturas · Total vigente».
+- **Resto de módulos:** encabezados, tarjetas, estados vacíos e íconos unificados:
+  - Pacientes con iniciales.
+  - Resumen con tarjetas de cifra.
+  - Configuración con «Mi perfil».
+  - Cuenta con panel de marca en escritorio.
+  - Páginas del paciente con marco de link privado.
+- **Bienvenida:** 800 ms, solo tras iniciar sesión, con una cookie de un uso. No aparece al recargar, al cambiar de sección ni con movimiento reducido.
+- **Pruebas:** `tests/e2e/panel.cjs` (41 comprobaciones) cubre:
+  - Bienvenida y menú de cuenta con teclado, Escape, clic afuera, foco y celular.
+  - Foto, recepción y revisión.
+  - Doble clic, respuesta perdida, operación que nunca llegó y movimiento reducido.
+  - Las demás suites se actualizaron a los nombres nuevos del menú y a la revisión (`tests/e2e/facturar-ui.cjs`).
+
+### Por revisar
+
+- No hay «consultorio activo» en la sesión, así que «Cambiar consultorio» del prototipo se resolvió como «Consultorios» (para la titular) y con el selector de consultorio dentro de Nueva factura.
+- La campana de notificaciones del prototipo no se incluyó porque aún no hay un sistema de notificaciones.

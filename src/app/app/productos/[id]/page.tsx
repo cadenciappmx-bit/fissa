@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { Aviso, Etiqueta, Tarjeta } from "@/components/ui";
+import { Aviso, Etiqueta, Tarjeta, Volver } from "@/components/ui";
 import { requerirProfesional } from "@/lib/auth";
 import { indiceVigenteONulo } from "@/lib/catalogo/servidor";
 import { evidencias, explicarArticulo } from "@/lib/compras/explicar";
@@ -52,11 +52,9 @@ export default async function Producto({
 
   return (
     <div className="space-y-4">
-      <Link href="/app/productos" className="text-sm text-verde">
-        ← Mis productos
-      </Link>
+      <Volver href="/app/productos">Mis productos</Volver>
       <header className="flex flex-wrap items-center gap-3">
-        <h1 className="font-marca text-2xl font-semibold">{a.nombre}</h1>
+        <h1 className="titulo-pagina">{a.nombre}</h1>
         <Etiqueta tono={e.tono}>{e.texto}</Etiqueta>
       </header>
       {a.motivo && a.estado !== "IDENTIFICADO" && (

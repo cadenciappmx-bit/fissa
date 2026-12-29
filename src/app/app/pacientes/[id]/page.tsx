@@ -1,8 +1,7 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { notFound } from "next/navigation";
 import QRCode from "qrcode";
-import { Aviso, BotonLink, Etiqueta, Tarjeta } from "@/components/ui";
+import { Aviso, BotonLink, Etiqueta, Tarjeta, Volver } from "@/components/ui";
 import { requerirProfesional } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { fechaConHora, fechaCorta } from "@/lib/fechas";
@@ -35,11 +34,9 @@ export default async function Paciente({ params, searchParams }: PageProps<"/app
   return (
     <div className="space-y-6">
       <div>
-        <Link href="/app/pacientes" className="text-sm text-verde hover:underline">
-          ← Pacientes
-        </Link>
+        <Volver href="/app/pacientes">Pacientes</Volver>
         <div className="mt-1 flex flex-wrap items-center gap-3">
-          <h1 className="text-2xl font-semibold">{paciente.nombre}</h1>
+          <h1 className="titulo-pagina">{paciente.nombre}</h1>
           {completo ? <Etiqueta tono="verde">Listo para facturar</Etiqueta> : <Etiqueta tono="ambar">Faltan datos</Etiqueta>}
           <BotonLink href={`/app/deducibles/${paciente.id}`} variante="secundario" className="ml-auto">
             Deducibles
@@ -63,7 +60,7 @@ export default async function Paciente({ params, searchParams }: PageProps<"/app
 
       <Tarjeta className="space-y-4">
         <div>
-          <h2 className="text-lg font-semibold">Link para el paciente</h2>
+          <h2 className="titulo-seccion">Link para el paciente</h2>
           <p className="text-sm text-gris">
             Lo abre en su celular, sube su constancia o escribe sus datos, y llegan aquí. Sirve una sola vez.
           </p>
@@ -105,7 +102,7 @@ export default async function Paciente({ params, searchParams }: PageProps<"/app
       </Tarjeta>
 
       <Tarjeta className="space-y-4">
-        <h2 className="text-lg font-semibold">Datos</h2>
+        <h2 className="titulo-seccion">Datos</h2>
         <FormularioPaciente
           id={paciente.id}
           inicial={{

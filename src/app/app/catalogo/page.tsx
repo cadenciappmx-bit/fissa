@@ -54,7 +54,7 @@ export default async function Catalogo({ searchParams }: PageProps<"/app/catalog
     <div className="space-y-6">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h1 className="font-marca text-2xl font-semibold">Catálogo</h1>
+          <h1 className="titulo-pagina">Catálogo</h1>
           <p className="text-gris">Tus servicios y productos con su precio. La clave y el IVA los pone Fissa con el catálogo vigente ({indice.edicion}).</p>
         </div>
         <BotonLink href="/app/productos" variante="secundario">
@@ -76,7 +76,7 @@ export default async function Catalogo({ searchParams }: PageProps<"/app/catalog
 
       {solicitudes.length > 0 && (
         <Tarjeta>
-          <h2 className="text-lg font-semibold">Tus solicitudes a Fissa</h2>
+          <h2 className="titulo-seccion">Tus solicitudes a Fissa</h2>
           <ul className="mt-2 divide-y divide-linea text-sm">
             {solicitudes.map((s) => (
               <li key={s.id} className="flex flex-wrap items-center justify-between gap-2 py-2">

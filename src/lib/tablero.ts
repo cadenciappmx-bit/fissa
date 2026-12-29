@@ -13,9 +13,9 @@ export type Tablero = {
   porCobrar: { monto: number; facturas: number };
 };
 
-/** Totales del mes, comparación con el mes pasado (al mismo día) y los últimos 6 meses. */
-export async function datosDelTablero(profesionalId: string, ahora = new Date()): Promise<Tablero> {
-  const meses = ultimosMeses(ahora, 6);
+/** Totales del mes, comparación con el mes pasado (al mismo día) y los últimos meses (6 por omisión). */
+export async function datosDelTablero(profesionalId: string, ahora = new Date(), cuantos = 6): Promise<Tablero> {
+  const meses = ultimosMeses(ahora, Math.max(2, cuantos));
   const actual = meses[meses.length - 1];
   const pasado = meses[meses.length - 2];
   const [facturas, globales, ventas, ppd] = await Promise.all([

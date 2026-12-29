@@ -31,7 +31,7 @@ export default async function CatalogoAdmin({ searchParams }: PageProps<"/admin/
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-2xl font-semibold">Catálogo fiscal</h1>
+        <h1 className="titulo-pagina">Catálogo fiscal</h1>
         <p className="text-gris">Ediciones del catálogo maestro. Se importan sin publicar, se revisan sus diferencias y solo administración las publica con su vigencia. Nunca se borran.</p>
       </div>
       {!vigente && <Aviso tipo="aviso">No hay edición vigente: nadie puede facturar hasta publicar una.</Aviso>}

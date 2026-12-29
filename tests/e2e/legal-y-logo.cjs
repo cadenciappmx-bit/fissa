@@ -3,6 +3,7 @@
 // Requiere la app corriendo (con el simulador) y los datos de npm run db:sembrar.
 //   node tests/e2e/legal-y-logo.cjs
 const { chromium } = require('playwright');
+const { boton } = require('./facturar-ui.cjs');
 const { Client } = require('pg');
 const path = require('path');
 const { PDFDocument, PDFName, PDFRawStream } = require(path.resolve(__dirname, '../../node_modules/pdf-lib'));
@@ -24,7 +25,6 @@ const imagenesEnPdf = async (bytes) => {
   p.on('pageerror', (e) => errores.push(`${p.url()}: ${e.message}`));
   p.on('console', (m) => m.type() === 'error' && !/404/.test(m.text()) && errores.push(`${p.url()}: ${m.text()}`));
   p.on('dialog', (d) => d.accept());
-  const vista = () => p.getByRole('complementary', { name: 'Vista previa' });
   const sql = new Client({ connectionString: process.env.DATABASE_URL ?? 'postgresql://fissa:fissa@localhost:5432/fissa' });
   await sql.connect();
   const demo = (await sql.query(`SELECT u.id, u."profesionalId", u."versionLegal" FROM "Usuario" u WHERE u.email = 'demo@fissa.local'`)).rows[0];
@@ -108,7 +108,7 @@ const imagenesEnPdf = async (bytes) => {
     await p.getByLabel('Buscar paciente').fill('Cecilia');
     await p.getByRole('button', { name: /Cecilia/i }).first().click();
     await p.getByRole('radio', { name: 'Tarjeta de débito' }).click();
-    await vista().locator('button[type=submit]').click();
+    await boton(p).click();
     await p.waitForURL(/\?nueva=1$/, { timeout: 60_000 });
     const id = p.url().split('?')[0].split('/').pop();
     const conLogo = await (await p.request.get(`${B}/app/facturas/${id}/pdf`)).body();

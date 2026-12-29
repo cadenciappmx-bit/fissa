@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import catalogos from "../../../../../data/sat/catalogos.json";
-import { Aviso, BotonA, Etiqueta, Tarjeta } from "@/components/ui";
+import { Aviso, BotonA, EncabezadoPagina, Etiqueta, Tarjeta } from "@/components/ui";
 import { requerirProfesional } from "@/lib/auth";
 import { correoDePrueba } from "@/lib/correo";
 import { db } from "@/lib/db";
@@ -20,6 +20,7 @@ import { enlaceWhatsApp, urlDelLink, VIGENCIA_PREDETERMINADA, VIGENCIAS } from "
 import { BotonCancelarLink, CopiarLink, FormularioCrearLink } from "../../pacientes/formularios";
 import { ESTADO_FACTURA, folioDe } from "../etiquetas";
 import { BotonDescartar, BotonRenovarDescarga, BotonTimbrar, FormularioCorreo } from "./acciones-ui";
+import { ConfirmacionTimbrado } from "./confirmacion";
 import { BotonCancelarPago, FormularioCancelar, FormularioCorreoPago, FormularioPago, FormularioVentaAPaciente, SimularRespuesta } from "./casos-ui";
 
 export const metadata: Metadata = { title: "Factura" };
@@ -79,23 +80,21 @@ export default async function DetalleFactura({ params, searchParams }: PageProps
 
   return (
     <div className="space-y-6">
-      <div>
-        <Link href="/app/facturas" className="text-sm text-verde hover:underline">
-          ← Facturas
-        </Link>
-        <div className="mt-1 flex flex-wrap items-center gap-3">
-          <h1 className="text-2xl font-semibold">{folioDe(f)}</h1>
-          <Etiqueta tono={estado.tono}>{estado.texto}</Etiqueta>
-        </div>
-        <p className="text-sm text-gris">
-          {f.timbrada ? `Timbrada el ${fechaConHora(f.timbrada)}` : `Hecha el ${fechaConHora(f.creado)}`} · {f.consultorio.nombre}
-        </p>
-      </div>
+      <EncabezadoPagina
+        volver={{ href: "/app/facturas", texto: "Mis facturas" }}
+        titulo={folioDe(f)}
+        etiqueta={<Etiqueta tono={estado.tono}>{estado.texto}</Etiqueta>}
+        descripcion={`${f.timbrada ? `Timbrada el ${fechaConHora(f.timbrada)}` : `Hecha el ${fechaConHora(f.creado)}`} · ${f.consultorio.nombre}`}
+      />
 
-      {parametros.nueva && f.estado === "TIMBRADA" && (
-        <Aviso titulo="¡Factura timbrada!">
-          {f.correoEnviadoA ? `Ya se la mandamos por correo a ${f.correoEnviadoA}.` : "Compártela con tu paciente aquí abajo."}
-        </Aviso>
+      {parametros.nueva && f.estado === "TIMBRADA" && f.uuid && (
+        <ConfirmacionTimbrado
+          id={f.id}
+          folio={folio}
+          total={pesos(f.total)}
+          correo={f.correoEnviado ? f.correoEnviadoA : null}
+          correoFallo={Boolean(f.correoAlTimbrar && f.correoError && !f.correoEnviado)}
+        />
       )}
       {parametros.nueva && f.estado === "VENTA_PUBLICO" && <Aviso>Venta registrada. Se incluirá en tu factura global.</Aviso>}
 
@@ -170,7 +169,7 @@ export default async function DetalleFactura({ params, searchParams }: PageProps
       {f.estado === "VENTA_PUBLICO" && (
         <Tarjeta className="space-y-4" aria-label="Factura global">
           <div>
-            <h2 className="text-lg font-semibold">Factura global</h2>
+            <h2 className="titulo-seccion">Factura global</h2>
             {f.facturaGlobal?.estado === "TIMBRADA" ? (
               <p className="text-sm text-gris">
                 Va en la{" "}
@@ -233,7 +232,7 @@ export default async function DetalleFactura({ params, searchParams }: PageProps
       {esperaDatos && (
         <Tarjeta className="space-y-4">
           <div>
-            <h2 className="text-lg font-semibold">Esperando los datos de {f.paciente?.nombre}</h2>
+            <h2 className="titulo-seccion">Esperando los datos de {f.paciente?.nombre}</h2>
             <p className="text-sm text-gris">Cuando llene sus datos con el link, esta factura se timbra sola.</p>
           </div>
           {link && url ? (
@@ -260,9 +259,9 @@ export default async function DetalleFactura({ params, searchParams }: PageProps
       )}
 
       {f.estado === "TIMBRADA" && descarga && (
-        <Tarjeta className="space-y-5" aria-label="Entregar la factura">
+        <Tarjeta id="entregar" className="scroll-mt-20 space-y-5" aria-label="Entregar la factura">
           <div>
-            <h2 className="text-lg font-semibold">Entregar la factura</h2>
+            <h2 className="titulo-seccion">Entregar la factura</h2>
             <p className="text-sm text-gris">
               {esDePrueba(f) ? "Es de prueba: el PDF lo dice y no tiene validez fiscal. " : ""}
               El PDF es para verla; el XML es el que vale ante el SAT. Tu paciente necesita los dos.
@@ -412,7 +411,7 @@ export default async function DetalleFactura({ params, searchParams }: PageProps
       {f.metodoPago === "PPD" && (f.estado === "TIMBRADA" || f.estado === "CANCELADA") && (
         <Tarjeta className="space-y-4" aria-label="Pagos">
           <div className="flex flex-wrap items-baseline justify-between gap-2">
-            <h2 className="text-lg font-semibold">Pagos</h2>
+            <h2 className="titulo-seccion">Pagos</h2>
             <p className="text-sm">
               Pagado {pesos(saldo.pagado)} de {pesos(saldo.total)} ·{" "}
               <strong className={saldo.saldo > 0 ? "text-tinta" : "text-verde"}>

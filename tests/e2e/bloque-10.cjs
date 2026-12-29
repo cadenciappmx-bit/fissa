@@ -4,6 +4,7 @@
 // Requiere la app corriendo, los datos de npm run db:sembrar y la base local (para simular sellos vencidos).
 //   node tests/e2e/bloque-10.cjs
 const path = require('path');
+const { boton } = require('./facturar-ui.cjs');
 const { chromium } = require('playwright');
 const { Client } = require('pg');
 const B = process.env.BASE_URL ?? 'http://localhost:3000';
@@ -73,7 +74,7 @@ const sellos = (f) => path.join(__dirname, '..', 'fixtures', 'sellos', f);
     await p.getByRole('radio', { name: 'Tarjeta de débito' }).click();
     await vista().getByText('Tus sellos digitales vencieron').waitFor();
     ok(true, 'con los sellos vencidos, la vista previa lo dice antes de timbrar');
-    ok(await vista().locator('button[type=submit]').isDisabled(), 'y no deja timbrar');
+    ok(await boton(p).isDisabled(), 'y no deja timbrar');
     await p.screenshot({ path: out + 'b10-sellos-vencieron.png' });
     await sql.query(`UPDATE "Profesional" SET "sellosVencen" = $2 WHERE id = $1`, [demo.id, demo.sellosVencen]);
 
@@ -89,7 +90,7 @@ const sellos = (f) => path.join(__dirname, '..', 'fixtures', 'sellos', f);
     await p.getByRole('radio', { name: 'Tarjeta de débito' }).click();
     const casilla = vista().getByRole('checkbox', { name: /Mandársela por correo/ });
     if (await casilla.isChecked()) await casilla.uncheck();
-    await vista().locator('button[type=submit]').click();
+    await boton(p).click();
     await p.waitForURL(/\/app\/facturas\/[^/?]+\?nueva=1$/);
     const detalle = p.url().split('?')[0];
     const error = p.getByRole('alert').filter({ hasText: 'No se pudo timbrar' });

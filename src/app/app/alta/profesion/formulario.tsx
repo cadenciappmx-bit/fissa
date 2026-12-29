@@ -20,7 +20,7 @@ export function FormularioPerfil({ profesiones, actual, titulo, cedula }: { prof
     <Tarjeta>
       <form action={accion} className="space-y-4">
         <div>
-          <h2 className="text-lg font-semibold">Tu profesión</h2>
+          <h2 className="titulo-seccion">Tu profesión</h2>
           <p className="text-sm text-gris">Con tu profesión te proponemos tus servicios. Tu título y cédula deciden si un servicio puede ir exento.</p>
         </div>
         <div className="grid gap-4 sm:grid-cols-3">
@@ -70,7 +70,7 @@ export function FormularioServicios(props: { precioConIva: boolean; vendeProduct
     <div className="space-y-4">
       <form id="servicios" action={accion} className="space-y-4">
         <Tarjeta>
-          <h2 className="text-lg font-semibold">Tus servicios</h2>
+          <h2 className="titulo-seccion">Tus servicios</h2>
           <p className="mt-1 text-sm text-gris">Pon tus precios y quita lo que no ofreces. La clave y el IVA los pone Fissa; solo te preguntamos lo que haga falta, una vez.</p>
           <label className="mt-4 flex items-start gap-3 rounded-xl bg-hueso p-3 text-sm">
             <input type="checkbox" name="precioConIva" defaultChecked={props.precioConIva} className="mt-0.5 h-4 w-4 accent-verde" />
@@ -113,7 +113,7 @@ export function FormularioServicios(props: { precioConIva: boolean; vendeProduct
         </Tarjeta>
 
         <Tarjeta className="space-y-3">
-          <h2 className="text-lg font-semibold">¿Vendes productos?</h2>
+          <h2 className="titulo-seccion">¿Vendes productos?</h2>
           {props.productosSugeridos.length > 0 && <p className="text-sm text-gris">Por ejemplo: {props.productosSugeridos.join(", ").toLowerCase()}.</p>}
           <div className="flex gap-4 text-sm">
             <label className="flex items-center gap-2">
@@ -134,7 +134,7 @@ export function FormularioServicios(props: { precioConIva: boolean; vendeProduct
 
       {props.servicios.some((s) => activos[s.id] && s.pregunta) && (
         <Tarjeta className="space-y-3">
-          <h2 className="text-lg font-semibold">Una pregunta por servicio</h2>
+          <h2 className="titulo-seccion">Una pregunta por servicio</h2>
           {props.servicios
             .filter((s) => activos[s.id] && s.pregunta)
             .map((s) => (

@@ -35,7 +35,7 @@ export function FormularioFiscal({
       {estado.error && <Aviso tipo="error">{estado.error}</Aviso>}
       <Tarjeta className="space-y-4">
         <div>
-          <h2 className="text-lg font-semibold">Tus datos fiscales</h2>
+          <h2 className="titulo-seccion">Tus datos fiscales</h2>
           <p className="text-sm text-gris">Cópialos de tu constancia de situación fiscal: el SAT revisa que coincidan.</p>
         </div>
         <div className="grid gap-4 sm:grid-cols-2">
@@ -87,7 +87,7 @@ export function FormularioFiscal({
 
       <Tarjeta className="space-y-4">
         <div>
-          <h2 className="text-lg font-semibold">Tu sello digital (CSD)</h2>
+          <h2 className="titulo-seccion">Tu sello digital (CSD)</h2>
           <p className="text-sm text-gris">
             Con él se firman tus facturas. No es tu e.firma: el sello digital se tramita en el portal del SAT y trae un archivo
             .cer, un .key y una contraseña.

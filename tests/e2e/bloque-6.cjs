@@ -3,6 +3,7 @@
 // Requiere la app corriendo, Mailpit (docker compose up -d) y los datos de npm run db:sembrar.
 //   node tests/e2e/bloque-6.cjs
 const { chromium, devices } = require('playwright');
+const { boton, elegirConsultorio } = require('./facturar-ui.cjs');
 const path = require('path');
 const B = process.env.BASE_URL ?? 'http://localhost:3000';
 const MAILPIT = process.env.MAILPIT_URL ?? 'http://localhost:8025';
@@ -41,11 +42,11 @@ const esperarCorreo = async (para, asunto) => {
     await p.waitForURL(B + '/app');
   };
   const elegirPaciente = async (p, texto) => {
+    await elegirConsultorio(p);
     await p.getByLabel('Buscar paciente').fill(texto);
     await p.getByRole('button', { name: new RegExp(texto, 'i') }).first().click();
   };
   const vista = (p) => p.getByRole('complementary', { name: 'Vista previa' });
-  const boton = (p) => vista(p).locator('button[type=submit]');
 
   const p = await nueva({ viewport: { width: 1280, height: 900 }, deviceScaleFactor: 2 });
   await entrar(p, 'demo@fissa.local');
@@ -170,7 +171,7 @@ const esperarCorreo = async (para, asunto) => {
   // ── ZIP del mes ──
   const mes = new Date(Date.now() - 6 * 3600_000).toISOString().slice(0, 7);
   await p.goto(B + '/app/facturas');
-  ok(await p.getByRole('button', { name: 'Descargar ZIP' }).isVisible(), 'el listado ofrece descargar el mes');
+  ok(await p.getByRole('link', { name: 'Descargar ZIP' }).isVisible(), 'el listado ofrece descargar el mes');
   const zip = await p.request.get(`${B}/app/facturas/descargar?mes=${mes}`, { timeout: 120_000 }); // con muchas facturas de pruebas anteriores tarda
   const cuerpo = await zip.body();
   ok(zip.headers()['content-type'] === 'application/zip' && cuerpo.subarray(0, 2).toString() === 'PK', 'descarga el ZIP del mes');
@@ -183,7 +184,7 @@ const esperarCorreo = async (para, asunto) => {
   await r.goto(detalle);
   ok(await r.getByRole('region', { name: 'Entregar la factura' }).isVisible(), 'recepción puede entregar facturas');
   await r.goto(B + '/app/facturas');
-  ok(!(await r.getByRole('button', { name: 'Descargar ZIP' }).isVisible()), 'recepción no descarga el mes completo');
+  ok(!(await r.getByRole('link', { name: 'Descargar ZIP' }).isVisible()), 'recepción no descarga el mes completo');
   const zipRecepcion = await r.request.get(`${B}/app/facturas/descargar?mes=${mes}`);
   ok(!(zipRecepcion.headers()['content-type'] ?? '').includes('zip'), 'ni entrando directo a la dirección');
   const anonimo = await browser.newContext();

@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import catalogos from "../../../../../../data/sat/catalogos.json";
-import { Aviso, BotonA, Etiqueta, Tarjeta } from "@/components/ui";
+import { Aviso, BotonA, Etiqueta, Tarjeta, Volver } from "@/components/ui";
 import { requerirProfesional } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { pesos } from "@/lib/dinero";
@@ -40,11 +40,9 @@ export default async function DetalleGlobal({ params }: PageProps<"/app/facturas
   return (
     <div className="space-y-6">
       <div>
-        <Link href="/app/facturas/globales" className="text-sm text-verde hover:underline">
-          ← Facturas globales
-        </Link>
+        <Volver href="/app/facturas/globales">Facturas globales</Volver>
         <div className="mt-1 flex flex-wrap items-center gap-3">
-          <h1 className="text-2xl font-semibold">{g.folio ? `Factura global ${g.serie}-${g.folio}` : "Factura global"}</h1>
+          <h1 className="titulo-pagina">{g.folio ? `Factura global ${g.serie}-${g.folio}` : "Factura global"}</h1>
           <Etiqueta tono={e.tono}>{e.texto}</Etiqueta>
         </div>
         <p className="text-sm text-gris">

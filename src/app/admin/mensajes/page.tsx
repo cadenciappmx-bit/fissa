@@ -21,7 +21,7 @@ export default async function Mensajes({ searchParams }: PageProps<"/admin/mensa
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-2xl font-semibold">Mensajes</h1>
+        <h1 className="titulo-pagina">Mensajes</h1>
         <p className="text-gris">Lo que escriben desde Ayuda y los avisos de pago. Los avisos de pago se confirman en la ficha del cliente.</p>
       </div>
       <nav className="flex gap-2" aria-label="Filtrar mensajes">

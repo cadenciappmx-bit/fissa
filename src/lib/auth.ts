@@ -15,6 +15,14 @@ export async function compararContrasena(contrasena: string, hash: string) {
   return bcrypt.compare(contrasena, hash);
 }
 
+/** Cookie de un solo uso: el panel muestra la bienvenida de fissa una vez, justo después de un acceso explícito. */
+export const COOKIE_BIENVENIDA = "fissa_bienvenida";
+
+/** Marca que la persona acaba de entrar con su contraseña (no en recargas ni al renovar la sesión). */
+export async function marcarBienvenida() {
+  (await cookies()).set(COOKIE_BIENVENIDA, "1", { maxAge: 120, path: "/", sameSite: "lax", httpOnly: false });
+}
+
 export async function iniciarSesion(datos: DatosSesion) {
   const token = await firmarSesion(datos);
   (await cookies()).set(COOKIE_SESION, token, {
@@ -45,6 +53,7 @@ export const usuarioActual = cache(async () => {
       sesionVersion: true,
       profesionalId: true,
       profesional: { select: { id: true, nombre: true, profesion: true, pasoAlta: true } },
+      foto: { select: { actualizado: true } }, // solo si tiene foto y de cuándo (para el avatar)
     },
   });
   // Una sesión abierta antes de cambiar o recuperar la contraseña ya no sirve.

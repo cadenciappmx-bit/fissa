@@ -2,7 +2,7 @@
 
 import { redirect } from "next/navigation";
 import { z } from "zod";
-import { cerrarSesion, cifrarContrasena, compararContrasena, iniciarSesion, ipDeLaPeticion } from "@/lib/auth";
+import { cerrarSesion, cifrarContrasena, compararContrasena, iniciarSesion, marcarBienvenida, ipDeLaPeticion } from "@/lib/auth";
 import {
   crearRecuperacion,
   esperaPorIntentos,
@@ -71,6 +71,7 @@ export async function registrar(_: EstadoFormulario, form: FormData): Promise<Es
   const indice = await indiceVigenteONulo();
   if (indice) await agregarServiciosDePlantilla(db, usuario.profesionalId!, profesion, indice);
   await iniciarSesion({ uid: usuario.id, rol: usuario.rol, pid: usuario.profesionalId });
+  await marcarBienvenida();
   redirect("/app/alta/profesion");
 }
 
@@ -111,6 +112,7 @@ export async function entrar(_: EstadoFormulario, form: FormData): Promise<Estad
   await olvidarIntentos(db, "entrar", r.data.email);
   await db.usuario.update({ where: { id: usuario.id }, data: { ultimoAcceso: new Date() } });
   await iniciarSesion({ uid: usuario.id, rol: usuario.rol, pid: usuario.profesionalId, v: usuario.sesionVersion });
+  await marcarBienvenida();
   redirect(usuario.rol === "ADMIN" ? "/admin" : "/app");
 }
 

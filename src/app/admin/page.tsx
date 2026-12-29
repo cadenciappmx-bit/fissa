@@ -47,7 +47,7 @@ export default async function AdminInicio({ searchParams }: PageProps<"/admin">)
 
   return (
     <div className="space-y-6">
-      <h1 className="text-2xl font-semibold">Clientes</h1>
+      <h1 className="titulo-pagina">Clientes</h1>
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4 [&>*]:min-w-0">
         {cifras.map((x) => (
           <Tarjeta key={x.t}>

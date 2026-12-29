@@ -2,7 +2,7 @@
 
 import { refresh } from "next/cache";
 import { z } from "zod";
-import { cifrarContrasena, compararContrasena, iniciarSesion, requerirProfesional } from "@/lib/auth";
+import { cifrarContrasena, compararContrasena, iniciarSesion, requerirProfesional, requerirUsuario } from "@/lib/auth";
 import { cifrar } from "@/lib/cifrado";
 import { correoSencillo, enviarCorreo } from "@/lib/correo";
 import { db } from "@/lib/db";
@@ -173,5 +173,29 @@ export async function subirLogo(_: EstadoConfig, form: FormData): Promise<Estado
 export async function quitarLogo(): Promise<void> {
   const { profesional } = await requerirProfesional("configuracion");
   await db.logoProfesional.deleteMany({ where: { profesionalId: profesional.id } });
+  refresh();
+}
+
+// ── Foto del avatar (cualquier usuario, la suya) ────────────────────────────
+
+export async function subirFoto(_: EstadoConfig, form: FormData): Promise<EstadoConfig> {
+  const usuario = await requerirUsuario();
+  const archivo = form.get("foto");
+  if (!(archivo instanceof File) || archivo.size === 0) return { error: "Elige una foto." };
+  const datos = new Uint8Array(await archivo.arrayBuffer());
+  const r = await revisarLogo(datos); // mismas reglas que el logo: PNG o JPG completo, de 50 a 2000 px y hasta 300 KB
+  if (!r.ok) return { error: r.error.replace("El logo tiene", "La foto tiene") };
+  await db.fotoUsuario.upsert({
+    where: { usuarioId: usuario.id },
+    create: { usuarioId: usuario.id, datos, tipo: r.tipo },
+    update: { datos, tipo: r.tipo },
+  });
+  refresh();
+  return { ok: "Listo: ya se ve tu foto." };
+}
+
+export async function quitarFoto(): Promise<void> {
+  const usuario = await requerirUsuario();
+  await db.fotoUsuario.deleteMany({ where: { usuarioId: usuario.id } });
   refresh();
 }

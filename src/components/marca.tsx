@@ -16,7 +16,7 @@ export function Simbolo({ className = "h-8 w-8", claro = false }: { className?: 
 
 export function Logotipo({ className = "text-2xl", conSimbolo = true }: { className?: string; conSimbolo?: boolean }) {
   return (
-    <span className={`inline-flex items-center gap-2 font-marca font-semibold tracking-tight ${className}`}>
+    <span className={`inline-flex items-center gap-2 font-marca font-bold tracking-[-0.05em] ${className}`}>
       {conSimbolo && <Simbolo className="h-[1.1em] w-[1.1em]" />}
       <span aria-label="fissa">
         <span className="text-tinta">fi</span>

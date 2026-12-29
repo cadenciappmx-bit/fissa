@@ -1,73 +1,82 @@
+import type { ReactNode } from "react";
 import { pesos } from "@/lib/dinero";
 
-// Columnas de lo facturado por mes. Una sola serie (el verde de la marca), sin leyenda:
-// el título dice qué es. Cada columna tiene su globo al pasar el mouse o con el teclado,
-// solo el mes actual lleva su cifra encima y la tabla tiene todos los valores.
+// Columnas de lo facturado por mes. Una sola serie, sin leyenda: los meses anteriores en menta y el actual en
+// verde con su cifra encima. Cada columna muestra su globo al pasar el mouse o con el teclado, y la tabla tiene
+// todos los valores. Un mes sin facturas se ve vacío: nunca se rellena.
 
 export type DatoMes = { clave: string; corto: string; largo: string; valor: number; facturas: number };
 
-function techoRedondo(maximo: number): number {
-  if (maximo <= 0) return 1000;
-  const potencia = 10 ** Math.floor(Math.log10(maximo));
-  for (const paso of [1, 2, 2.5, 5, 10]) if (paso * potencia >= maximo) return paso * potencia;
-  return 10 * potencia;
+/** Techo del eje con tres tramos redondos ($400, $800, $1,200…). */
+export function techoDelEje(maximo: number): number {
+  if (maximo <= 0) return 1200;
+  const tramo = maximo / 3;
+  const potencia = 10 ** Math.floor(Math.log10(tramo));
+  for (const paso of [1, 2, 2.5, 5, 10]) if (paso * potencia >= tramo) return paso * potencia * 3;
+  return 30 * potencia;
 }
 
 function compacto(n: number): string {
   if (n >= 1_000_000) return `$${(n / 1_000_000).toLocaleString("es-MX", { maximumFractionDigits: 1 })} M`;
-  if (n >= 10_000) return `$${(n / 1000).toLocaleString("es-MX", { maximumFractionDigits: 1 })} mil`;
+  if (n >= 100_000) return `$${(n / 1000).toLocaleString("es-MX", { maximumFractionDigits: 0 })} mil`;
   return `$${n.toLocaleString("es-MX", { maximumFractionDigits: 0 })}`;
 }
 
-export function GraficaMeses({ datos, titulo }: { datos: DatoMes[]; titulo: string }) {
-  const techo = techoRedondo(Math.max(...datos.map((d) => d.valor)));
-  const marcas = [techo, techo / 2, 0];
+export function GraficaMeses({ datos, titulo, accion }: { datos: DatoMes[]; titulo: string; accion?: ReactNode }) {
+  const techo = techoDelEje(Math.max(...datos.map((d) => d.valor)));
+  const marcas = [techo, (techo * 2) / 3, techo / 3, 0];
   const actual = datos[datos.length - 1];
+  const sinHistorial = datos.every((d) => d.valor === 0);
 
   return (
-    <figure className="space-y-3">
-      <figcaption className="text-sm font-semibold">{titulo}</figcaption>
-      <div className="flex gap-2" aria-hidden="true">
-        {/* Eje: tres marcas redondas */}
-        <div className="relative h-36 w-14 shrink-0 text-right text-xs text-gris">
+    <figure className="space-y-4">
+      <div className="flex items-center justify-between gap-3">
+        <figcaption className="font-marca text-lg font-semibold tracking-[-0.035em]">
+          Facturación<span className="sr-only">: {titulo}</span>
+        </figcaption>
+        {accion}
+      </div>
+      <div className="relative flex gap-3 pt-8" aria-hidden="true">
+        <div className="relative h-48 w-12 shrink-0 text-right text-xs text-gris sm:h-52">
           {marcas.map((m, i) => (
-            <span key={m} className="absolute right-0 -translate-y-1/2" style={{ top: `${(i / 2) * 100}%` }}>
+            <span key={m} className="cifra absolute right-0 -translate-y-1/2" style={{ top: `${(i / 3) * 100}%` }}>
               {compacto(m)}
             </span>
           ))}
         </div>
-        <div className="relative h-36 flex-1">
+        <div className="relative h-48 flex-1 sm:h-52">
           {marcas.map((m, i) => (
-            <div key={m} className="absolute inset-x-0 border-t border-linea" style={{ top: `${(i / 2) * 100}%` }} />
+            <div key={m} className={`absolute inset-x-0 border-t ${i === 3 ? "border-linea" : "border-dashed border-linea-suave"}`} style={{ top: `${(i / 3) * 100}%` }} />
           ))}
-          <div className="absolute inset-0 flex items-end">
+          {sinHistorial && (
+            <p className="absolute inset-x-0 top-1/3 text-center text-sm text-gris">Aún no hay facturas timbradas en estos meses.</p>
+          )}
+          <div className="absolute inset-0 flex items-end gap-2 sm:gap-4">
             {datos.map((d, i) => {
-              const alto = (d.valor / techo) * 100;
+              const alto = Math.max((d.valor / techo) * 100, 0);
               const esActual = d === actual;
               return (
                 <div
                   key={d.clave}
                   tabIndex={0}
-                  className="group relative flex h-full flex-1 items-end justify-center outline-none"
+                  className="group relative flex h-full flex-1 items-end justify-center rounded-lg outline-none focus-visible:ring-2 focus-visible:ring-verde/40"
                   aria-label={`${d.largo}: ${pesos(d.valor)}, ${d.facturas} ${d.facturas === 1 ? "factura" : "facturas"}`}
                 >
-                  {d.valor > 0 && (
-                    <div
-                      className="relative w-full max-w-6 rounded-t-[4px] bg-verde transition-opacity group-hover:opacity-80 group-focus:opacity-80"
-                      style={{ height: `${alto}%` }}
-                    >
-                      {esActual && (
-                        <span className="absolute bottom-full left-1/2 mb-1 -translate-x-1/2 whitespace-nowrap text-xs font-semibold text-tinta">
-                          {compacto(d.valor)}
-                        </span>
-                      )}
-                    </div>
-                  )}
+                  <div
+                    className={`relative w-full max-w-14 rounded-t-[10px] rounded-b-[3px] ${esActual ? "bg-verde" : "bg-[#a6dcc8] group-hover:bg-[#8fd2ba]"} ${d.valor > 0 ? "" : "!rounded-[2px] bg-[#cfe9df]"}`}
+                    style={{ height: d.valor > 0 ? `${alto}%` : "3px" }}
+                  >
+                    {esActual && d.valor > 0 && (
+                      <span className="cifra absolute bottom-full left-1/2 mb-2 -translate-x-1/2 rounded-full bg-[#153f34] px-2.5 py-1 text-xs font-semibold whitespace-nowrap text-white">
+                        {pesos(d.valor)}
+                      </span>
+                    )}
+                  </div>
                   <div
                     role="tooltip"
-                    className={`pointer-events-none absolute bottom-full z-10 mb-6 hidden whitespace-nowrap rounded-lg border border-linea bg-white px-3 py-2 text-xs shadow-sm group-hover:block group-focus:block ${i === 0 ? "left-0" : i === datos.length - 1 ? "right-0" : "left-1/2 -translate-x-1/2"}`}
+                    className={`pointer-events-none absolute bottom-full z-10 mb-10 hidden rounded-xl border border-linea bg-white px-3 py-2 text-xs whitespace-nowrap shadow-flotante group-hover:block group-focus:block ${i === 0 ? "left-0" : i === datos.length - 1 ? "right-0" : "left-1/2 -translate-x-1/2"}`}
                   >
-                    <span className="block text-sm font-semibold text-tinta">{pesos(d.valor)}</span>
+                    <span className="cifra block text-sm font-semibold text-tinta">{pesos(d.valor)}</span>
                     <span className="block text-gris">
                       {d.facturas} {d.facturas === 1 ? "factura" : "facturas"} · {d.largo}
                     </span>
@@ -78,32 +87,32 @@ export function GraficaMeses({ datos, titulo }: { datos: DatoMes[]; titulo: stri
           </div>
         </div>
       </div>
-      <div className="flex gap-2 text-xs text-gris" aria-hidden="true">
-        <div className="w-14 shrink-0" />
-        <div className="flex flex-1">
+      <div className="flex gap-3 text-sm text-gris" aria-hidden="true">
+        <div className="w-12 shrink-0" />
+        <div className="flex flex-1 gap-2 sm:gap-4">
           {datos.map((d) => (
-            <span key={d.clave} className={`flex-1 text-center ${d === actual ? "font-semibold text-tinta" : ""}`}>
+            <span key={d.clave} className={`flex-1 text-center ${d === actual ? "font-semibold text-verde" : ""}`}>
               {d.corto}
             </span>
           ))}
         </div>
       </div>
       <details className="text-sm">
-        <summary className="cursor-pointer text-gris hover:text-tinta">Ver como tabla</summary>
+        <summary className="inline-flex min-h-9 items-center rounded-lg text-gris hover:text-tinta">Ver como tabla</summary>
         <table className="mt-2 w-full text-left">
           <thead className="text-gris">
             <tr>
-              <th className="py-1 font-medium">Mes</th>
-              <th className="py-1 text-right font-medium">Facturas</th>
-              <th className="py-1 text-right font-medium">Facturado</th>
+              <th className="py-1.5 font-medium">Mes</th>
+              <th className="py-1.5 text-right font-medium">Facturas</th>
+              <th className="py-1.5 text-right font-medium">Facturado</th>
             </tr>
           </thead>
-          <tbody className="divide-y divide-linea">
+          <tbody className="divide-y divide-linea-suave">
             {datos.map((d) => (
               <tr key={d.clave}>
-                <td className="py-1 capitalize">{d.largo}</td>
-                <td className="py-1 text-right tabular-nums">{d.facturas}</td>
-                <td className="py-1 text-right tabular-nums">{pesos(d.valor)}</td>
+                <td className="py-1.5 capitalize">{d.largo}</td>
+                <td className="cifra py-1.5 text-right">{d.facturas}</td>
+                <td className="cifra py-1.5 text-right">{pesos(d.valor)}</td>
               </tr>
             ))}
           </tbody>

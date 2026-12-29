@@ -1,6 +1,5 @@
 import type { Metadata } from "next";
-import Link from "next/link";
-import { Tarjeta } from "@/components/ui";
+import { Tarjeta, Volver } from "@/components/ui";
 import { requerirProfesional } from "@/lib/auth";
 import { regimenesPara, usosPara } from "@/lib/pacientes/datos";
 import { VIGENCIA_PREDETERMINADA, VIGENCIAS } from "@/lib/pacientes/links";
@@ -13,10 +12,8 @@ export default async function NuevoPaciente() {
   return (
     <div className="space-y-6">
       <div>
-        <Link href="/app/pacientes" className="text-sm text-verde hover:underline">
-          ← Pacientes
-        </Link>
-        <h1 className="mt-1 text-2xl font-semibold">Nuevo paciente</h1>
+        <Volver href="/app/pacientes">Pacientes</Volver>
+        <h1 className="titulo-pagina">Nuevo paciente</h1>
       </div>
       <Tarjeta>
         <FormularioPacienteNuevo

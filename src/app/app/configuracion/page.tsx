@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { Aviso, Etiqueta, Tarjeta } from "@/components/ui";
+import { Icono } from "@/components/sistema/iconos";
+import { Aviso, EncabezadoPagina, Etiqueta, Tarjeta } from "@/components/ui";
 import { requerirProfesional } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { pesos } from "@/lib/dinero";
@@ -14,7 +15,7 @@ import { cuentaDe, datosTransferencia } from "@/lib/plan-datos";
 import { NOMBRE_ROL, puede } from "@/lib/permisos";
 import { CopiarLink } from "../pacientes/formularios";
 import { quitarLogo, revisarConexion } from "./acciones";
-import { FormularioLogo, BotonCambioUsuario, BotonCancelarInvitacion, FormularioAvisoPago, FormularioContrasena, FormularioInvitar } from "./formularios";
+import { FormularioFoto, FormularioLogo, BotonCambioUsuario, BotonCancelarInvitacion, FormularioAvisoPago, FormularioContrasena, FormularioInvitar } from "./formularios";
 
 export const metadata: Metadata = { title: "Configuración" };
 
@@ -25,10 +26,22 @@ export default async function Configuracion() {
 
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-semibold">Configuración</h1>
-        <p className="text-gris">{esDueno ? "Tu plan, quién más usa tu cuenta y tus datos para facturar." : `Tu usuario en la cuenta de ${profesional.nombre}.`}</p>
-      </div>
+      <EncabezadoPagina
+        titulo="Configuración"
+        descripcion={esDueno ? "Tu perfil, tu plan, quién más usa tu cuenta y tus datos para facturar." : `Tu usuario en la cuenta de ${profesional.nombre}.`}
+      />
+
+      <Tarjeta id="perfil" className="scroll-mt-24 space-y-4" aria-labelledby="titulo-perfil">
+        <div>
+          <h2 id="titulo-perfil" className="titulo-seccion">
+            Mi perfil
+          </h2>
+          <p className="text-sm text-gris">
+            {usuario.nombre} · {usuario.email} · {NOMBRE_ROL[usuario.rol]}
+          </p>
+        </div>
+        <FormularioFoto nombre={usuario.nombre} foto={usuario.foto ? `/cuenta/foto?v=${usuario.foto.actualizado.getTime()}` : null} />
+      </Tarjeta>
 
       {esDueno && <Plan profesionalId={profesional.id} ahora={ahora} />}
       {esDueno && <Usuarios profesionalId={profesional.id} yo={usuario.id} ahora={ahora} />}
@@ -39,8 +52,8 @@ export default async function Configuracion() {
 
       {esDueno && (
         <Tarjeta className="space-y-3">
-          <h2 className="text-lg font-semibold">Tus datos para facturar</h2>
-          <ul className="divide-y divide-linea text-sm">
+          <h2 className="titulo-seccion">Tus datos para facturar</h2>
+          <ul className="divide-y divide-linea-suave text-sm">
             {[
               { href: "/app/alta/profesion", t: "Profesión y cédula", d: "Lo que haces y tu cédula profesional." },
               { href: "/app/alta/datos-fiscales", t: "Datos fiscales y sellos", d: "Tu RFC, régimen, código postal y tus sellos para facturar." },
@@ -52,7 +65,7 @@ export default async function Configuracion() {
                     <span className="block font-medium">{l.t}</span>
                     <span className="text-gris">{l.d}</span>
                   </span>
-                  <span aria-hidden>→</span>
+                  <Icono nombre="ChevronRight" className="size-4 shrink-0 text-gris" />
                 </Link>
               </li>
             ))}
@@ -62,7 +75,7 @@ export default async function Configuracion() {
 
       <Tarjeta className="space-y-3">
         <div>
-          <h2 className="text-lg font-semibold">Tu contraseña</h2>
+          <h2 className="titulo-seccion">Tu contraseña</h2>
           <p className="text-sm text-gris">Entras como {usuario.email}.</p>
         </div>
         <FormularioContrasena />
@@ -83,10 +96,10 @@ async function Plan({ profesionalId, ahora }: { profesionalId: string; ahora: Da
   const transferencia = datosTransferencia();
 
   return (
-    <Tarjeta className="space-y-4" aria-labelledby="titulo-plan">
+    <Tarjeta id="plan" className="scroll-mt-24 space-y-4" aria-labelledby="titulo-plan">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <h2 id="titulo-plan" className="text-lg font-semibold">
+          <h2 id="titulo-plan" className="titulo-seccion">
             {PLAN.nombre}
           </h2>
           <p className="text-sm text-gris">
@@ -174,7 +187,7 @@ async function Plan({ profesionalId, ahora }: { profesionalId: string; ahora: Da
       {c.pagos.length > 0 && (
         <div className="space-y-2 border-t border-linea pt-4">
           <h3 className="font-semibold">Pagos registrados</h3>
-          <ul className="divide-y divide-linea text-sm">
+          <ul className="divide-y divide-linea-suave text-sm">
             {c.pagos.slice(0, 12).map((p) => (
               <li key={p.periodo} className="flex justify-between gap-3 py-2">
                 <span className="capitalize">{nombrePeriodo(p.periodo)}</span>
@@ -200,7 +213,7 @@ async function Usuarios({ profesionalId, yo, ahora }: { profesionalId: string; y
   return (
     <Tarjeta className="space-y-4">
       <div>
-        <h2 className="text-lg font-semibold">Quién usa tu cuenta</h2>
+        <h2 className="titulo-seccion">Quién usa tu cuenta</h2>
         <p className="text-sm text-gris">
           Recepción registra pacientes y hace facturas, pero no ve tus impuestos ni esta configuración. Un profesional adicional factura en tu misma cuenta y cuesta{" "}
           {pesos(PLAN.profesionalAdicional)} al mes.
@@ -299,7 +312,7 @@ async function Timbrado({ profesionalId, ahora }: { profesionalId: string; ahora
     <Tarjeta className="space-y-4" aria-labelledby="titulo-timbrado">
       <div className="flex flex-wrap items-start justify-between gap-2">
         <div>
-          <h2 id="titulo-timbrado" className="text-lg font-semibold">
+          <h2 id="titulo-timbrado" className="titulo-seccion">
             Conexión para timbrar
           </h2>
           <p className="text-sm text-gris">Tus facturas se timbran con FacturAPI, un proveedor autorizado por el SAT.</p>
@@ -332,7 +345,7 @@ async function Timbrado({ profesionalId, ahora }: { profesionalId: string; ahora
       ) : (
         <div className="space-y-2">
           <p className="text-sm">Para timbrar con tu RFC en producción te falta:</p>
-          <ul className="divide-y divide-linea text-sm">
+          <ul className="divide-y divide-linea-suave text-sm">
             {estado.pendientes.map((k) => {
               const paso = PASO[k];
               return (
@@ -369,7 +382,7 @@ async function TuLogo({ profesionalId }: { profesionalId: string }) {
   return (
     <Tarjeta className="space-y-4" aria-labelledby="titulo-logo">
       <div>
-        <h2 id="titulo-logo" className="text-lg font-semibold">
+        <h2 id="titulo-logo" className="titulo-seccion">
           Tu logo
         </h2>
         <p className="text-sm text-gris">Sale arriba a la izquierda en el PDF de tus facturas, arriba de tu nombre.</p>

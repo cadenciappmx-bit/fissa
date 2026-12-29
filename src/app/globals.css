@@ -1,34 +1,300 @@
 @import "tailwindcss";
 
-/* Marca fissa: colores y tipografías del canvas de diseño */
+/*
+ * Sistema de diseño de fissa (ver DESIGN_SYSTEM.md). Todo color, sombra, radio y tiempo de movimiento sale de aquí:
+ * las pantallas usan estos tokens por medio de las clases de Tailwind (bg-verde, shadow-tarjeta, ease-fissa…)
+ * y de los componentes de src/components/ui.tsx y src/components/sistema/.
+ */
 @theme inline {
+  /* Marca */
   --color-verde: #0b6e5b;
   --color-verde-oscuro: #085446;
+  --color-verde-claro: #98dbc3; /* halos y barras secundarias */
   --color-tinta: #15201c;
   --color-gris: #5b6661;
+  --color-gris-claro: #8a9690; /* texto terciario, solo sobre blanco grande */
   --color-menta: #e3f1ec;
+  --color-menta-fuerte: #d1ede0;
   --color-hueso: #f4f7f5;
   --color-ambar: #f2b544; /* solo avisos */
   --color-ambar-claro: #fdf3dc;
   --color-error: #b42318;
   --color-error-claro: #fdecea;
   --color-linea: #dfe6e2;
+  --color-linea-suave: #ebf0ed;
 
   --font-sans: var(--font-inter);
   --font-marca: var(--font-sora);
+
+  /* Superficies: contornos finos y sombras suaves */
+  --shadow-tarjeta: 0 1px 2px rgb(12 52 34 / 0.04);
+  --shadow-realce: 0 4px 16px rgb(12 52 34 / 0.07), 0 1px 3px rgb(12 52 34 / 0.04);
+  --shadow-flotante: 0 16px 48px rgb(12 52 34 / 0.16), 0 2px 6px rgb(12 52 34 / 0.04);
+  --radius-control: 12px;
+  --radius-tarjeta: 20px;
+
+  /* Movimiento: breve y sin rebotes exagerados */
+  --ease-fissa: cubic-bezier(0.22, 0.84, 0.25, 1);
+  --animate-superficie: superficie 180ms var(--ease-fissa);
+  --animate-hoja: hoja 200ms var(--ease-fissa);
+  --animate-aviso: aviso 170ms var(--ease-fissa);
+  --animate-velo: velo 160ms ease-out;
+  --animate-giro: giro 1s linear infinite;
+  --animate-aparecer: aparecer 200ms var(--ease-fissa) both;
+}
+
+@keyframes superficie {
+  from { opacity: 0; transform: translateY(-5px) scale(0.99); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes hoja {
+  from { opacity: 0; transform: translateY(16px); }
+}
+@keyframes aviso {
+  from { opacity: 0; translate: 0 5px; }
+  to { opacity: 1; translate: 0 0; }
+}
+@keyframes velo {
+  from { opacity: 0; }
+}
+@keyframes giro {
+  to { transform: rotate(360deg); }
+}
+@keyframes cajon {
+  from { opacity: 0; transform: translateX(-16px); }
+}
+@keyframes aparecer {
+  from { opacity: 0; transform: translateY(4px); }
 }
 
 body {
   background: var(--color-hueso);
   color: var(--color-tinta);
+  letter-spacing: -0.011em;
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* Títulos de página y de sección: los mismos en todo el sistema */
+@utility titulo-pagina {
+  font-family: var(--font-sora);
+  font-size: 30px;
+  line-height: 1.15;
+  font-weight: 600;
+  letter-spacing: -0.05em;
+  color: var(--color-tinta);
+  @media (width >= 40rem) {
+    font-size: 38px;
+  }
+}
+@utility titulo-tarjeta {
+  font-family: var(--font-sora);
+  font-size: 26px;
+  line-height: 1.2;
+  font-weight: 600;
+  letter-spacing: -0.045em;
+  color: var(--color-tinta);
+}
+@utility titulo-seccion {
+  font-family: var(--font-sora);
+  font-size: 1.125rem;
+  line-height: 1.4;
+  font-weight: 600;
+  letter-spacing: -0.035em;
+  color: var(--color-tinta);
 }
 
 h1, h2, h3 {
   font-family: var(--font-sora);
-  letter-spacing: -0.01em;
+  letter-spacing: -0.03em;
 }
 
 :focus-visible {
   outline: 2px solid var(--color-verde);
   outline-offset: 2px;
+}
+
+/* Importes alineados en tablas y totales */
+.cifra {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Microinteracciones: color, borde o sombra; nunca mueven la interfaz */
+@layer base {
+  button:not(:disabled),
+  [role="button"],
+  summary {
+    cursor: pointer;
+  }
+  button,
+  a,
+  input,
+  select,
+  textarea,
+  summary {
+    transition-property: color, background-color, border-color, box-shadow, opacity;
+    transition-duration: 140ms;
+    transition-timing-function: var(--ease-fissa);
+  }
+  button:not(:disabled):active {
+    filter: brightness(0.96);
+  }
+  /* Selectores con la flecha de la marca en lugar de la del sistema */
+  select:not([multiple]):not([size]) {
+    appearance: none;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%235b6661' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: right 12px center;
+    background-size: 16px;
+    padding-right: 38px !important;
+  }
+  /* Controles nativos con la marca */
+  input[type="checkbox"], input[type="radio"], progress {
+    accent-color: var(--color-verde);
+  }
+  input[type="file"] {
+    font-size: 0.875rem;
+    color: var(--color-gris);
+    max-width: 100%;
+  }
+  input[type="file"]::file-selector-button {
+    margin-right: 12px;
+    min-height: 40px;
+    padding: 0 14px;
+    border: 1px solid var(--color-linea);
+    border-radius: 10px;
+    background: white;
+    color: var(--color-tinta);
+    font: inherit;
+    font-weight: 600;
+    cursor: pointer;
+    transition: border-color 140ms, color 140ms;
+  }
+  input[type="file"]::file-selector-button:hover {
+    border-color: color-mix(in srgb, var(--color-verde) 50%, transparent);
+    color: var(--color-verde);
+  }
+  summary {
+    cursor: pointer;
+  }
+  ::placeholder {
+    color: var(--color-gris);
+    opacity: 0.8;
+  }
+}
+
+/* ── Marca en movimiento ─────────────────────────────────────────────────── */
+
+/* Bienvenida tras iniciar sesión: recibo y palabra fissa sobre hueso con halo menta (800 ms). */
+.fissa-bienvenida {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  display: grid;
+  place-items: center;
+  pointer-events: none;
+  background: radial-gradient(circle at 50% 49%, #e3f3ec, var(--color-hueso) 48%);
+  animation: bienvenida-salida 800ms var(--ease-fissa) both;
+}
+.fissa-bienvenida .revelado {
+  position: relative;
+  animation: revelar-marca 530ms var(--ease-fissa) both;
+}
+.fissa-bienvenida .revelado::before {
+  content: "";
+  position: absolute;
+  width: 1.3em;
+  aspect-ratio: 1;
+  left: -0.05em;
+  top: 50%;
+  translate: 0 -50%;
+  border-radius: 100%;
+  background: var(--color-verde-claro);
+  z-index: -1;
+  animation: halo 560ms ease-out both;
+}
+@keyframes bienvenida-salida {
+  0%, 62% { opacity: 1; }
+  100% { opacity: 0; visibility: hidden; }
+}
+@keyframes revelar-marca {
+  0% { clip-path: inset(0 73% 0 0); opacity: 0; transform: translateY(6px) scale(0.965); }
+  30% { clip-path: inset(0 73% 0 0); opacity: 1; }
+  100% { clip-path: inset(-55% -50% -55% -30%); opacity: 1; transform: none; }
+}
+@keyframes halo {
+  0% { opacity: 0; transform: scale(0.9); }
+  22% { opacity: 0.4; }
+  100% { opacity: 0; transform: scale(1.85); }
+}
+
+/* Sello del timbrado: recibo con cruz y anillo mientras se procesa; palomita trazada al confirmarse (550 ms). */
+.fissa-sello {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 84px;
+  height: 84px;
+  margin: 0 auto;
+  border-radius: 50%;
+  background: #e3f3eb;
+}
+.fissa-sello svg { position: relative; z-index: 1; }
+.fissa-sello::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+}
+.fissa-sello[data-estado="esperando"]::before {
+  border: 2px solid transparent;
+  border-top-color: var(--color-verde);
+  border-right-color: #84d6b6;
+  animation: giro 1s linear infinite;
+}
+.fissa-sello[data-estado="confirmado"]::before {
+  box-shadow: 0 0 0 1px #62be9a;
+  animation: halo 550ms ease-out both;
+}
+.fissa-sello[data-estado="confirmado"] .cruz {
+  transform-origin: center;
+  animation: quitar-cruz 140ms ease-in forwards;
+}
+.fissa-sello[data-estado="confirmado"] .palomita {
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+  animation: trazar 310ms 110ms var(--ease-fissa) forwards;
+}
+.fissa-sello[data-estado="confirmado"] svg {
+  transform-origin: center;
+  animation: sellar 450ms var(--ease-fissa);
+}
+/* Ya se vio (recarga de la misma pestaña): la palomita queda dibujada, sin repetir la animación */
+[data-visto] .fissa-sello *, [data-visto] .fissa-sello::before, [data-visto] .fissa-sello svg { animation: none !important; }
+[data-visto] .fissa-sello .cruz { opacity: 0; }
+[data-visto] .fissa-sello .palomita { stroke-dashoffset: 0; }
+@keyframes quitar-cruz { to { opacity: 0; transform: scale(0.64); } }
+@keyframes trazar { to { stroke-dashoffset: 0; } }
+@keyframes sellar {
+  0% { transform: scale(0.91); }
+  50% { transform: scale(1.04); }
+  100% { transform: scale(1); }
+}
+
+/* Diálogos nativos: aparición suave y velo */
+dialog.fissa-dialogo[open] { animation: superficie 180ms var(--ease-fissa); }
+dialog.fissa-dialogo::backdrop { background: rgb(6 35 25 / 0.33); backdrop-filter: blur(4px); }
+dialog.fissa-dialogo[open]::backdrop { animation: velo 160ms ease-out; }
+
+/* Movimiento reducido: estados estáticos, sin desplazamientos ni bienvenida */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    animation-delay: 0ms !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+  .fissa-bienvenida, .fissa-sello[data-estado="confirmado"] .cruz { display: none; }
+  .fissa-sello[data-estado="confirmado"] .palomita { stroke-dashoffset: 0; }
+  .fissa-sello[data-estado="esperando"]::before { animation: none !important; border-color: var(--color-verde-claro); }
 }

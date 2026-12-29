@@ -3,6 +3,7 @@
 // Requiere la app corriendo, los datos de npm run db:sembrar y Mailpit.
 //   node tests/e2e/bloque-8.cjs
 const { chromium, devices } = require('playwright');
+const { boton } = require('./facturar-ui.cjs');
 const B = process.env.BASE_URL ?? 'http://localhost:3000';
 const MAILPIT = process.env.MAILPIT_URL ?? 'http://localhost:8025';
 const out = process.env.CAPTURAS ?? require('os').tmpdir() + '/';
@@ -38,7 +39,6 @@ const esperarCorreo = async (para, asunto) => {
     await p.click('button[type=submit]');
     await p.waitForURL(B + '/app');
   };
-  const boton = (p) => p.getByRole('complementary', { name: 'Vista previa' }).locator('button[type=submit]');
   const dato = async (p, etiqueta) => dinero(await p.locator('section div', { has: p.getByText(etiqueta, { exact: true }) }).first().locator('p').nth(1).innerText());
   const facturar = async (p, paciente, forma) => {
     await p.goto(B + '/app/facturar');
@@ -103,7 +103,7 @@ const esperarCorreo = async (para, asunto) => {
   // ── Inicio ──
   await p.goto(B + '/app');
   ok(await p.getByRole('link', { name: /Para apartar/ }).isVisible(), 'el inicio muestra cuánto apartar y lleva al resumen');
-  ok(await p.getByRole('link', { name: 'Resumen del mes' }).isVisible() && (await p.getByRole('link', { name: 'Deducibles' }).isVisible()), 'menú con Resumen del mes y Deducibles');
+  ok(await p.getByRole('link', { name: 'Resumen mensual' }).isVisible() && (await p.getByRole('link', { name: 'Deducibles' }).isVisible()), 'menú con Resumen del mes y Deducibles');
 
   // ── Deducibles ──
   await p.goto(B + `/app/deducibles?anio=${ANIO}`);
@@ -160,7 +160,7 @@ const esperarCorreo = async (para, asunto) => {
   // ── Recepción: deducibles sí, resumen de impuestos no ──
   const r = await nueva();
   await entrar(r, 'recepcion@fissa.local');
-  ok(!(await r.getByRole('link', { name: 'Resumen del mes' }).count()), 'recepción no ve el resumen en el menú');
+  ok(!(await r.getByRole('link', { name: 'Resumen mensual' }).count()), 'recepción no ve el resumen en el menú');
   await r.goto(B + '/app/resumen');
   ok(r.url().includes('sin-permiso=1'), 'recepción no entra al resumen de impuestos');
   await r.goto(B + `/app/deducibles?anio=${ANIO}`);

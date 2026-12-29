@@ -7,12 +7,14 @@ import { indiceVigenteONulo } from "@/lib/catalogo/servidor";
 import { emisorParaMotor } from "@/lib/facturacion/emitir";
 import { datosCompletos, personaDeRfc } from "@/lib/pacientes/datos";
 import { conceptosParaFacturar } from "./conceptos";
+import { cookies } from "next/headers";
 import { Facturar, type CorrigeUI, type PacienteUI } from "./facturar";
+import { PREFERENCIA_CONSULTORIO } from "./preferencias";
 
 import { MENSAJE_VENCIDA, puedeFacturarNuevas } from "@/lib/plan-datos";
 import { puede } from "@/lib/permisos";
 
-export const metadata: Metadata = { title: "Facturar" };
+export const metadata: Metadata = { title: "Nueva factura" };
 
 export default async function PaginaFacturar({ searchParams }: PageProps<"/app/facturar">) {
   const { usuario: sesionUsuario, profesional: sesion } = await requerirProfesional("facturar");
@@ -22,7 +24,7 @@ export default async function PaginaFacturar({ searchParams }: PageProps<"/app/f
   if (profesional.pasoAlta < 4) {
     return (
       <div className="space-y-4">
-        <h1 className="text-2xl font-semibold">Facturar</h1>
+        <h1 className="titulo-pagina">Facturar</h1>
         <Aviso tipo="aviso" titulo="Antes de facturar, termina tu alta">
           Faltan tus precios, tus consultorios o tus datos fiscales y sellos.
         </Aviso>
@@ -35,7 +37,7 @@ export default async function PaginaFacturar({ searchParams }: PageProps<"/app/f
   if (typeof parametros.corrige !== "string" && !(await puedeFacturarNuevas(db, profesional.id))) {
     return (
       <div className="space-y-4">
-        <h1 className="text-2xl font-semibold">Facturar</h1>
+        <h1 className="titulo-pagina">Facturar</h1>
         <p className="text-gris">{MENSAJE_VENCIDA}</p>
         {puede(sesionUsuario.rol, "configuracion") ? <BotonLink href="/app/configuracion">Ver cómo pagar</BotonLink> : <p className="text-gris">Avísale al dueño de la cuenta.</p>}
       </div>
@@ -92,11 +94,7 @@ export default async function PaginaFacturar({ searchParams }: PageProps<"/app/f
       : null;
 
   return (
-    <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-semibold">{corrige ? `Rehacer la factura ${corrige.folio}` : "Facturar"}</h1>
-        <p className="text-gris">El IVA, el uso y las retenciones se ponen solos según tu profesión, tu consultorio y tu paciente.</p>
-      </div>
+    <div className="space-y-4">
       {typeof parametros.corrige === "string" && !corrige && (
         <Aviso tipo="aviso">Esa factura ya no se puede rehacer: puede que ya esté cancelada o que ya tenga otra que la sustituye.</Aviso>
       )}
@@ -118,6 +116,8 @@ export default async function PaginaFacturar({ searchParams }: PageProps<"/app/f
         pacienteInicial={pacientesUI.some((p) => p.id === pacienteInicial) ? pacienteInicial : null}
         ahora={new Date().toISOString()}
         corrige={corrige}
+        consultorioPreferido={(await cookies()).get(PREFERENCIA_CONSULTORIO)?.value ?? null}
+        titulo={corrige ? `Rehacer la factura ${corrige.folio}` : "Nueva factura"}
       />
     </div>
   );

@@ -23,7 +23,7 @@ export default async function Invitacion({ params }: PageProps<"/invitacion/[tok
     const [titulo, texto] = textos[estado === "vigente" ? "no-existe" : estado];
     return (
       <Tarjeta className="space-y-3 p-6 text-center sm:p-8">
-        <h1 className="text-xl font-semibold">{titulo}</h1>
+        <h1 className="titulo-tarjeta">{titulo}</h1>
         <p className="text-gris">{texto}</p>
         <Link href="/entrar" className="inline-block font-semibold text-verde">
           Ir a entrar
@@ -34,7 +34,7 @@ export default async function Invitacion({ params }: PageProps<"/invitacion/[tok
 
   return (
     <Tarjeta className="p-6 sm:p-8">
-      <h1 className="text-2xl font-semibold">Hola, {invitacion.nombre}</h1>
+      <h1 className="titulo-tarjeta">Hola, {invitacion.nombre}</h1>
       <p className="mb-6 mt-1 text-gris">
         {invitacion.profesional.nombre} te invitó a su cuenta de fissa como {NOMBRE_ROL[invitacion.rol].toLowerCase()}. Crea tu contraseña para entrar.
       </p>

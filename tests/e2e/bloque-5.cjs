@@ -3,6 +3,7 @@
 // Requiere la app corriendo y los datos de npm run db:sembrar (cuenta demo lista para facturar).
 //   node tests/e2e/bloque-5.cjs
 const { chromium, devices } = require('playwright');
+const { boton, elegirConsultorio } = require('./facturar-ui.cjs');
 const path = require('path');
 const B = process.env.BASE_URL ?? 'http://localhost:3000';
 const out = process.env.CAPTURAS ?? require('os').tmpdir() + '/';
@@ -28,15 +29,15 @@ const ok = (c, m) => { if (!c) throw new Error('FALLÓ: ' + m); console.log('✓
   };
   const total = (p) => p.getByTestId('total').innerText();
   const elegirPaciente = async (p, texto) => {
+    await elegirConsultorio(p);
     await p.getByLabel('Buscar paciente').fill(texto);
     await p.getByRole('button', { name: new RegExp(texto, 'i') }).first().click();
   };
-  const boton = (p) => p.getByRole('complementary', { name: 'Vista previa' }).locator('button[type=submit]');
 
   const p = await nueva({ viewport: { width: 1280, height: 900 }, deviceScaleFactor: 2 });
   await entrar(p, 'demo@fissa.local');
   ok(await p.getByText('Últimas facturas').isVisible() && (await p.getByText('Pendientes', { exact: true }).isVisible()), 'el inicio es un tablero');
-  await p.getByRole('link', { name: 'Facturar', exact: true }).last().click();
+  await p.getByRole('link', { name: 'Nueva factura', exact: true }).first().click();
   await p.waitForURL(B + '/app/facturar');
 
   // ── Persona física, tarjeta: 16% con IVA incluido ──
@@ -59,7 +60,7 @@ const ok = (c, m) => { if (!c) throw new Error('FALLÓ: ' + m); console.log('✓
   await boton(p).click();
   await p.waitForURL(/\/app\/facturas\/[^/]+\?nueva=1$/);
   ok(await p.getByRole('heading', { name: `Factura A-${folio}` }).isVisible(), `se timbra con la serie y el folio del consultorio (A-${folio})`);
-  ok(await p.getByText('¡Factura timbrada!').isVisible(), 'confirma el timbrado');
+  ok(await p.getByRole('heading', { name: 'Factura timbrada' }).isVisible(), 'confirma el timbrado');
   ok(/Folio fiscal: [0-9A-F-]{36}/.test(await p.locator('main').innerText()), 'tiene folio fiscal (UUID)');
   ok(await p.getByText('Pagada · Tarjeta de débito').isVisible(), 'guarda la forma de pago');
   await p.screenshot({ path: out + 'factura-timbrada.png', fullPage: true });
@@ -69,7 +70,7 @@ const ok = (c, m) => { if (!c) throw new Error('FALLÓ: ' + m); console.log('✓
   await p.getByRole('radio', { name: /Consultorio Tijuana/ }).click();
   await elegirPaciente(p, 'Cecilia');
   await p.getByRole('radio', { name: 'Transferencia' }).click();
-  ok(await p.getByText('IVA 8%', { exact: true }).isVisible(), 'en Tijuana con aviso el concepto va al 8%');
+  ok(await p.locator('li').getByText('IVA 8%', { exact: true }).isVisible(), 'en Tijuana con aviso el concepto va al 8%');
   ok(await p.getByText('$555.56 + IVA $44.44').isVisible() && (await total(p)) === '$600.00', 'mismo precio, IVA del 8%');
 
   // ── Empresa: retenciones ──
@@ -82,7 +83,7 @@ const ok = (c, m) => { if (!c) throw new Error('FALLÓ: ' + m); console.log('✓
   ok(await p.getByText('te retiene 10% de ISR').isVisible(), 'explica la retención');
   await boton(p).click();
   await p.waitForURL(/\?nueva=1$/);
-  ok(await p.getByText('¡Factura timbrada!').isVisible() && (await p.getByText('Retención de ISR').isVisible()), 'la factura timbrada guarda las retenciones');
+  ok(await p.getByRole('heading', { name: 'Factura timbrada' }).isVisible() && (await p.getByText('Retención de ISR').isVisible()), 'la factura timbrada guarda las retenciones');
 
   // ── Catálogo: cada concepto con su estado y «Por qué» ──
   await p.goto(B + '/app/catalogo');
@@ -91,7 +92,7 @@ const ok = (c, m) => { if (!c) throw new Error('FALLÓ: ' + m); console.log('✓
   await p.screenshot({ path: out + 'catalogo.png', fullPage: true });
 
   await p.goto(B + '/app/facturar');
-  await p.getByRole('button', { name: /\+ Quiropodia/ }).click();
+  await p.getByRole('button', { name: /Agregar Quiropodia/ }).click();
   await elegirPaciente(p, 'Cecilia');
   await p.getByRole('radio', { name: 'Todavía no me paga' }).click();
   ok(await p.getByText('complemento de pago').isVisible(), 'pago pendiente: avisa del complemento');
@@ -139,7 +140,7 @@ const ok = (c, m) => { if (!c) throw new Error('FALLÓ: ' + m); console.log('✓
 
   // ── Listado ──
   await p.goto(B + '/app/facturas');
-  ok(await p.getByText(`Factura A-${folio}`).isVisible(), 'el listado muestra las facturas');
+  ok(await p.locator('table').getByText(`A-${folio}`, { exact: true }).isVisible(), 'el listado muestra las facturas');
   await p.getByRole('link', { name: 'Ventas al público' }).click();
   await p.waitForURL(/ver=publico/);
   ok(!(await p.getByText(`Factura A-${folio}`).isVisible()), 'filtra por estado');
@@ -150,7 +151,7 @@ const ok = (c, m) => { if (!c) throw new Error('FALLÓ: ' + m); console.log('✓
   const r = await nueva();
   await entrar(r, 'recepcion@fissa.local');
   await r.goto(B + '/app/facturar');
-  ok(await r.getByRole('heading', { name: 'Facturar' }).isVisible(), 'recepción puede facturar');
+  ok(await r.getByRole('heading', { name: 'Nueva factura' }).isVisible(), 'recepción puede facturar');
   await r.goto(B + '/app/catalogo');
   ok(r.url().includes('sin-permiso=1'), 'recepción no edita el catálogo');
 

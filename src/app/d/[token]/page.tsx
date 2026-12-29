@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { Logotipo } from "@/components/marca";
+import { MarcoPublico } from "@/components/sistema/marco-publico";
 import { BotonA, Tarjeta } from "@/components/ui";
 import { db } from "@/lib/db";
 import { pesos } from "@/lib/dinero";
@@ -24,12 +24,10 @@ export default async function DeduciblesDelPaciente({ params }: PageProps<"/d/[t
   const lista = datos?.lista.filter((d) => d.estado !== "OTRO_USO") ?? [];
 
   return (
-    <div className="flex min-h-full flex-1 flex-col items-center px-4 py-8">
-      <Logotipo className="mb-6 text-2xl" />
-      <main className="w-full max-w-lg space-y-5">
+    <MarcoPublico>
         {!datos || !envio ? (
           <Tarjeta className="space-y-2 text-center">
-            <h1 className="text-xl font-semibold">{estado === "vencido" ? "Este link ya venció" : "Este link no existe"}</h1>
+            <h1 className="titulo-tarjeta">{estado === "vencido" ? "Este link ya venció" : "Este link no existe"}</h1>
             <p className="text-gris">
               {estado === "vencido" && envio
                 ? `Pídele a ${envio.profesional.nombre} que te mande tu lista otra vez.`
@@ -39,7 +37,7 @@ export default async function DeduciblesDelPaciente({ params }: PageProps<"/d/[t
         ) : (
           <>
             <div>
-              <h1 className="text-2xl font-semibold">Tus facturas deducibles de {envio.anio}</h1>
+              <h1 className="titulo-tarjeta">Tus facturas deducibles de {envio.anio}</h1>
               <p className="text-gris">
                 De {envio.profesional.nombre}, para tu declaración anual. Descarga todo y guárdalo: el XML es el que vale ante el SAT.
               </p>
@@ -96,7 +94,6 @@ export default async function DeduciblesDelPaciente({ params }: PageProps<"/d/[t
             fi<span className="text-verde">ss</span>a
           </Link>
         </p>
-      </main>
-    </div>
+      </MarcoPublico>
   );
 }

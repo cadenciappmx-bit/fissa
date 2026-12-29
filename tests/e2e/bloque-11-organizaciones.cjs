@@ -4,6 +4,7 @@
 //   FACTURACION_PROVEEDOR=facturapi FACTURAPI_URL=$FACTURAPI_FALSO/v2 FACTURAPI_LLAVE_USUARIO=sk_user_falsa_para_pruebas
 // y los datos de npm run db:sembrar. El timbrado mismo va (a través del falso) al FacturAPI de pruebas real.
 const { chromium } = require('playwright');
+const { boton } = require('./facturar-ui.cjs');
 const { Client } = require('pg');
 const path = require('path');
 const B = process.env.BASE_URL ?? 'http://localhost:3000';
@@ -21,7 +22,6 @@ const registro = async () => (await fetch(FALSO + '/__registro')).json();
   p.on('pageerror', (e) => errores.push(`${p.url()}: ${e.message}`));
   p.on('console', (m) => m.type() === 'error' && !/404/.test(m.text()) && errores.push(`${p.url()}: ${m.text()}`));
   p.on('dialog', (d) => d.accept());
-  const vista = () => p.getByRole('complementary', { name: 'Vista previa' });
   const sql = new Client({ connectionString: process.env.DATABASE_URL ?? 'postgresql://fissa:fissa@localhost:5432/fissa' });
   await sql.connect();
   const demo = (await sql.query(`SELECT p.* FROM "Profesional" p JOIN "Usuario" u ON u."profesionalId" = p.id WHERE u.email = 'demo@fissa.local'`)).rows[0];
@@ -31,7 +31,7 @@ const registro = async () => (await fetch(FALSO + '/__registro')).json();
     await p.getByLabel('Buscar paciente').fill('Cecilia');
     await p.getByRole('button', { name: /Cecilia/i }).first().click();
     await p.getByRole('radio', { name: 'Tarjeta de débito' }).click();
-    await vista().locator('button[type=submit]').click();
+    await boton(p).click();
   };
 
   try {

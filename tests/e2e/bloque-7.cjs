@@ -4,6 +4,7 @@
 // Requiere la app corriendo, Mailpit y los datos de npm run db:sembrar. Usa psql para «adelantar el reloj».
 //   node tests/e2e/bloque-7.cjs
 const { chromium, devices } = require('playwright');
+const { boton, elegirConsultorio } = require('./facturar-ui.cjs');
 const { execFileSync } = require('child_process');
 const fs = require('fs');
 const B = process.env.BASE_URL ?? 'http://localhost:3000';
@@ -38,11 +39,10 @@ const correos = async (para) => {
     await p.waitForURL(B + '/app');
   };
   const elegirPaciente = async (p, texto) => {
+    await elegirConsultorio(p);
     await p.getByLabel('Buscar paciente').fill(texto);
     await p.getByRole('button', { name: new RegExp(texto, 'i') }).first().click();
   };
-  const vista = (p) => p.getByRole('complementary', { name: 'Vista previa' });
-  const boton = (p) => vista(p).locator('button[type=submit]');
   const timbrar = async (p, { paciente, pago, cantidad }) => {
     await p.goto(B + '/app/facturar');
     await elegirPaciente(p, paciente);
@@ -112,7 +112,7 @@ const correos = async (para) => {
   const pdfCancelada = await descargar(p, `/app/facturas/${ppd.id}/pdf`);
   ok(pdfCancelada.tipo === 'application/pdf', 'el PDF de la cancelada sigue disponible (con la marca CANCELADA)');
   await p.goto(B + '/app/facturas?ver=canceladas');
-  ok(await p.getByText(`Factura ${ppd.folio}`).isVisible(), 'el filtro «Canceladas» la muestra');
+  ok(await p.locator('table').getByText(ppd.folio, { exact: true }).isVisible(), 'el filtro «Canceladas» la muestra');
 
   // ── Rehacer una factura (motivo 01 con sustituta) ──
   const original = await timbrar(p, { paciente: 'Cecilia', pago: 'Tarjeta de débito' });
@@ -194,8 +194,8 @@ const correos = async (para) => {
   await p.goto(B + `/app/facturas/${v2}`);
   await p.getByLabel('¿A qué paciente?').selectOption({ label: 'CECILIA MIRANDA SANCHEZ' });
   await p.getByRole('button', { name: 'Facturársela' }).click();
-  await p.getByText('¡Factura timbrada!').waitFor();
-  ok(await p.getByText('¡Factura timbrada!').isVisible(), 'la venta se factura a nombre de la paciente');
+  await p.getByRole('heading', { name: 'Factura timbrada' }).waitFor();
+  ok(await p.getByRole('heading', { name: 'Factura timbrada' }).isVisible(), 'la venta se factura a nombre de la paciente');
   await p.goto(B + `/app/facturas/globales/${globalId}`);
   ok(await p.getByText('Una de sus ventas se facturó a nombre de un paciente').isVisible(), 'la global original queda cancelada con motivo 04');
   await p.getByRole('link', { name: /global A-\d+/ }).first().click();
@@ -211,8 +211,8 @@ const correos = async (para) => {
   ok(await p.getByText(/Entra en tu global mensual/).isVisible(), 'una venta nueva dice en qué global entrará');
   await p.getByLabel('¿A qué paciente?').selectOption({ label: 'ESCUELA KEMPER URGATE' });
   await p.getByRole('button', { name: 'Facturársela' }).click();
-  await p.getByText('¡Factura timbrada!').waitFor();
-  ok(await p.getByText('¡Factura timbrada!').isVisible() && (await p.getByText('Retención de ISR').isVisible()), 'a una empresa se factura con sus retenciones');
+  await p.getByRole('heading', { name: 'Factura timbrada' }).waitFor();
+  ok(await p.getByRole('heading', { name: 'Factura timbrada' }).isVisible() && (await p.getByText('Retención de ISR').isVisible()), 'a una empresa se factura con sus retenciones');
   ok(sql(`SELECT "facturaGlobalId" IS NULL AND estado = 'TIMBRADA' FROM "Factura" WHERE id = '${v4}'`) === 't', 'y ya no queda para la global');
 
   // ── Recepción: puede registrar pagos pero no cancelar ni cambiar la periodicidad ──

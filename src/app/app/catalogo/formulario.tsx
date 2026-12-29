@@ -62,7 +62,7 @@ export function ListaCatalogo({ filas, resolver }: { filas: ConceptoCatalogo[]; 
         return (
           <Tarjeta key={tipo} className="p-0">
             <div className="flex items-center justify-between p-5 pb-3">
-              <h2 className="text-lg font-semibold">{tipo === "SERVICIO" ? "Servicios" : "Productos"}</h2>
+              <h2 className="titulo-seccion">{tipo === "SERVICIO" ? "Servicios" : "Productos"}</h2>
               <span className="text-sm text-gris">{lista.length}</span>
             </div>
             {lista.length === 0 ? (

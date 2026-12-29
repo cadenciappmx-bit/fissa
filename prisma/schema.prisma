@@ -461,6 +461,7 @@ model Usuario {
   aceptoLegal    DateTime? // cuándo la aceptó
   sesionVersion  Int                      @default(0) // sube al cambiar o recuperar la contraseña: cierra las sesiones abiertas
   recuperaciones RecuperacionContrasena[]
+  foto           FotoUsuario?
 
   @@index([profesionalId])
 }
@@ -694,6 +695,7 @@ model LinkPaciente {
 
 model Factura {
   id                    String         @id @default(cuid())
+  operacionId           String?        @unique // la manda la pantalla de Facturar: un doble envío no hace dos facturas
   profesionalId         String
   profesional           Profesional    @relation(fields: [profesionalId], references: [id], onDelete: Cascade)
   consultorioId         String
@@ -972,6 +974,15 @@ model LogoProfesional {
   ancho         Int // en píxeles
   alto          Int
   actualizado   DateTime    @default(now()) @updatedAt
+}
+
+/// Foto del usuario para su avatar en el panel. Tabla aparte para no cargar la imagen con cada consulta.
+model FotoUsuario {
+  usuarioId   String   @id
+  usuario     Usuario  @relation(fields: [usuarioId], references: [id], onDelete: Cascade)
+  datos       Bytes // PNG o JPG, hasta 300 KB (src/lib/logo.ts revisa la imagen)
+  tipo        String // image/png o image/jpeg
+  actualizado DateTime @default(now()) @updatedAt
 }
 
 /// Link para recuperar la contraseña: se guarda solo la huella del token; vence en 1 hora y sirve una vez.

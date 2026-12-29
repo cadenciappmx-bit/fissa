@@ -16,7 +16,7 @@ export default async function ReglasAdmin() {
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-2xl font-semibold">Reglas al facturar</h1>
+        <h1 className="titulo-pagina">Reglas al facturar</h1>
         <p className="text-gris">Las {datos.Reglas.length} reglas de la edición {vigente.edicion} y dónde las aplica Fissa.</p>
       </div>
       <Tarjeta className="p-0">

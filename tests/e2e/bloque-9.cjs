@@ -108,7 +108,7 @@ const esperarCorreo = async (para, asunto) => {
     await r.getByRole('button', { name: 'Crear mi usuario y entrar' }).click();
     await r.waitForURL(/\/app\?bienvenida=1$/);
     ok(await r.getByText('Ya estás dentro').isVisible(), 'entra directo con la bienvenida');
-    ok((await r.getByRole('link', { name: 'Resumen del mes' }).count()) === 0, 'recepción no ve el resumen de impuestos');
+    ok((await r.getByRole('link', { name: 'Resumen mensual' }).count()) === 0, 'recepción no ve el resumen de impuestos');
     await r.goto(link);
     ok(await r.getByRole('heading', { name: 'Esta invitación ya se usó' }).isVisible(), 'el link sirve una sola vez');
 
@@ -225,7 +225,7 @@ const esperarCorreo = async (para, asunto) => {
     await r.goto(B + '/app/facturar');
     ok(await r.getByText('Avísale al dueño de la cuenta.').isVisible(), 'recepción ve que le toca al dueño');
     await d.goto(B + '/app/facturas');
-    ok(await d.getByRole('heading', { name: 'Facturas' }).isVisible(), 'sus facturas siguen a la mano');
+    ok(await d.getByRole('heading', { name: 'Mis facturas' }).isVisible(), 'sus facturas siguen a la mano');
 
     await a.reload();
     ok(await a.getByText('Vencida').first().isVisible(), 'administración la ve vencida');

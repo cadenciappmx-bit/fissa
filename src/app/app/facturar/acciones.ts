@@ -12,7 +12,7 @@ import type { Aviso, FormaDePago } from "@/lib/fiscal/motor";
 import { datosCompletos } from "@/lib/pacientes/datos";
 import { crearLinkPaciente, VIGENCIA_PREDETERMINADA } from "@/lib/pacientes/links";
 
-export type EstadoFacturar = { error?: string; avisos?: Aviso[] };
+export type EstadoFacturar = { error?: string; avisos?: Aviso[]; verificando?: boolean };
 
 const esquema = z.object({
   accion: z.enum(["timbrar", "pedir-datos", "venta-publico"]),
@@ -32,9 +32,49 @@ const esquema = z.object({
   usoCfdi: z.string().max(4).nullable(),
   correo: z.boolean().default(false), // mandarla por correo al paciente en cuanto se timbre
   corrige: z.string().nullable().default(null), // factura que esta sustituye (cancelación con motivo 01)
+  // Identificador de la captura: el mismo envío repetido (doble clic, reintento tras perder la conexión) nunca
+  // crea ni timbra otra factura; lleva a la que ya existe.
+  operacionId: z.string().uuid().nullable().default(null),
 });
 
 export type DatosFacturar = z.infer<typeof esquema>;
+
+const destinoDe = (id: string, accion: DatosFacturar["accion"]) => `/app/facturas/${id}?${accion === "pedir-datos" ? "link=nuevo" : "nueva=1"}`;
+
+/** El mismo envío llegó dos veces al mismo tiempo: la base rechaza la segunda (operacionId único). */
+function esDuplicada(e: unknown) {
+  return typeof e === "object" && e !== null && "code" in e && (e as { code: string }).code === "P2002";
+}
+
+async function crearUnaVez<T extends { id: string }>(datos: DatosFacturar, crear: () => Promise<T>): Promise<T> {
+  try {
+    return await crear();
+  } catch (e) {
+    if (datos.operacionId && esDuplicada(e)) {
+      const previa = await db.factura.findUnique({ where: { operacionId: datos.operacionId }, select: { id: true } });
+      if (previa) redirect(destinoDe(previa.id, datos.accion));
+    }
+    throw e;
+  }
+}
+
+export type EstadoOperacion = { estado: "no-existe" } | { estado: "en-curso" } | { estado: "lista"; href: string };
+
+/**
+ * Si se perdió la respuesta del timbrado (conexión, servidor), la pantalla pregunta por la operación en lugar de
+ * volver a emitir: «lista» cuando ya terminó (timbrada, con error o guardada), «en-curso» mientras se timbra.
+ */
+export async function estadoOperacion(operacionId: string): Promise<EstadoOperacion> {
+  const { profesional } = await requerirProfesional("facturar");
+  if (!z.string().uuid().safeParse(operacionId).success) return { estado: "no-existe" };
+  const f = await db.factura.findFirst({
+    where: { operacionId, profesionalId: profesional.id },
+    select: { id: true, estado: true, error: true, facturapiId: true, usoCfdi: true },
+  });
+  if (!f) return { estado: "no-existe" };
+  if (f.estado === "BORRADOR" && !f.error && f.facturapiId?.startsWith("timbrando:")) return { estado: "en-curso" };
+  return { estado: "lista", href: `/app/facturas/${f.id}${f.estado === "BORRADOR" && f.usoCfdi === "" ? "" : "?nueva=1"}` };
+}
 
 export async function facturar(_: EstadoFacturar, form: FormData): Promise<EstadoFacturar> {
   const { usuario, profesional } = await requerirProfesional("facturar");
@@ -45,6 +85,14 @@ export async function facturar(_: EstadoFacturar, form: FormData): Promise<Estad
     datos = esquema.parse(JSON.parse(String(form.get("datos") ?? "")));
   } catch {
     return { error: "No entendimos la factura. Recarga la página e intenta de nuevo." };
+  }
+
+  if (datos.operacionId) {
+    const previa = await db.factura.findUnique({ where: { operacionId: datos.operacionId }, select: { id: true, profesionalId: true } });
+    if (previa) {
+      if (previa.profesionalId !== profesional.id) return { error: "No entendimos la factura. Recarga la página e intenta de nuevo." };
+      redirect(destinoDe(previa.id, datos.accion));
+    }
   }
 
   // Con el plan vencido no se hacen facturas nuevas; corregir una ya timbrada sí (es una obligación).
@@ -99,6 +147,7 @@ export async function facturar(_: EstadoFacturar, form: FormData): Promise<Estad
   if (bloqueos.length) return { error: bloqueos[0].texto, avisos: r.avisos };
 
   const base = {
+    operacionId: datos.operacionId,
     profesionalId: profesional.id,
     consultorioId: consultorio.id,
     creadoPorId: usuario.id,
@@ -112,7 +161,7 @@ export async function facturar(_: EstadoFacturar, form: FormData): Promise<Estad
 
   if (ventaPublico) {
     // Se guarda como venta al público: se timbra dentro de la factura global (bloque 7).
-    const venta = await db.factura.create({
+    const venta = await crearUnaVez(datos, () => db.factura.create({
       data: {
         ...base,
         estado: "VENTA_PUBLICO",
@@ -122,19 +171,21 @@ export async function facturar(_: EstadoFacturar, form: FormData): Promise<Estad
         receptorRegimen: r.receptor.regimen,
         receptorCp: r.receptor.codigoPostal,
       },
-    });
+    }));
     redirect(`/app/facturas/${venta.id}?nueva=1`);
   }
 
-  const borrador = await db.factura.create({
-    data: {
-      ...base,
-      estado: "BORRADOR",
-      pacienteId: paciente!.id,
-      usoCfdi: datos.accion === "pedir-datos" ? "" : r.usoCfdi,
-      correoAlTimbrar: datos.correo,
-    },
-  });
+  const borrador = await crearUnaVez(datos, () =>
+    db.factura.create({
+      data: {
+        ...base,
+        estado: "BORRADOR",
+        pacienteId: paciente!.id,
+        usoCfdi: datos.accion === "pedir-datos" ? "" : r.usoCfdi,
+        correoAlTimbrar: datos.correo,
+      },
+    }),
+  );
   if (original) {
     // Un intento anterior de rehacerla que se quedó en borrador se descarta.
     if (original.sustituta) await db.factura.deleteMany({ where: { id: original.sustituta.id, estado: "BORRADOR", facturapiId: null } });

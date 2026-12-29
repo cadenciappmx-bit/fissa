@@ -1,46 +1,115 @@
-import { Encabezado } from "@/components/encabezado";
-import { Navegacion, type ItemNav } from "@/components/navegacion";
-import { requerirProfesional } from "@/lib/auth";
+import { cookies } from "next/headers";
 import Link from "next/link";
+import { salir } from "@/app/(cuenta)/acciones";
+import { Bienvenida } from "@/components/sistema/bienvenida";
+import type { EnlaceCuenta } from "@/components/sistema/menu-cuenta";
+import { Panel, type GrupoMenu, type ItemMenu } from "@/components/sistema/panel";
 import { Aviso } from "@/components/ui";
+import { COOKIE_BIENVENIDA, requerirProfesional } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { fechaCorta } from "@/lib/fechas";
-import { puede, type Permiso } from "@/lib/permisos";
+import { NOMBRE_ROL, puede, type Permiso } from "@/lib/permisos";
 import { estadoCuenta } from "@/lib/plan";
+import { profesionPorClave } from "@/lib/profesiones";
 import { VERSION_LEGAL } from "@/lib/legal";
 import { aceptarLegal } from "./acciones-legal";
 
-// listo: false mientras el bloque que lo construye no esté terminado (ver docs/plan.md).
-const SECCIONES: (ItemNav & { permiso?: Permiso })[] = [
-  { href: "/app", texto: "Inicio", listo: true },
-  { href: "/app/facturar", texto: "Facturar", listo: true, permiso: "facturar" },
-  { href: "/app/facturas", texto: "Facturas", listo: true, permiso: "facturar" },
-  { href: "/app/pacientes", texto: "Pacientes", listo: true, permiso: "pacientes" },
-  { href: "/app/catalogo", texto: "Catálogo", listo: true, permiso: "catalogo" },
-  { href: "/app/productos", texto: "Productos", listo: true, permiso: "catalogo" },
-  { href: "/app/resumen", texto: "Resumen del mes", listo: true, permiso: "resumen" },
-  { href: "/app/deducibles", texto: "Deducibles", listo: true, permiso: "pacientes" },
-  { href: "/app/configuracion", texto: "Configuración", listo: true },
-  { href: "/app/ayuda", texto: "Ayuda", listo: true },
+type Item = ItemMenu & { permiso?: Permiso };
+
+// El menú del panel, por categorías. Cada rol ve solo lo que puede usar (src/lib/permisos.ts).
+const GRUPOS: { titulo: string; items: Item[] }[] = [
+  {
+    titulo: "General",
+    items: [
+      { href: "/app", texto: "Inicio", icono: "LayoutDashboard", exacto: true },
+      { href: "/app/facturar", texto: "Nueva factura", corto: "Facturar", icono: "FilePlus2", permiso: "facturar" },
+      { href: "/app/facturas", texto: "Mis facturas", corto: "Facturas", icono: "Files", permiso: "facturar" },
+    ],
+  },
+  {
+    titulo: "Mi consultorio",
+    items: [
+      { href: "/app/pacientes", texto: "Pacientes", icono: "Users", permiso: "pacientes" },
+      { href: "/app/catalogo", texto: "Catálogo", icono: "Package", permiso: "catalogo" },
+      { href: "/app/productos", texto: "Productos", icono: "ShoppingBag", permiso: "catalogo" },
+    ],
+  },
+  {
+    titulo: "Finanzas",
+    items: [
+      { href: "/app/resumen", texto: "Resumen mensual", icono: "ChartNoAxesCombined", permiso: "resumen" },
+      { href: "/app/deducibles", texto: "Deducibles", icono: "BadgeCheck", permiso: "pacientes" },
+    ],
+  },
+];
+const PIE: Item[] = [
+  { href: "/app/configuracion", texto: "Configuración", icono: "Settings2" },
+  { href: "/app/ayuda", texto: "Ayuda", icono: "CircleHelp" },
 ];
 
 export default async function LayoutApp({ children }: LayoutProps<"/app">) {
-  const { usuario } = await requerirProfesional();
-  const items = SECCIONES.filter((s) => !s.permiso || puede(usuario.rol, s.permiso));
+  const { usuario, profesional } = await requerirProfesional();
+  const permitido = (i: Item) => !i.permiso || puede(usuario.rol, i.permiso);
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars -- se quita el permiso antes de mandar el menú al cliente
+  const limpiar = ({ permiso: _permiso, ...i }: Item): ItemMenu => i;
+  const grupos: GrupoMenu[] = GRUPOS.map((g) => ({ titulo: g.titulo, items: g.items.filter(permitido).map(limpiar) })).filter((g) => g.items.length);
+  const pie = PIE.filter(permitido).map(limpiar);
+  const esDueno = puede(usuario.rol, "configuracion");
+
+  const [consultorios, galletas] = await Promise.all([
+    db.consultorio.findMany({ where: { profesionalId: profesional.id, activo: true }, select: { nombre: true }, orderBy: { serie: "asc" } }),
+    cookies(),
+  ]);
+  const profesion = profesionPorClave(profesional.profesion)?.nombre ?? "Tu consultorio";
+  const unico = consultorios.length === 1 ? consultorios[0].nombre : null;
+  const rol = NOMBRE_ROL[usuario.rol];
+  const enlaces: EnlaceCuenta[] = [
+    { href: "/app/configuracion#perfil", texto: "Mi perfil", icono: "CircleUserRound" },
+    ...(esDueno
+      ? [
+          {
+            href: "/app/alta/consultorios",
+            texto: consultorios.length > 1 ? "Consultorios" : "Consultorio",
+            icono: "Building2" as const,
+            insignia: unico ? unico.replace(/^consultorio\s+/i, "") : consultorios.length ? String(consultorios.length) : undefined,
+          },
+          { href: "/app/configuracion#plan", texto: "Plan y suscripción", icono: "CreditCard" as const },
+        ]
+      : []),
+    { href: "/app/configuracion", texto: "Configuración", icono: "SlidersHorizontal", separarAntes: true },
+    { href: "/app/ayuda", texto: "Ayuda", icono: "LifeBuoy" },
+  ];
+
   return (
-    <div className="flex flex-1 flex-col">
-      <Encabezado usuario={usuario} inicio="/app" />
-      <div className="mx-auto flex w-full max-w-6xl flex-1 flex-col gap-6 px-4 py-6 md:flex-row">
-        <aside className="md:w-52 md:shrink-0">
-          <Navegacion items={items} />
-        </aside>
-        <main className="min-w-0 flex-1 space-y-4">
+    <>
+      {galletas.get(COOKIE_BIENVENIDA) && <Bienvenida />}
+      <Panel
+        inicio="/app"
+        migas={[
+          { prefijo: "/app/alta", grupo: "Cuenta", texto: "Tu configuración" },
+          { prefijo: "/app/facturas/globales", grupo: "General", texto: "Facturas globales" },
+        ]}
+        grupos={grupos}
+        pie={pie}
+        barraMovil={grupos.flatMap((g) => g.items).slice(0, 3)}
+        espacio={{ titulo: unico ?? profesional.nombre, detalle: consultorios.length > 1 ? `${profesion} · ${consultorios.length} consultorios` : profesion, icono: "Hospital" }}
+        cuenta={{
+          nombre: usuario.nombre,
+          detalle: usuario.rol === "RECEPCION" ? rol : profesion,
+          rol: usuario.rol === "DUENO" ? "Titular" : rol,
+          foto: usuario.foto ? `/cuenta/foto?v=${usuario.foto.actualizado.getTime()}` : null,
+          enlaces,
+          salir,
+        }}
+        compacto={galletas.get("fissa_barra")?.value === "compacta"}
+      >
+        <div className="space-y-4">
           <AvisoLegal usuarioId={usuario.id} />
-          <AvisoPlan profesionalId={usuario.profesionalId!} esDueno={puede(usuario.rol, "configuracion")} nombre={usuario.profesional?.nombre ?? ""} />
+          <AvisoPlan profesionalId={profesional.id} esDueno={esDueno} nombre={profesional.nombre} />
           <div>{children}</div>
-        </main>
-      </div>
-    </div>
+        </div>
+      </Panel>
+    </>
   );
 }
 

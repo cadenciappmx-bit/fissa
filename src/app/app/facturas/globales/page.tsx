@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { Aviso, BotonLink, Etiqueta, Tarjeta } from "@/components/ui";
+import { Aviso, BotonLink, Etiqueta, Tarjeta, Volver } from "@/components/ui";
 import { requerirProfesional } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { pesos } from "@/lib/dinero";
@@ -47,10 +47,8 @@ export default async function Globales({ searchParams }: PageProps<"/app/factura
   return (
     <div className="space-y-6">
       <div>
-        <Link href="/app/facturas" className="text-sm text-verde hover:underline">
-          ← Facturas
-        </Link>
-        <h1 className="mt-1 text-2xl font-semibold">Facturas globales</h1>
+        <Volver href="/app/facturas">Facturas</Volver>
+        <h1 className="titulo-pagina">Facturas globales</h1>
         <p className="text-gris">
           Las ventas al público (de quien no pidió factura) se juntan en una factura global a «Público en general». Fissa la hace y la
           timbra sola al cierre de cada periodo; el SAT da 24 horas.
@@ -74,7 +72,7 @@ export default async function Globales({ searchParams }: PageProps<"/app/factura
 
       <Tarjeta className="space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <h2 className="text-lg font-semibold">En curso</h2>
+          <h2 className="titulo-seccion">En curso</h2>
           <BotonLink href="/app/facturas/globales/capturar" variante="secundario">
             Registrar varias ventas
           </BotonLink>
@@ -97,7 +95,7 @@ export default async function Globales({ searchParams }: PageProps<"/app/factura
       </Tarjeta>
 
       <section className="space-y-3" aria-label="Facturas globales timbradas">
-        <h2 className="text-lg font-semibold">Hechas</h2>
+        <h2 className="titulo-seccion">Hechas</h2>
         {globales.length === 0 ? (
           <p className="text-sm text-gris">Aún no hay facturas globales.</p>
         ) : (
@@ -133,7 +131,7 @@ export default async function Globales({ searchParams }: PageProps<"/app/factura
       </section>
 
       <Tarjeta className="space-y-3">
-        <h2 className="text-lg font-semibold">Cada cuánto</h2>
+        <h2 className="titulo-seccion">Cada cuánto</h2>
         {puede(usuario.rol, "configuracion") ? (
           <FormularioPeriodicidad actual={periodicidad} />
         ) : (

@@ -33,7 +33,7 @@ export function Consultorios({ consultorios, sugerenciaSerie }: { consultorios: 
   return (
     <div className="space-y-4">
       <Tarjeta>
-        <h2 className="text-lg font-semibold">¿Dónde atiendes?</h2>
+        <h2 className="titulo-seccion">¿Dónde atiendes?</h2>
         <p className="mt-1 text-sm text-gris">
           El código postal de cada consultorio va en tus facturas como lugar de expedición. Si atiendes en la frontera, con él
           sabemos si te toca el IVA del 8%.

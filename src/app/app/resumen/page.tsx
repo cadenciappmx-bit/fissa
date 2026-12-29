@@ -1,5 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { Icono } from "@/components/sistema/iconos";
+import { TarjetaDato } from "@/components/sistema/tarjeta-dato";
 import { Aviso, BotonA, Tarjeta } from "@/components/ui";
 import { requerirProfesional } from "@/lib/auth";
 import { db } from "@/lib/db";
@@ -44,36 +46,63 @@ export default async function ResumenDelMes({ searchParams }: PageProps<"/app/re
     <div className="space-y-6">
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-semibold">
+          <h1 className="titulo-pagina">
             Resumen de {nombre}
           </h1>
           <p className="text-gris">Lo que facturaste, lo que te pagaron y cuánto apartar para tus impuestos.</p>
         </div>
         <nav aria-label="Cambiar de mes" className="flex items-center gap-2 text-sm">
           {anterior ? (
-            <Link href={`/app/resumen?mes=${clave(anterior.anio, anterior.mes)}`} className="rounded-xl border border-linea bg-white px-3 py-2 hover:border-verde">
-              ← <span className="capitalize">{NOMBRES[anterior.mes - 1]}</span>
+            <Link
+              href={`/app/resumen?mes=${clave(anterior.anio, anterior.mes)}`}
+              className="inline-flex min-h-11 items-center gap-1.5 rounded-control border border-linea bg-white px-3.5 font-semibold shadow-tarjeta hover:border-verde/50 hover:text-verde"
+            >
+              <Icono nombre="ChevronRight" className="size-4 rotate-180" />
+              <span className="capitalize">{NOMBRES[anterior.mes - 1]}</span>
             </Link>
           ) : null}
           {siguiente ? (
-            <Link href={`/app/resumen?mes=${clave(siguiente.anio, siguiente.mes)}`} className="rounded-xl border border-linea bg-white px-3 py-2 hover:border-verde">
-              <span className="capitalize">{NOMBRES[siguiente.mes - 1]}</span> →
+            <Link
+              href={`/app/resumen?mes=${clave(siguiente.anio, siguiente.mes)}`}
+              className="inline-flex min-h-11 items-center gap-1.5 rounded-control border border-linea bg-white px-3.5 font-semibold shadow-tarjeta hover:border-verde/50 hover:text-verde"
+            >
+              <span className="capitalize">{NOMBRES[siguiente.mes - 1]}</span>
+              <Icono nombre="ChevronRight" className="size-4" />
             </Link>
           ) : null}
         </nav>
       </div>
 
-      <section aria-label={`Números de ${nombre}`} className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-        <Dato etiqueta="Facturaste" valor={pesos(r.datos.facturado)} nota={`${r.datos.facturas} ${r.datos.facturas === 1 ? "factura timbrada" : "facturas timbradas"}`} />
-        <Dato etiqueta="Te pagaron" valor={pesos(r.datos.cobrado)} nota="Es lo que cuenta para tus impuestos" />
-        <Dato etiqueta="IVA que cobraste" valor={pesos(r.datos.ivaCobrado)} nota={r.datos.ivaCobrado ? "Incluido en lo que te pagaron" : "Tus cobros no llevaron IVA"} />
-        <Dato etiqueta="Por cobrar" valor={pesos(totalPorCobrar)} nota={porCobrar.length ? `${porCobrar.length} con pago pendiente` : "Nada pendiente"} />
+      <section aria-label={`Números de ${nombre}`} className="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
+        <TarjetaDato
+          tono="destacada"
+          icono="Wallet"
+          etiqueta="Facturaste"
+          valor={pesos(r.datos.facturado)}
+          nota={`${r.datos.facturas} ${r.datos.facturas === 1 ? "factura timbrada" : "facturas timbradas"}`}
+          notaApagada
+        />
+        <TarjetaDato tono="menta" icono="Banknote" etiqueta="Te pagaron" valor={pesos(r.datos.cobrado)} nota="Es lo que cuenta para tus impuestos" notaApagada />
+        <TarjetaDato
+          icono="ReceiptText"
+          etiqueta="IVA que cobraste"
+          valor={pesos(r.datos.ivaCobrado)}
+          nota={r.datos.ivaCobrado ? "Incluido en lo que te pagaron" : "Tus cobros no llevaron IVA"}
+          notaApagada
+        />
+        <TarjetaDato
+          icono="Clock3"
+          etiqueta="Por cobrar"
+          valor={pesos(totalPorCobrar)}
+          nota={porCobrar.length ? `${porCobrar.length} con pago pendiente` : "Nada pendiente"}
+          notaApagada
+        />
       </section>
 
       <Tarjeta className="space-y-4" aria-labelledby="apartar">
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div>
-            <h2 id="apartar" className="text-lg font-semibold">
+            <h2 id="apartar" className="titulo-seccion">
               Cuánto apartar
             </h2>
             <p className="text-sm text-gris">
@@ -230,12 +259,3 @@ export default async function ResumenDelMes({ searchParams }: PageProps<"/app/re
   );
 }
 
-function Dato({ etiqueta, valor, nota }: { etiqueta: string; valor: string; nota: string }) {
-  return (
-    <div className="rounded-2xl border border-linea bg-white p-4">
-      <p className="text-sm text-gris">{etiqueta}</p>
-      <p className="mt-1 font-marca text-2xl font-semibold tabular-nums">{valor}</p>
-      <p className="mt-1 text-xs text-gris">{nota}</p>
-    </div>
-  );
-}

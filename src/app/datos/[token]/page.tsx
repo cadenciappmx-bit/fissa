@@ -1,6 +1,6 @@
 import Link from "next/link";
 import type { Metadata } from "next";
-import { Logotipo } from "@/components/marca";
+import { MarcoPublico } from "@/components/sistema/marco-publico";
 import { Tarjeta } from "@/components/ui";
 import { regimenesPara, usosPara } from "@/lib/pacientes/datos";
 import { buscarLink } from "@/lib/pacientes/links";
@@ -20,12 +20,10 @@ export default async function DatosDelPaciente({ params }: PageProps<"/datos/[to
   const { estado, link } = await buscarLink(token);
 
   return (
-    <div className="flex min-h-full flex-1 flex-col items-center px-4 py-8">
-      <Logotipo className="mb-6 text-2xl" />
-      <main className="w-full max-w-lg space-y-5">
+    <MarcoPublico>
         {estado !== "vigente" || !link ? (
           <Tarjeta className="space-y-2 text-center">
-            <h1 className="text-xl font-semibold">
+            <h1 className="titulo-tarjeta">
               {estado === "usado" ? "Ya recibimos tus datos" : estado === "vencido" ? "Este link ya venció" : "Este link no existe"}
             </h1>
             <p className="text-gris">
@@ -39,7 +37,7 @@ export default async function DatosDelPaciente({ params }: PageProps<"/datos/[to
         ) : (
           <>
             <div>
-              <h1 className="text-2xl font-semibold">Tus datos para tu factura</h1>
+              <h1 className="titulo-tarjeta">Tus datos para tu factura</h1>
               <p className="text-gris">
                 {link.profesional.nombre} te pide tus datos fiscales para hacer la factura de tu consulta. Este link vence el{" "}
                 {fechaCorta(link.vence)} y sirve una sola vez.
@@ -62,7 +60,6 @@ export default async function DatosDelPaciente({ params }: PageProps<"/datos/[to
             </p>
           </>
         )}
-      </main>
-    </div>
+      </MarcoPublico>
   );
 }

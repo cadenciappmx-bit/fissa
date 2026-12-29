@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { BotonA, Etiqueta, Tarjeta } from "@/components/ui";
+import { BotonA, Etiqueta, Tarjeta, Volver } from "@/components/ui";
 import { requerirProfesional } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { pesos } from "@/lib/dinero";
@@ -40,10 +40,8 @@ export default async function DeduciblesDelPaciente({ params, searchParams }: Pa
     <div className="space-y-6">
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <Link href={`/app/deducibles?anio=${anio}`} className="text-sm text-verde hover:underline">
-            ← Deducibles de {anio}
-          </Link>
-          <h1 className="text-2xl font-semibold">{paciente.nombre}</h1>
+          <Volver href={`/app/deducibles?anio=${anio}`}>Deducibles de {anio}</Volver>
+          <h1 className="titulo-pagina">{paciente.nombre}</h1>
           <p className="text-gris">
             {paciente.rfc ? `RFC ${paciente.rfc} · ` : ""}Facturas de {anio} para su declaración anual
           </p>

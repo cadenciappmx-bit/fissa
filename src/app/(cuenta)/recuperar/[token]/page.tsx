@@ -20,7 +20,7 @@ export default async function NuevaContrasena({ params }: PageProps<"/recuperar/
     const [titulo, texto] = textos[estado === "vigente" ? "no-existe" : estado];
     return (
       <Tarjeta className="space-y-3 p-6 text-center sm:p-8">
-        <h1 className="text-xl font-semibold">{titulo}</h1>
+        <h1 className="titulo-tarjeta">{titulo}</h1>
         <p className="text-gris">{texto}</p>
         <Link href="/recuperar" className="inline-block font-semibold text-verde">
           Pedir otro link
@@ -30,7 +30,7 @@ export default async function NuevaContrasena({ params }: PageProps<"/recuperar/
   }
   return (
     <Tarjeta className="p-6 sm:p-8">
-      <h1 className="text-2xl font-semibold">Escribe tu nueva contraseña</h1>
+      <h1 className="titulo-tarjeta">Escribe tu nueva contraseña</h1>
       <p className="mb-6 mt-1 text-gris">Para {recuperacion.usuario.email}. Al guardarla, se cierra tu sesión en los demás aparatos.</p>
       <FormularioNueva token={token} email={recuperacion.usuario.email} />
     </Tarjeta>

@@ -3,6 +3,7 @@
 // Requiere la app corriendo y los datos de npm run db:sembrar (cuenta demo lista para facturar).
 //   node tests/e2e/claves-y-tablero.cjs
 const { chromium, devices } = require('playwright');
+const { boton } = require('./facturar-ui.cjs');
 const B = process.env.BASE_URL ?? 'http://localhost:3000';
 const out = process.env.CAPTURAS ?? require('os').tmpdir() + '/';
 const ok = (c, m) => { if (!c) throw new Error('FALLÓ: ' + m); console.log('✓ ' + m); };
@@ -26,7 +27,6 @@ const ok = (c, m) => { if (!c) throw new Error('FALLÓ: ' + m); console.log('✓
     await p.waitForURL(B + '/app');
   };
   const total = (p) => p.getByTestId('total').innerText();
-  const boton = (p) => p.getByRole('complementary', { name: 'Vista previa' }).locator('button[type=submit]');
 
   const p = await nueva({ viewport: { width: 1280, height: 900 }, deviceScaleFactor: 2 });
   await entrar(p, 'demo@fissa.local');
@@ -70,7 +70,7 @@ const ok = (c, m) => { if (!c) throw new Error('FALLÓ: ' + m); console.log('✓
   }
 
   await p.goto(B + '/app/facturar');
-  await p.getByRole('button', { name: /\+ Clotrimazol/ }).click();
+  await p.getByRole('button', { name: /Agregar Clotrimazol/ }).click();
   const renglon = p.locator('li', { has: p.getByLabel('Descripción de Clotrimazol crema 1%', { exact: true }) });
   ok(await renglon.getByText('IVA 0%').isVisible(), 'la medicina vendida aparte va al 0%');
   await p.getByLabel('Buscar paciente').fill('Cecilia');
@@ -80,7 +80,7 @@ const ok = (c, m) => { if (!c) throw new Error('FALLÓ: ' + m); console.log('✓
   ok(await p.getByText(/Para que tu paciente deduzca/).isVisible(), 'el aviso de deducibilidad va aparte de los errores de emisión');
   await boton(p).click();
   await p.waitForURL(/\?nueva=1$/);
-  ok(await p.getByText('¡Factura timbrada!').isVisible(), 'se timbra sin haber tocado una clave');
+  ok(await p.getByRole('heading', { name: 'Factura timbrada' }).isVisible(), 'se timbra sin haber tocado una clave');
 
   // ── Catálogo ──
   await p.goto(B + '/app/catalogo');

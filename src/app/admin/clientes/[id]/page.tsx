@@ -72,7 +72,7 @@ export default async function Cliente({ params }: PageProps<"/admin/clientes/[id
       </nav>
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-semibold">{p.nombre}</h1>
+          <h1 className="titulo-pagina">{p.nombre}</h1>
           <p className="text-gris">
             {profesionPorClave(p.profesion)?.nombre ?? p.profesion} · RFC {p.rfc ?? "sin capturar"} · régimen {p.regimenFiscal ?? "—"} · desde el {fechaConAnio(p.creado)}
           </p>
@@ -107,7 +107,7 @@ export default async function Cliente({ params }: PageProps<"/admin/clientes/[id
 
       <div className="grid gap-4 lg:grid-cols-2 [&>*]:min-w-0">
         <Tarjeta className="space-y-4">
-          <h2 className="text-lg font-semibold">Pagos</h2>
+          <h2 className="titulo-seccion">Pagos</h2>
           {avisos.map((a) => {
             const d = (a.datos ?? {}) as { periodo?: string; monto?: number; referencia?: string };
             return (
@@ -144,7 +144,7 @@ export default async function Cliente({ params }: PageProps<"/admin/clientes/[id
 
         <div className="space-y-4">
           <Tarjeta className="space-y-3">
-            <h2 className="text-lg font-semibold">Usuarios</h2>
+            <h2 className="titulo-seccion">Usuarios</h2>
             <ul className="divide-y divide-linea text-sm">
               {p.usuarios.map((u) => (
                 <li key={u.id} className="py-2">
@@ -157,7 +157,7 @@ export default async function Cliente({ params }: PageProps<"/admin/clientes/[id
             </ul>
           </Tarjeta>
           <Tarjeta className="space-y-3">
-            <h2 className="text-lg font-semibold">Timbres por mes</h2>
+            <h2 className="titulo-seccion">Timbres por mes</h2>
             <table className="w-full text-sm">
               <tbody className="divide-y divide-linea">
                 {timbres.map((t) => (
@@ -171,7 +171,7 @@ export default async function Cliente({ params }: PageProps<"/admin/clientes/[id
             </table>
           </Tarjeta>
           <Tarjeta className="space-y-2">
-            <h2 className="text-lg font-semibold">Timbrado</h2>
+            <h2 className="titulo-seccion">Timbrado</h2>
             <p className="text-sm">{organizacionEnPalabras(p.facturapiOrgId)}</p>
             {(() => {
               const est = p.facturapiEstado as EstadoOrganizacion | null;

@@ -81,7 +81,7 @@ export function FormularioDelPaciente({
     <div className="space-y-5">
       <Tarjeta className="space-y-3">
         <div>
-          <h2 className="text-lg font-semibold">Sube tu constancia de situación fiscal</h2>
+          <h2 className="titulo-seccion">Sube tu constancia de situación fiscal</h2>
           <p className="text-sm text-gris">
             Es el PDF que descargas del SAT. Leemos tus datos de ahí para que no tengas que escribirlos.
           </p>
@@ -116,7 +116,7 @@ export function FormularioDelPaciente({
           <input type="hidden" name="origen" value={leida ? "constancia" : "a-mano"} />
           <Tarjeta className="space-y-4">
             <div>
-              <h2 className="text-lg font-semibold">{leida ? "Revisa tus datos" : "Escribe tus datos"}</h2>
+              <h2 className="titulo-seccion">{leida ? "Revisa tus datos" : "Escribe tus datos"}</h2>
               <p className="text-sm text-gris">
                 {leida
                   ? "Los leímos de tu constancia. Confirma que estén bien: el SAT revisa que coincidan."

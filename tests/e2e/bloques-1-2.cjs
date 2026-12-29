@@ -51,7 +51,8 @@ const ok = (c, m) => { if (!c) { throw new Error('FALLÓ: ' + m); } console.log(
   await p.screenshot({ path: out + 'app-nutricion.png', fullPage: true });
   await p.goto(B + '/admin');
   ok(p.url() === B + '/app', 'un profesional no entra a /admin');
-  await p.click('text=Salir');
+  await p.getByRole('button', { name: /^Cuenta de/ }).click();
+  await p.getByRole('button', { name: 'Cerrar sesión' }).click();
   await p.waitForURL(B + '/');
   await p.goto(B + '/app'); ok(p.url() === B + '/entrar', 'tras salir, /app pide entrar');
 
@@ -73,7 +74,7 @@ const ok = (c, m) => { if (!c) { throw new Error('FALLÓ: ' + m); } console.log(
   await p.click('button[type=submit]');
   await p.waitForURL(B + '/app');
   const nav = await p.locator('nav[aria-label=Secciones]').innerText();
-  ok(nav.includes('Facturar') && !nav.includes('Resumen'), 'recepción ve solo sus secciones');
+  ok(nav.includes('Nueva factura') && !nav.includes('Resumen'), 'recepción ve solo sus secciones');
   ok(await p.getByText(/^Podología ·/).isVisible() && (await p.getByText(/^Facturas en /).isVisible()), 'recepción entra al tablero de su profesional (podología), sin montos');
 
   // Admin

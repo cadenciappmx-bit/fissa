@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { Aviso, BotonLink } from "@/components/ui";
+import { Aviso, BotonLink, Volver } from "@/components/ui";
 import { requerirProfesional } from "@/lib/auth";
 import { indiceVigenteONulo } from "@/lib/catalogo/servidor";
 import { db } from "@/lib/db";
@@ -17,10 +17,8 @@ export default async function PaginaCapturar() {
   const profesional = await db.profesional.findUniqueOrThrow({ where: { id: sesion.id } });
   const encabezado = (
     <div>
-      <Link href="/app/facturas/globales" className="text-sm text-verde hover:underline">
-        ← Facturas globales
-      </Link>
-      <h1 className="mt-1 text-2xl font-semibold">Registrar ventas al público</h1>
+      <Volver href="/app/facturas/globales">Facturas globales</Volver>
+      <h1 className="titulo-pagina">Registrar ventas al público</h1>
     </div>
   );
 

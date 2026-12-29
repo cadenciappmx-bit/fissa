@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { Logotipo } from "@/components/marca";
+import { MarcoPublico } from "@/components/sistema/marco-publico";
 import { BotonA, Tarjeta } from "@/components/ui";
 import { pesos } from "@/lib/dinero";
 import { fechaCorta } from "@/lib/fechas";
@@ -19,12 +19,10 @@ export default async function DescargaDelPaciente({ params }: PageProps<"/f/[tok
   const { estado, factura: f } = await buscarDescarga(token);
 
   return (
-    <div className="flex min-h-full flex-1 flex-col items-center px-4 py-8">
-      <Logotipo className="mb-6 text-2xl" />
-      <main className="w-full max-w-lg space-y-5">
+    <MarcoPublico>
         {estado !== "vigente" || !f ? (
           <Tarjeta className="space-y-2 text-center">
-            <h1 className="text-xl font-semibold">{estado === "vencido" ? "Este link ya venció" : "Este link no existe"}</h1>
+            <h1 className="titulo-tarjeta">{estado === "vencido" ? "Este link ya venció" : "Este link no existe"}</h1>
             <p className="text-gris">
               {estado === "vencido"
                 ? `Pídele a ${f?.profesional.nombre} que te mande tu factura otra vez.`
@@ -34,7 +32,7 @@ export default async function DescargaDelPaciente({ params }: PageProps<"/f/[tok
         ) : (
           <>
             <div>
-              <h1 className="text-2xl font-semibold">Tu factura</h1>
+              <h1 className="titulo-tarjeta">Tu factura</h1>
               <p className="text-gris">De {f.profesional.nombre}. Descarga los dos archivos y guárdalos.</p>
             </div>
             <Tarjeta className="space-y-4">
@@ -85,7 +83,6 @@ export default async function DescargaDelPaciente({ params }: PageProps<"/f/[tok
             fi<span className="text-verde">ss</span>a
           </Link>
         </p>
-      </main>
-    </div>
+      </MarcoPublico>
   );
 }

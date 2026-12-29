@@ -1,10 +1,13 @@
 "use client";
 
-import { useActionState } from "react";
+import { useActionState, useEffect, useState } from "react";
+import { Avatar } from "@/components/sistema/avatar";
+import { useAvisoBreve } from "@/components/sistema/avisos";
+import { Icono } from "@/components/sistema/iconos";
 import { enviarSinReiniciar } from "@/components/enviar";
 import { Aviso, Boton, Campo, Selector } from "@/components/ui";
 import { CopiarLink } from "../pacientes/formularios";
-import { avisarPago, cambiar, cambiarContrasena, cancelar, invitar, subirLogo, type EstadoConfig } from "./acciones";
+import { avisarPago, cambiar, cambiarContrasena, cancelar, invitar, quitarFoto, subirFoto, subirLogo, type EstadoConfig } from "./acciones";
 
 function Mensaje({ estado }: { estado: EstadoConfig }) {
   if (estado.error) return <Aviso tipo="error">{estado.error}</Aviso>;
@@ -120,13 +123,7 @@ export function FormularioLogo({ tieneLogo }: { tieneLogo: boolean }) {
     <form action={accion} className="space-y-3" key={estado.ok}>
       <label className="block text-sm">
         <span className="mb-1 block font-medium">{tieneLogo ? "Cambiar por otra imagen" : "Imagen de tu logo"}</span>
-        <input
-          type="file"
-          name="logo"
-          accept="image/png,image/jpeg"
-          required
-          className="block w-full text-sm file:mr-3 file:rounded-lg file:border file:border-linea file:bg-white file:px-3 file:py-1.5 file:font-medium file:text-tinta hover:file:border-verde"
-        />
+        <input type="file" name="logo" accept="image/png,image/jpeg" required className="block w-full" />
         <span className="mt-1 block text-gris">PNG o JPG de hasta 300 KB. Se ve mejor horizontal y con fondo transparente o blanco.</span>
       </label>
       <Mensaje estado={estado} />
@@ -134,5 +131,60 @@ export function FormularioLogo({ tieneLogo }: { tieneLogo: boolean }) {
         {pendiente ? "Subiendo…" : "Subir logo"}
       </Boton>
     </form>
+  );
+}
+
+/** Foto de perfil: se ve en el avatar del menú. Se elige, se ve antes de guardarla y se puede quitar. */
+export function FormularioFoto({ nombre, foto }: { nombre: string; foto: string | null }) {
+  const avisar = useAvisoBreve();
+  const [vista, setVista] = useState<string | null>(null);
+  const [estado, accion, pendiente] = useActionState<EstadoConfig, FormData>(async (previo, form) => {
+    const r = await subirFoto(previo, form);
+    if (r.ok) {
+      avisar(r.ok);
+      setVista(null);
+    }
+    return r;
+  }, {});
+  useEffect(() => () => {
+    if (vista) URL.revokeObjectURL(vista);
+  }, [vista]);
+  return (
+    <div className="flex flex-col gap-4 sm:flex-row sm:items-center">
+      <Avatar nombre={nombre} foto={vista ?? foto} className="size-20 text-2xl" />
+      <div className="min-w-0 flex-1 space-y-2.5">
+        <form action={accion} className="flex flex-wrap items-center gap-2" key={estado.ok}>
+          <label className="inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-control border border-linea bg-white px-4 text-sm font-semibold shadow-tarjeta hover:border-verde/50 hover:text-verde focus-within:ring-2 focus-within:ring-verde/30">
+            <Icono nombre="Camera" className="size-[18px]" />
+            {foto || vista ? "Elegir otra foto" : "Elegir foto"}
+            <input
+              type="file"
+              name="foto"
+              accept="image/png,image/jpeg"
+              required
+              className="sr-only"
+              onChange={(e) => {
+                const f = e.target.files?.[0];
+                setVista(f ? URL.createObjectURL(f) : null);
+              }}
+            />
+          </label>
+          {vista && (
+            <Boton type="submit" disabled={pendiente} icono="Check">
+              {pendiente ? "Guardando…" : "Guardar foto"}
+            </Boton>
+          )}
+        </form>
+        {foto && !vista && (
+          <form action={quitarFoto}>
+            <button type="submit" className="min-h-9 rounded-lg text-sm font-semibold text-gris hover:text-error">
+              Quitar foto
+            </button>
+          </form>
+        )}
+        <p className="text-sm text-gris">PNG o JPG de hasta 300 KB. Sin foto, se ven tus iniciales.</p>
+        {estado.error && <Aviso tipo="error">{estado.error}</Aviso>}
+      </div>
+    </div>
   );
 }

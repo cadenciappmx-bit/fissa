@@ -26,7 +26,7 @@ export default async function Deducibles({ searchParams }: PageProps<"/app/deduc
     <div className="space-y-6">
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-semibold">Deducibles de tus pacientes</h1>
+          <h1 className="titulo-pagina">Deducibles de tus pacientes</h1>
           <p className="text-gris">Para su declaración anual: las facturas que pueden deducir, listas para mandar.</p>
         </div>
         <nav aria-label="Año" className="flex gap-2 text-sm">

@@ -19,7 +19,7 @@ export default async function Ayuda() {
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-2xl font-semibold">Ayuda</h1>
+        <h1 className="titulo-pagina">Ayuda</h1>
         <p className="text-gris">Respuestas cortas a lo que más se pregunta. Si no está aquí, escríbenos.</p>
       </div>
 
@@ -48,7 +48,7 @@ export default async function Ayuda() {
 
       {mensajes.length > 0 && (
         <Tarjeta className="space-y-3">
-          <h2 className="text-lg font-semibold">Tus mensajes</h2>
+          <h2 className="titulo-seccion">Tus mensajes</h2>
           <ul className="space-y-3" aria-label="Tus mensajes">
             {mensajes.map((m) => (
               <li key={m.id} className="space-y-2 rounded-xl border border-linea p-3 text-sm">
@@ -74,7 +74,7 @@ export default async function Ayuda() {
 
       <Tarjeta className="space-y-3" id="escribenos">
         <div>
-          <h2 className="text-lg font-semibold">Escríbenos</h2>
+          <h2 className="titulo-seccion">Escríbenos</h2>
           <p className="text-sm text-gris">Te responde una persona en un día hábil. La respuesta te llega aquí y a tu correo ({usuario.email}).</p>
         </div>
         <FormularioEscribirnos pagina="/app/ayuda" />

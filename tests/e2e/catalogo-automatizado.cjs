@@ -87,7 +87,7 @@ const ok = (c, m) => { console.log((c ? '✓ ' : '✗ ') + m); if (!c) fallas++;
   // ── 6. Facturar con servicio + producto ──
   await p.goto(B + '/app/facturar');
   const nombre = sql(`SELECT nombre FROM "ConceptoPersonal" WHERE "articuloId" = '${id}' LIMIT 1`);
-  await p.getByRole('button', { name: new RegExp('\\+ ' + nombre.slice(0, 12).replace(/[()]/g, '.')) }).first().click();
+  await p.getByRole('button', { name: new RegExp('Agregar ' + nombre.slice(0, 12).replace(/[()]/g, '.')) }).first().click();
   await p.getByPlaceholder(/Busca/).fill('Cecilia');
   await p.getByText('CECILIA MIRANDA SANCHEZ').first().click();
   await p.getByRole('radio', { name: 'Tarjeta de débito' }).click();
@@ -99,7 +99,7 @@ const ok = (c, m) => { console.log((c ? '✓ ' : '✗ ') + m); if (!c) fallas++;
   // ── 7. Un servicio con pregunta pendiente se resuelve en el renglón ──
   sql(`UPDATE "ConceptoPersonal" SET confirmacion = '{}' WHERE "conceptoId" = 'C004'`);
   await p.goto(B + '/app/facturar');
-  await p.getByRole('button', { name: /\+ Tratamiento de uña/ }).click();
+  await p.getByRole('button', { name: /Agregar Tratamiento de uña/ }).click();
   ok(await p.getByText(/Confirma una vez/).first().isVisible(), 'el renglón bloqueado dice qué falta');
   await p.screenshot({ path: out + '7-pregunta-en-facturar.png', fullPage: true });
   await p.getByRole('button', { name: /atención ordinaria|Sí/ }).first().click();

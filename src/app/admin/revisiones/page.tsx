@@ -69,7 +69,7 @@ export default async function Revisiones() {
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-2xl font-semibold">Revisiones</h1>
+        <h1 className="titulo-pagina">Revisiones</h1>
         <p className="text-gris">
           Lo que Fissa no decide sola. Cada expediente trae motivo, evidencia y
           fuentes; al cerrarlo se avisa al profesional y la decisión se

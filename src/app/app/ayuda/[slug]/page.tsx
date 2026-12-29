@@ -29,7 +29,7 @@ export default async function ArticuloAyuda({ params }: PageProps<"/app/ayuda/[s
       </nav>
       <article className="space-y-4">
         <div>
-          <h1 className="text-2xl font-semibold">{a.titulo}</h1>
+          <h1 className="titulo-pagina">{a.titulo}</h1>
           <p className="text-lg text-gris">{a.resumen}</p>
         </div>
         <Tarjeta className="space-y-3 leading-relaxed">
@@ -67,7 +67,7 @@ export default async function ArticuloAyuda({ params }: PageProps<"/app/ayuda/[s
       )}
 
       <Tarjeta className="space-y-3">
-        <h2 className="text-lg font-semibold">¿No resolvió tu duda?</h2>
+        <h2 className="titulo-seccion">¿No resolvió tu duda?</h2>
         <FormularioEscribirnos asunto={`Duda: ${a.titulo}`} pagina={`/app/ayuda/${a.slug}`} />
       </Tarjeta>
     </div>
