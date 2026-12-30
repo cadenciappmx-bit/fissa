@@ -38,6 +38,7 @@ const GRUPOS: { titulo: string; items: Item[] }[] = [
     titulo: "Finanzas",
     items: [
       { href: "/app/resumen", texto: "Resumen mensual", icono: "ChartNoAxesCombined", permiso: "resumen" },
+      { href: "/app/gastos", texto: "Mis gastos", icono: "ReceiptText", permiso: "resumen" },
       { href: "/app/deducibles", texto: "Deducibles", icono: "BadgeCheck", permiso: "pacientes" },
     ],
   },

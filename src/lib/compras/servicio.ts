@@ -1,6 +1,7 @@
 // Persistencia de la identificación de artículos: compras XML, lotes, respuestas, códigos de barras,
 // expedientes y métricas. Recibe el cliente de Prisma (app, comandos y pruebas lo usan igual).
 // Cada cuenta ve y cambia solo lo suyo: todas las consultas filtran por profesionalId.
+import { categoriaDeConceptos } from "../gastos/reglas";
 import { createHash } from "node:crypto";
 import { Prisma, type PrismaClient } from "@/generated/prisma/client";
 import type { IndiceCatalogo } from "../catalogo/indice";
@@ -169,7 +170,9 @@ export async function importarCompras(
       continue;
     }
     // Cuenta + UUID: una factura repetida nunca se cuenta dos veces
-    if (await db.compraXml.findUnique({ where: { profesionalId_uuid: { profesionalId: args.profesionalId, uuid: compra.uuid } } })) {
+    // Si ya se había subido en Mis gastos (solo suma), aquí se identifican sus artículos sobre la misma compra.
+    const existente = await db.compraXml.findUnique({ where: { profesionalId_uuid: { profesionalId: args.profesionalId, uuid: compra.uuid } }, select: { id: true, origen: true } });
+    if (existente && existente.origen !== "GASTO") {
       resultados.push({ archivo: archivo.nombre, resultado: "repetida", uuid: compra.uuid });
       continue;
     }
@@ -182,22 +185,26 @@ export async function importarCompras(
 
     const compraId = await db.$transaction(
       async (tx) => {
-        const c = await tx.compraXml.create({
-          data: {
-            profesionalId: args.profesionalId,
-            uuid: compra.uuid,
-            emisorRfc: compra.emisor.rfc,
-            emisorNombre: compra.emisor.nombre,
-            receptorRfc: compra.receptor.rfc,
-            fecha: compra.fecha,
-            total: compra.total,
-            subtotal: compra.subtotal,
-            iva: compra.iva,
-            huella: createHash("sha256").update(archivo.contenido).digest("hex"),
-            verificacion,
-            verificadaEn: verificacion === "VERIFICADA" ? new Date() : null,
-          },
-        });
+        const datos = {
+          profesionalId: args.profesionalId,
+          origen: "PRODUCTOS" as const,
+          uuid: compra.uuid,
+          emisorRfc: compra.emisor.rfc,
+          emisorNombre: compra.emisor.nombre,
+          receptorRfc: compra.receptor.rfc,
+          fecha: compra.fecha,
+          total: compra.total,
+          subtotal: compra.subtotal,
+          iva: compra.iva,
+          formaPago: compra.formaPago,
+          metodoPago: compra.metodoPago,
+          usoCfdi: compra.usoCfdi,
+          categoria: categoriaDeConceptos(compra.conceptos),
+          huella: createHash("sha256").update(archivo.contenido).digest("hex"),
+          verificacion,
+          verificadaEn: verificacion === "VERIFICADA" ? new Date() : null,
+        };
+        const c = existente ? await tx.compraXml.update({ where: { id: existente.id }, data: datos }) : await tx.compraXml.create({ data: datos });
         const deEstaCompra = new Set<string>();
         for (const linea of compra.conceptos) {
           const entrada = { descripcion: linea.descripcion, claveProveedor: linea.claveProdServ, unidadCompra: linea.claveUnidad, rfcProveedor: compra.emisor.rfc, sku: linea.noIdentificacion };

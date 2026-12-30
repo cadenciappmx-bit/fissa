@@ -640,3 +640,31 @@ Muchos pacientes le mandan su constancia al profesional por WhatsApp o correo. A
 - Trae montos, así que solo lo bajan quienes ven el Resumen (la titular y los profesionales adicionales). Recepción no ve el botón y la ruta no le responde.
 - `src/lib/excel/escribir.ts` arma el .xlsx sin dependencias nuevas: es un ZIP de XML hecho con fflate. Los textos nunca se escriben como fórmula. Se probó abriéndolo con openpyxl y LibreOffice.
 - **Pruebas:** `tests/excel.test.ts` (3) y 6 comprobaciones nuevas en `tests/e2e/panel.cjs` (47 en total).
+
+## Mis gastos
+
+Sección nueva en Finanzas (`/app/gastos`) para subir los gastos del consultorio y que el Resumen calcule con ellos cuánto apartar.
+
+- **Qué se sube:**
+  - XML sueltos o el ZIP de «facturas recibidas» del portal del SAT. Pueden ser hasta 300 facturas o 9 MB a la vez.
+  - Del ZIP solo se abren los `.xml` de hasta 4 MB; lo demás se ignora antes de descomprimirlo (`src/lib/gastos/importar.ts`).
+  - El archivo no se guarda: solo los datos y su huella.
+- **No se cuenta dos veces:** la misma factura (por su UUID) cuenta como «ya estaba subida». Esto vale entre Mis gastos y Mis productos. Una compra subida primero como gasto se puede subir después en Mis productos para identificar sus artículos, y se actualiza en lugar de duplicarse.
+- **Se revisa:**
+  - Que la factura esté a tu RFC. Si la emitiste tú, dice que va en Mis facturas.
+  - Que sea de ingreso: las notas de crédito, los pagos y la nómina no suman.
+- **Qué cuenta** (`src/lib/gastos/reglas.ts`, en palabras en la propia pantalla):
+  - **Deducible:** pagado con tarjeta o transferencia, o en efectivo hasta $2,000, con un uso de gasto (G01, G03…).
+  - **No deducible:** efectivo de más de $2,000 o gasolina en efectivo. No cuenta ni su IVA.
+  - **Deducción personal / sin efectos fiscales:** usos D01–D10, S01 o CP01. No suman al consultorio.
+  - **A crédito (PPD):** cuenta hasta que se marca «Ya la pagué», y en el mes del pago.
+  - **Inversión (I01–I08):** resta su IVA, pero su ISR se deduce en partes: lo calcula el contador.
+  - El profesional puede marcar «No es del consultorio» o quitar una factura que subió en Mis gastos.
+  - De qué es el gasto (renta, luz, teléfono, gasolina, material…) se toma de la clave del SAT del concepto principal.
+- **Resumen:** `datosDelAnio` usa las mismas reglas, así que lo no deducible, lo personal y lo que falta pagar ya no se suma. Las compras anteriores (sin forma de pago guardada) siguen contando igual. El enlace del Resumen lleva a Mis gastos del mismo mes.
+- **Acceso:** la titular y los profesionales adicionales (permiso «resumen»). Recepción no la ve.
+- Es un estimado para apartar: no sustituye a un contador.
+- **Pruebas:**
+  - `tests/gastos.test.ts` (11): reglas, lectura y ZIP.
+  - `tests/gastos-db.test.ts` (2): repetidas, RFC ajeno, crédito pagado en otro mes, excluidas y paso a Mis productos.
+  - `tests/e2e/mis-gastos.cjs` (25): XML, ZIP, acciones, Resumen, recepción y celular.

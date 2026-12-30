@@ -1,5 +1,6 @@
 // Datos del resumen del mes y de los deducibles del paciente, leídos de la base.
 // Recibe el cliente de Prisma (la app y las pruebas lo usan igual). Todo filtra por profesionalId.
+import { estadoGasto } from "@/lib/gastos/reglas";
 import type { PrismaClient } from "@/generated/prisma/client";
 import { clasificar, totales, type Deducible, type TotalesDeducibles } from "./deducibles";
 import { estimarIva, isrResico, pagosProvisionales612, type Iva, type Isr612, type IsrResico, type MesFiscal, type Regimen } from "./impuestos";
@@ -88,7 +89,10 @@ export async function datosDelAnio(db: PrismaClient, profesionalId: string, anio
       take: 20_000,
     }),
     db.facturaGlobal.findMany({ where: { profesionalId, estado: "TIMBRADA", timbrada: { gte: desde, lt: hasta } }, select: { timbrada: true, total: true } }),
-    db.compraXml.findMany({ where: { profesionalId, fecha: { gte: desde, lt: hasta } }, select: { fecha: true, total: true, subtotal: true, iva: true } }),
+    db.compraXml.findMany({
+      where: { profesionalId, OR: [{ fecha: { gte: desde, lt: hasta } }, { pagada: { gte: desde, lt: hasta } }] },
+      select: { fecha: true, total: true, subtotal: true, iva: true, formaPago: true, metodoPago: true, usoCfdi: true, categoria: true, pagada: true, excluida: true },
+    }),
     db.gastoMes.findMany({ where: { profesionalId, anio } }),
   ]);
 
@@ -166,7 +170,9 @@ export async function datosDelAnio(db: PrismaClient, profesionalId: string, anio
     }
   }
   for (const c of compras) {
-    const mes = mesEn(c.fecha, anio);
+    // Mis gastos decide si cuenta y en qué mes (lo no deducible, lo personal y lo que falta pagar no se suman).
+    const e = estadoGasto({ ...c, total: num(c.total) });
+    const mes = e.cuando ? mesEn(e.cuando, anio) : null;
     if (!mes) continue;
     const g = meses[mes - 1].gastosCompras;
     g.cuantas++;
@@ -175,8 +181,8 @@ export async function datosDelAnio(db: PrismaClient, profesionalId: string, anio
       g.subtotal += num(c.total);
       g.sinDesglose++;
     } else {
-      g.subtotal += num(c.subtotal);
-      g.iva += num(c.iva);
+      if (e.isr) g.subtotal += num(c.subtotal);
+      if (e.iva) g.iva += num(c.iva);
     }
   }
   for (const o of otros) {

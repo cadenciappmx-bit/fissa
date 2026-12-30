@@ -28,6 +28,9 @@ export type Compra = {
   total: number;
   subtotal: number; // SubTotal − Descuento: lo que cuenta como gasto
   iva: number; // IVA trasladado (impuesto 002) del comprobante
+  formaPago: string | null; // c_FormaPago: 01 efectivo, 03 transferencia, 99 por definir…
+  metodoPago: string | null; // PUE o PPD
+  usoCfdi: string | null; // con qué uso la pidió el profesional (G03, I04, D01…)
   sello: string;
   selloTimbre: string;
   conceptos: ConceptoCompra[];
@@ -35,7 +38,7 @@ export type Compra = {
 
 export class ErrorCompra extends Error {
   constructor(
-    readonly codigo: "formato" | "version" | "tipo" | "timbre" | "emisor" | "receptor-ajeno" | "conceptos" | "integridad",
+    readonly codigo: "formato" | "version" | "tipo" | "timbre" | "emisor" | "propia" | "receptor-ajeno" | "conceptos" | "integridad",
     mensaje: string,
   ) {
     super(mensaje);
@@ -65,6 +68,9 @@ export function leerCompra(xml: string, rfcCuenta: string): Compra {
   const rfcEmisor = validarRfc(emisor.attrs.get("Rfc") ?? "");
   if (!rfcEmisor.valido) throw new ErrorCompra("emisor", "El RFC del proveedor no es válido.");
   const rfcReceptor = (receptor.attrs.get("Rfc") ?? "").toUpperCase().trim();
+  if (rfcEmisor.rfc === rfcCuenta.toUpperCase().trim() && rfcReceptor !== rfcEmisor.rfc) {
+    throw new ErrorCompra("propia", "Esta factura la emitiste tú a un paciente: va en Mis facturas, no en tus compras ni gastos.");
+  }
   if (rfcReceptor !== rfcCuenta.toUpperCase().trim()) {
     throw new ErrorCompra("receptor-ajeno", "Esta compra está a nombre de otro RFC: solo se aceptan compras a tu nombre.");
   }
@@ -121,6 +127,9 @@ export function leerCompra(xml: string, rfcCuenta: string): Compra {
     total,
     subtotal,
     iva,
+    formaPago: raiz.attrs.get("FormaPago")?.trim() || null,
+    metodoPago: raiz.attrs.get("MetodoPago")?.trim() || null,
+    usoCfdi: receptor.attrs.get("UsoCFDI")?.trim() || null,
     sello,
     selloTimbre,
     conceptos,

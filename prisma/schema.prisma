@@ -119,6 +119,12 @@ enum FuenteClave {
   PERFIL // la clave del perfil del catálogo
 }
 
+/// De dónde vino una factura de compra: de Mis productos (se identifican sus artículos) o de Mis gastos (solo suma).
+enum OrigenCompra {
+  PRODUCTOS
+  GASTO
+}
+
 enum VerificacionCfdi {
   VERIFICADA // integridad y vigencia comprobadas
   NO_DISPONIBLE // no hay servicio de verificación: la compra solo sirve para borradores
@@ -594,6 +600,14 @@ model CompraXml {
   verificacion  VerificacionCfdi
   verificadaEn  DateTime?
   resumen       Json             @default("{}") // automáticos, con pregunta y a revisión
+  // Mis gastos: de dónde vino y lo que hace falta para saber si se deduce (las anteriores quedan en null)
+  origen        OrigenCompra     @default(PRODUCTOS)
+  formaPago     String? // c_FormaPago del XML: 01 efectivo, 03 transferencia…
+  metodoPago    String? // PUE o PPD
+  usoCfdi       String? // G03, G01, I04, D01…
+  categoria     String? // renta, servicios, telefono… (src/lib/gastos/reglas.ts)
+  pagada        DateTime? // una compra a crédito (PPD) que el profesional marcó como pagada: cuenta ese mes
+  excluida      Boolean          @default(false) // el profesional dijo que no es del consultorio
   creado        DateTime         @default(now())
 
   renglones RenglonCompra[]

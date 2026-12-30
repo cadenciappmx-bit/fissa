@@ -195,11 +195,11 @@ export default async function ResumenDelMes({ searchParams }: PageProps<"/app/re
         <Tarjeta className="space-y-3">
           <h2 className="font-semibold">Gastos del mes</h2>
           <p className="text-sm text-gris">
-            Compras que subiste a Fissa: <strong className="text-tinta">{pesos(r.datos.gastosCompras.subtotal)}</strong> sin IVA
+            Gastos con XML que cuentan: <strong className="text-tinta">{pesos(r.datos.gastosCompras.subtotal)}</strong> sin IVA
             {r.datos.gastosCompras.iva > 0 ? ` y ${pesos(r.datos.gastosCompras.iva)} de IVA` : ""} ({r.datos.gastosCompras.cuantas}{" "}
             {r.datos.gastosCompras.cuantas === 1 ? "factura" : "facturas"}).{" "}
-            <Link href="/app/productos" className="text-verde hover:underline">
-              Subir compras
+            <Link href={`/app/gastos?mes=${clave(elegido.anio, elegido.mes)}`} className="font-semibold text-verde hover:underline">
+              Ver o subir en Mis gastos
             </Link>
           </p>
           {r.datos.gastosCompras.sinDesglose > 0 && (
