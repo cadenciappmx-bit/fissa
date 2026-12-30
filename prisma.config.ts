@@ -8,7 +8,9 @@ export default defineConfig({
   migrations: {
     path: "prisma/migrations",
   },
+  // Las migraciones van por la conexión directa (en Supabase, el «session pooler», puerto 5432). La app usa
+  // DATABASE_URL (en Supabase, el «transaction pooler», puerto 6543). En tu computadora basta DATABASE_URL.
   datasource: {
-    url: process.env["DATABASE_URL"],
+    url: process.env["DIRECT_URL"] || process.env["DATABASE_URL"],
   },
 });

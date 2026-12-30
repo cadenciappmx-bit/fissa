@@ -1,0 +1,9 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "regions": ["iad1"],
+  "buildCommand": "prisma migrate deploy && next build",
+  "crons": [
+    { "path": "/api/cron/factura-global", "schedule": "30 6 * * *" },
+    { "path": "/api/cron/cancelaciones", "schedule": "0 15 * * *" }
+  ]
+}
