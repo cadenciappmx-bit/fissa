@@ -679,4 +679,14 @@ Sección nueva en Finanzas (`/app/gastos`) para subir los gastos del consultorio
 - Se escribió leyendo el código (textos de cada pantalla, motor fiscal, permisos, vigencias de links), no de memoria.
 - Es la fuente para un asistente que conteste **sin modelo de IA**: busca la pregunta más parecida (título y «Otras formas» pesan más que la respuesta) y responde con ese texto y su enlace. Una prueba rápida con 7 preguntas escritas de forma coloquial acertó la respuesta correcta en primer lugar en las 7.
 - `tests/conocimiento.test.ts` revisa la estructura, que no haya preguntas repetidas, que cada ruta e «Ir a» exista en la app y que cada sección del menú tenga su pantalla explicada. CLAUDE.md pide actualizarlo con cada cambio de pantalla.
-- Pendiente: el asistente dentro del panel.
+- El asistente ya existe: es Issa (ver la sección siguiente y `docs/issa.md`).
+
+## Issa, la asistente del panel
+
+- Integrada desde el kit «Issa para Fissa 1.0»: personaje en Canvas 2D y componente `<fissa-issa>`, una sola
+  instancia en el layout del panel. Detalle técnico, contrato y pendientes en `docs/issa.md`.
+- Computadora: burbuja abajo a la derecha con «Pregúntale a Issa»; celular: botón «Issa» en el 4.º lugar de la
+  barra (Inicio, Facturar, Facturas, Issa, Más), con hoja modal desde abajo.
+- Contesta sin modelo de IA: busca en `docs/conocimiento-fissa.md` y saca de la base lo facturado del mes y lo
+  que te deben, con permisos (recepción no ve importes). Solo orienta y navega: no emite, cancela ni cambia datos.
+- Pruebas: `tests/issa.test.ts` y `tests/e2e/issa.cjs` (62 comprobaciones con los casos de 04-Pruebas.md).

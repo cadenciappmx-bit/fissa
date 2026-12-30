@@ -8,7 +8,7 @@ import { Aviso } from "@/components/ui";
 import { COOKIE_BIENVENIDA, requerirProfesional } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { fechaCorta } from "@/lib/fechas";
-import { NOMBRE_ROL, puede, type Permiso } from "@/lib/permisos";
+import { NOMBRE_ROL, PERMISOS, puede, type Permiso } from "@/lib/permisos";
 import { estadoCuenta } from "@/lib/plan";
 import { profesionPorClave } from "@/lib/profesiones";
 import { VERSION_LEGAL } from "@/lib/legal";
@@ -103,6 +103,7 @@ export default async function LayoutApp({ children }: LayoutProps<"/app">) {
           salir,
         }}
         compacto={galletas.get("fissa_barra")?.value === "compacta"}
+        issa={{ cuenta: `${usuario.id}:${profesional.id}`, permisos: (Object.keys(PERMISOS) as Permiso[]).filter((p) => puede(usuario.rol, p)) }}
       >
         <div className="space-y-4">
           <AvisoLegal usuarioId={usuario.id} />

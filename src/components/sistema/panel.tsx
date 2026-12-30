@@ -7,6 +7,8 @@ import { Logotipo, Simbolo } from "@/components/marca";
 import { Icono, type NombreIcono } from "./iconos";
 import { MenuCuenta, type EnlaceCuenta } from "./menu-cuenta";
 import { ProveedorAvisos } from "./avisos";
+import { BotonIssa, Issa } from "@/components/issa/issa";
+import type { Permiso } from "@/lib/permisos";
 
 export type ItemMenu = { href: string; texto: string; icono: NombreIcono; corto?: string; exacto?: boolean };
 export type GrupoMenu = { titulo: string; items: ItemMenu[] };
@@ -17,18 +19,20 @@ type Props = {
   inicio: string;
   grupos: GrupoMenu[];
   pie: ItemMenu[];
-  /** Lo que va abajo en el celular (hasta 3; el cuarto es «Más»). */
+  /** Lo que va abajo en el celular (hasta 3; luego Issa, si está, y al final «Más»). */
   barraMovil: ItemMenu[];
   espacio: { titulo: string; detalle: string; icono: NombreIcono };
   cuenta: { nombre: string; detalle: string; rol: string; foto: string | null; enlaces: EnlaceCuenta[]; salir: () => Promise<void> };
   compacto: boolean;
+  /** Issa, la asistente: una sola por cuenta (al cambiar de cuenta se vuelve a montar y borra la conversación). */
+  issa?: { cuenta: string; permisos: Permiso[] };
   children: ReactNode;
 };
 
 const activo = (ruta: string, i: ItemMenu) => (i.exacto ? ruta === i.href : ruta === i.href || ruta.startsWith(i.href + "/"));
 
 /** El marco del panel privado: barra lateral agrupada, barra superior con la ruta y el avatar, y en el celular barra inferior y cajón. */
-export function Panel({ inicio, grupos, pie, barraMovil, espacio, cuenta, compacto: compactoInicial, migas = [], children }: Props) {
+export function Panel({ inicio, grupos, pie, barraMovil, espacio, cuenta, compacto: compactoInicial, migas = [], issa, children }: Props) {
   const ruta = usePathname();
   const [compacto, setCompacto] = useState(compactoInicial);
   const cajon = useRef<HTMLDialogElement>(null);
@@ -153,7 +157,7 @@ export function Panel({ inicio, grupos, pie, barraMovil, espacio, cuenta, compac
             </div>
           </header>
 
-          <main id="contenido" className="mx-auto w-full max-w-[1280px] flex-1 px-4 pt-6 pb-28 sm:px-6 md:pb-12 lg:px-10 lg:pt-9">
+          <main id="contenido" className="mx-auto w-full max-w-[1280px] flex-1 px-4 pt-6 pb-28 sm:px-6 md:pb-28 lg:px-10 lg:pt-9">
             {children}
           </main>
         </div>
@@ -161,7 +165,7 @@ export function Panel({ inicio, grupos, pie, barraMovil, espacio, cuenta, compac
         {/* Celular: barra inferior con lo de todos los días y «Más» para el resto */}
         <nav
           aria-label="Accesos"
-          className="fixed inset-x-0 bottom-0 z-20 grid grid-cols-4 border-t border-linea bg-white/95 px-2 pt-1.5 pb-[calc(6px+env(safe-area-inset-bottom))] backdrop-blur-md md:hidden"
+          className={`fixed inset-x-0 bottom-0 z-20 grid ${issa ? "grid-cols-5" : "grid-cols-4"} border-t border-linea bg-white/95 px-2 pt-1.5 pb-[calc(6px+env(safe-area-inset-bottom))] backdrop-blur-md md:hidden`}
         >
           {barraMovil.slice(0, 3).map((i) => {
             const esActivo = actual?.href === i.href;
@@ -174,6 +178,7 @@ export function Panel({ inicio, grupos, pie, barraMovil, espacio, cuenta, compac
               </Link>
             );
           })}
+          {issa && <BotonIssa />}
           <button type="button" onClick={abrirCajon} className="flex flex-col items-center gap-0.5 py-1 text-[11px] font-medium text-gris">
             <span className="grid h-8 w-14 place-items-center rounded-full text-[#4c5a54]">
               <Icono nombre="Menu" className="size-[22px]" />
@@ -181,6 +186,9 @@ export function Panel({ inicio, grupos, pie, barraMovil, espacio, cuenta, compac
             Más
           </button>
         </nav>
+
+        {/* En computadora, la burbuja fija abajo a la derecha; el contenido deja libre esa esquina (md:pb-28). */}
+        {issa && <Issa key={issa.cuenta} permisos={issa.permisos} />}
 
         <dialog
           ref={cajon}

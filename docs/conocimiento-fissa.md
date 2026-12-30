@@ -109,7 +109,7 @@ Otras formas: pue; ppd; pago diferido; me pagan después; pago a plazos; complem
 En Fissa no eliges claves: en «Forma de pago» eliges cómo te pagó o «Todavía no me paga», y Fissa pone lo demás.
 
 #### ¿Qué es el uso de la factura?
-Otras formas: uso cfdi; d01; g03; gastos médicos; para qué la quiere el paciente
+Otras formas: qué uso de factura elijo; uso cfdi; d01; g03; gastos médicos; para qué la quiere el paciente
 Es para qué usará tu paciente la factura. Si la va a deducir en su declaración anual, va como **gastos médicos**
 (D01); si es para su negocio, como **gastos en general** (G03). Una empresa no puede usar gastos médicos, y quien
 está en RESICO tampoco puede aplicar deducciones personales. Fissa solo te ofrece los usos que el SAT acepta para
@@ -175,7 +175,7 @@ permiso para entrar a esa sección».
 Ir a: /app/configuracion
 
 #### ¿Por qué recepción no ve el Resumen ni Mis gastos?
-Otras formas: mi recepcionista no ve el dinero; ocultar ingresos; recepción no ve impuestos
+Otras formas: mi recepcionista no ve el dinero; mi recepción puede ver cuánto gano; ocultar ingresos; recepción no ve impuestos
 Porque ahí están tus ingresos, tus gastos y tus impuestos: es información tuya. Recepción solo necesita lo que
 usa en el día a día (pacientes y facturas). Tampoco puede descargar el Excel de tus facturas.
 
@@ -279,7 +279,9 @@ Para qué sirve: Moverte entre las secciones de Fissa.
 - **Ruta de arriba** (por ejemplo «Finanzas › Mis gastos»): te dice dónde estás.
 - **Tu nombre y foto, arriba a la derecha:** abre el menú de cuenta con Mi perfil, Consultorios, Plan y
   suscripción (solo la titular) y Cerrar sesión. Si tienes una captura sin terminar, te avisa antes de salir.
-- **En el celular:** una barra abajo con Inicio, Facturar, Facturas y Más. «Más» abre el resto del menú.
+- **En el celular:** una barra abajo con Inicio, Facturar, Facturas, Issa y Más. «Más» abre el resto del menú.
+- **Issa:** tu asistente. En computadora es la burbuja de abajo a la derecha; en el celular, el botón «Issa» de la
+  barra. Contesta dudas de Fissa y te dice cuánto llevas facturado, sin salir de la pantalla en la que estás.
 
 ### Preguntas
 
@@ -287,6 +289,16 @@ Para qué sirve: Moverte entre las secciones de Fissa.
 Otras formas: no me aparece resumen; falta una opción; desapareció el menú; no veo configuración
 Cada usuario ve solo lo que puede usar. Recepción no ve Catálogo, Productos, Resumen ni Mis gastos; un profesional
 adicional no cambia la configuración. Si necesitas algo que no ves, pídeselo a la titular de la cuenta.
+
+#### ¿Quién es Issa?
+Otras formas: qué es issa; el asistente; la burbuja verde; con quién hablo; issa es inteligencia artificial
+Issa es la asistente de Fissa. Busca tu duda en esta guía de Fissa y te contesta con el texto de aquí, con un botón
+para ir a la pantalla que sirve. Si le preguntas cuánto facturaste o cuánto te deben, lo saca de tus facturas en
+Fissa, con los permisos de tu usuario: recepción no ve importes. No usa un modelo de inteligencia artificial, no
+manda tus preguntas a nadie y no las guarda. Tampoco hace facturas, ni cancela, ni cambia datos: para eso te lleva a
+la pantalla, donde tú revisas y confirmas. Si algo no está en la guía, te lo dice; en dudas de impuestos te manda
+con tu contador. Al cerrar sesión, la conversación se borra.
+Ir a: /app/ayuda
 
 ---
 
@@ -424,18 +436,18 @@ paciente no lo podrá deducir).
 ### Preguntas
 
 #### ¿Cómo hago una factura?
-Otras formas: facturar; hacer factura; timbrar; emitir factura; crear factura
+Otras formas: cómo facturo una consulta; facturar; hacer factura; timbrar; emitir factura; crear factura
 En Nueva factura: eliges el consultorio, al paciente y lo que le cobras (tu servicio más común ya está puesto),
 dices cómo te pagó y tocas «Revisar factura». Revisas el resumen y tocas «Timbrar factura». Si el paciente tiene
 correo, le llega sola; si no, la compartes por WhatsApp o con un link desde el detalle.
 Ir a: /app/facturar
 
 #### El paciente quiere factura pero no trae sus datos
-Otras formas: no tiene su rfc; no trae su constancia; facturar sin datos; mandar link al paciente
+Otras formas: no tiene su rfc; le falta el rfc; me faltan sus datos; no trae su constancia; facturar sin datos; mandar link al paciente
 Elige al paciente (o créalo solo con su nombre) y factura como siempre. El botón dice «Guardar y pedirle sus
 datos»: Fissa guarda la factura y te da un link para él. Cuando llene sus datos en su celular, la factura se
 timbra sola y, si deja su correo, le llega ahí.
-Ir a: /app/pacientes
+Ir a: /app/facturar
 
 #### El paciente no quiere factura, ¿qué hago?
 Otras formas: venta sin factura; no pide factura; público en general; ticket
@@ -665,12 +677,12 @@ celular.
 Ir a: /app/pacientes/nuevo
 
 #### ¿Cómo funciona el link para el paciente?
-Otras formas: link; enlace; qr; whatsapp; mandarle el link; el link no abre; venció el link
+Otras formas: cómo pido los datos del paciente; pedir datos fiscales; link; enlace; qr; whatsapp; mandarle el link; el link no abre; venció el link
 Desde la ficha del paciente creas su link y eliges cuánto dura: 1, 3, 7 o 30 días. Sirve una sola vez y solo
 hay uno vigente por paciente. Se lo mandas por WhatsApp, lo copias o le enseñas el código QR en el consultorio.
 El paciente sube su constancia (o escribe sus datos), los revisa y confirma. Si había una factura esperando, se
 timbra sola en ese momento. Si el link venció, crea uno nuevo: el anterior deja de funcionar.
-Ir a: /app/pacientes
+Ir a: /app/pacientes/nuevo?modo=link
 
 #### El paciente me mandó su constancia por WhatsApp, ¿la subo yo?
 Otras formas: subir constancia; tengo su pdf; leer constancia; me mandó su cédula fiscal

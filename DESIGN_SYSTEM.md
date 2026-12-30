@@ -50,6 +50,7 @@ etiqueta de estado, acciones y «volver»), `Volver`, `TituloSeccion`, `Vacio` (
 | `avatar.tsx` / `iniciales.tsx` | Foto en círculo o hasta dos iniciales en verde sobre menta. |
 | `tarjeta-dato.tsx` | Cifra principal (KPI): `destacada` (verde), `menta` o `blanca`. |
 | `menu-fila.tsx` | Menú «…» de un renglón, solo con acciones reales: enlaces, descargas o botones (`alHacer`; `peligro` para quitar). |
+| `issa/issa.tsx` | Issa, la asistente: una sola instancia en el panel (burbuja en computadora, 4.º botón de la barra en el celular). Su componente trae sus propios estilos y movimiento (kit de marca). No se monta en otras pantallas. |
 | `selector-periodo.tsx` | Periodo de una gráfica en la dirección (`?periodo=`). |
 | `sello.tsx` | Sello de timbrado: `esperando` (gira) y `confirmado` (palomita dibujada). |
 | `bienvenida.tsx` | Bienvenida tras iniciar sesión. |

@@ -886,7 +886,7 @@ export function Facturar({
       {resultado && lineas.length > 0 && (
         <a
           href="#vista-previa"
-          className="sticky bottom-[calc(4.5rem+env(safe-area-inset-bottom))] z-20 flex items-center justify-between gap-3 rounded-2xl bg-tinta px-4 py-3 text-white shadow-flotante md:bottom-4 lg:hidden"
+          className="sticky bottom-[calc(4.5rem+env(safe-area-inset-bottom))] z-20 flex items-center justify-between gap-3 rounded-2xl bg-tinta px-4 py-3 text-white shadow-flotante md:bottom-4 md:mr-[84px] lg:hidden"
         >
           <span className="text-sm text-white/75">Total</span>
           <span className="cifra flex-1 font-marca text-lg font-semibold tracking-[-0.03em]">{pesos(resultado.total)}</span>

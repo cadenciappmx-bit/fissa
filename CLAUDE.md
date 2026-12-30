@@ -43,3 +43,5 @@ de impuestos: sin jerga del SAT y recordando que la ayuda no sustituye a un cont
 - `docs/conocimiento-fissa.md` explica cada pantalla, botón y porqué; es la fuente del asistente de ayuda (busca ahí,
   sin modelo de IA). Si agregas o cambias una pantalla, un botón o una regla, actualízalo en el mismo cambio y con
   su estructura (la revisa `tests/conocimiento.test.ts`).
+- Issa (`docs/issa.md`) contesta con esa guía y con consultas de la base con permisos, sin modelo de IA. No le
+  agregues acciones que emitan, cancelen, envíen o cambien datos: sus acciones solo abren pantallas.
