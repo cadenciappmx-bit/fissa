@@ -7,7 +7,8 @@ import { estiloCampo } from "@/components/ui";
 
 /**
  * Búsqueda (paciente, RFC o folio) y mes de Mis facturas. Cambian la dirección (?q=…&mes=…), así que la lista
- * la filtra el servidor y el filtro se conserva al recargar o compartir el enlace. El ZIP baja el mes elegido.
+ * la filtra el servidor y el filtro se conserva al recargar o compartir el enlace. El ZIP baja el mes elegido y el Excel,
+ * la lista con los mismos filtros.
  */
 export function FiltrosFacturas({ meses, mesActual, puedeDescargar }: { meses: [string, string][]; mesActual: string; puedeDescargar: boolean }) {
   const router = useRouter();
@@ -30,6 +31,8 @@ export function FiltrosFacturas({ meses, mesActual, puedeDescargar }: { meses: [
   useEffect(() => () => clearTimeout(reloj.current), []);
 
   const zip = mes || mesActual;
+  // El Excel baja exactamente lo que se ve: misma pestaña, búsqueda y mes.
+  const excel = new URLSearchParams([...parametros].filter(([k]) => ["ver", "q", "mes"].includes(k))).toString();
   return (
     <div className="flex flex-col gap-2.5 md:flex-row md:items-center">
       <form
@@ -57,7 +60,7 @@ export function FiltrosFacturas({ meses, mesActual, puedeDescargar }: { meses: [
         />
         {cargando && <span className="absolute top-1/2 right-3 size-4 -translate-y-1/2 animate-giro rounded-full border-2 border-verde-claro border-t-verde" aria-hidden />}
       </form>
-      <div className="grid grid-cols-[1fr_auto] gap-2.5 md:ml-auto md:flex">
+      <div className={`grid gap-2.5 md:ml-auto md:flex ${puedeDescargar ? "grid-cols-[1fr_auto_auto]" : "grid-cols-1"}`}>
         <label className="relative">
           <span className="sr-only">Mes</span>
           <Icono nombre="CalendarDays" className="pointer-events-none absolute top-1/2 left-3.5 size-[18px] -translate-y-1/2 text-tinta" />
@@ -79,6 +82,18 @@ export function FiltrosFacturas({ meses, mesActual, puedeDescargar }: { meses: [
             <Icono nombre="Download" className="size-[18px]" />
             <span>
               <span className="max-sm:sr-only">Descargar </span>ZIP
+            </span>
+          </a>
+        )}
+        {puedeDescargar && (
+          <a
+            href={`/app/facturas/excel${excel ? `?${excel}` : ""}`}
+            title="La lista de facturas que estás viendo, con montos e impuestos, en Excel"
+            className="inline-flex min-h-11 items-center justify-center gap-2 rounded-control border border-linea bg-white px-4 text-sm font-semibold whitespace-nowrap shadow-tarjeta hover:border-verde/50 hover:text-verde"
+          >
+            <Icono nombre="FileSpreadsheet" className="size-[18px]" />
+            <span>
+              <span className="sr-only">Descargar en </span>Excel
             </span>
           </a>
         )}

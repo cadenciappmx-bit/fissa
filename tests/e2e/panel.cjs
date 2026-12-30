@@ -191,6 +191,21 @@ const sql = (q) => execFileSync('psql', [DB, '-qAt', '-c', q], { encoding: 'utf8
   ok(facturas() === antesSinLlegar + 1, 'al reintentar se timbra una sola vez');
   await p.unroute('**/app/facturar');
 
+  // ── Excel de Mis facturas: lo que se ve, con montos, solo para la titular ──
+  const { unzipSync, strFromU8 } = require('fflate');
+  await p.goto(B + '/app/facturas?ver=timbradas&q=cecilia');
+  const enlaceExcel = p.getByRole('link', { name: 'Descargar en Excel' });
+  ok((await enlaceExcel.getAttribute('href')) === '/app/facturas/excel?ver=timbradas&q=cecilia', 'el Excel baja la misma pestaña y búsqueda que se ven');
+  const [descarga] = await Promise.all([p.waitForEvent('download'), enlaceExcel.click()]);
+  ok(descarga.suggestedFilename() === 'facturas-timbradas.xlsx', 'se descarga como facturas-timbradas.xlsx');
+  const hojaExcel = strFromU8(unzipSync(new Uint8Array(require('fs').readFileSync(await descarga.path())))['xl/worksheets/sheet1.xml']);
+  const timbradasCecilia = Number(sql(`SELECT count(*) FROM "Factura" f JOIN "Usuario" u ON u."profesionalId" = f."profesionalId" WHERE u.email = 'demo@fissa.local' AND f.estado = 'TIMBRADA' AND f."receptorNombre" ILIKE '%cecilia%'`));
+  ok((hojaExcel.match(/<row /g) ?? []).length === timbradasCecilia + 1, `trae un renglón por factura (${timbradasCecilia}) más los encabezados`);
+  ok(hojaExcel.includes('Folio fiscal (UUID)') && hojaExcel.includes('CECILIA MIRANDA SANCHEZ') && /s="2"><v>600<\/v>/.test(hojaExcel), 'con paciente, UUID y el total como número en pesos');
+  ok((await r.request.get(B + '/app/facturas/excel', { maxRedirects: 0 })).status() !== 200, 'recepción no puede bajar el Excel con montos');
+  await r.goto(B + '/app/facturas');
+  ok((await r.getByRole('link', { name: 'Descargar en Excel' }).count()) === 0, 'ni ve el botón');
+
   // ── Movimiento reducido ──
   const q = await nueva({ reducedMotion: 'reduce' });
   await entrar(q, 'demo@fissa.local');

@@ -25,7 +25,7 @@ const MENSAJE_PANEL: Record<ErrorConstancia, string> = {
 
 const NOMBRES_FALTANTES = { rfc: "el RFC", nombre: "el nombre", codigoPostal: "el código postal", regimen: "el régimen" } as const;
 
-export async function interpretarConstancia(archivo: FormDataEntryValue | null, quien: Quien): Promise<LecturaConstancia> {
+export async function lecturaParaFormulario(archivo: FormDataEntryValue | null, quien: Quien): Promise<LecturaConstancia> {
   const tu = quien === "paciente";
   if (!(archivo instanceof File) || archivo.size === 0) return { error: tu ? "Elige el PDF de tu constancia." : "Elige el PDF de su constancia." };
   // Se corta antes de leerlo a memoria si es demasiado grande.

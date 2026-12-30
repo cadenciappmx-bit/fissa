@@ -5,7 +5,7 @@ import { db } from "@/lib/db";
 import { timbrarBorrador } from "@/lib/facturacion/emitir";
 import { enlaceDescarga } from "@/lib/facturacion/entregar";
 import { validarPaciente } from "@/lib/pacientes/datos";
-import { interpretarConstancia, type LecturaConstancia } from "@/lib/pacientes/lectura-constancia";
+import { lecturaParaFormulario, type LecturaConstancia } from "@/lib/pacientes/lectura-constancia";
 import { buscarLink, type EstadoDelLink } from "@/lib/pacientes/links";
 
 // Acciones públicas del link del paciente: no hay sesión, la autorización es el token (vigente y sin usar).
@@ -30,7 +30,7 @@ const MENSAJE_LINK: Record<Exclude<EstadoDelLink, "vigente">, string> = {
 export async function leerConstanciaDelPaciente(token: string, _: EstadoLectura, form: FormData): Promise<EstadoLectura> {
   const { estado } = await buscarLink(token);
   if (estado !== "vigente") return { error: MENSAJE_LINK[estado] };
-  return interpretarConstancia(form.get("constancia"), "paciente");
+  return lecturaParaFormulario(form.get("constancia"), "paciente");
 }
 
 export async function confirmarDatosDelPaciente(token: string, _: EstadoConfirmacion, form: FormData): Promise<EstadoConfirmacion> {

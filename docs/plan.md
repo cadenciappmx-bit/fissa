@@ -622,8 +622,21 @@ La identidad de `Fissa_Premium.html` es el estándar permanente para todo el sis
 
 Muchos pacientes le mandan su constancia al profesional por WhatsApp o correo. Ahora el profesional o recepción la suben en «Capturar yo sus datos» (paciente nuevo) o en la ficha de un paciente, y sus datos se llenan solos para revisarlos y guardarlos.
 
-- **Lectura compartida:** el link del paciente y el panel usan `interpretarConstancia` (`src/lib/pacientes/lectura-constancia.ts`), que habla de «tu constancia» o «su constancia» según quién la sube.
+- **Lectura compartida:** el link del paciente y el panel usan `lecturaParaFormulario` (`src/lib/pacientes/lectura-constancia.ts`), que habla de «tu constancia» o «su constancia» según quién la sube.
 - **Privacidad:** el PDF se lee en memoria en nuestro servidor y no se guarda ni se manda a terceros. Es lo mismo que en el link del paciente.
 - **Cómo se ve:** al elegir el PDF se lee de inmediato, sin otro botón. Si la constancia trae un solo régimen, queda elegido; si trae varios, solo se ofrecen esos. Avisa si falta algún dato o si el RFC no está activo. Si ese RFC ya es de otro paciente, lo dice en lugar de duplicarlo. La ficha anota «Datos leídos de su constancia».
 - Los accesos rápidos de Inicio abren directo la opción elegida en Paciente nuevo (`?modo=captura` o `?modo=link`).
 - **Pruebas:** `tests/e2e/bloque-4.cjs` (48 comprobaciones). Cubre un PDF que no es constancia, la lectura automática en un paciente nuevo, el RFC repetido y la actualización de un paciente que ya existe.
+
+## Excel de Mis facturas
+
+- Botón «Excel» en Mis facturas (`/app/facturas/excel`), junto al ZIP. Baja exactamente lo que se ve: misma pestaña (`?ver`), búsqueda (`?q`) y mes (`?mes`). Los filtros viven en `src/lib/facturacion/filtros-lista.ts`, compartidos por la lista y el Excel.
+- Un renglón por factura con estas columnas:
+  - fecha (hora de la Ciudad de México), folio, estado, paciente o receptor, RFC y consultorio;
+  - forma de pago y si es de contado o en parcialidades;
+  - subtotal, IVA, ISR e IVA retenidos, total y lo que falta por cobrar;
+  - UUID y fecha de cancelación.
+- Los montos son números con formato de pesos, así que se pueden sumar. La primera fila queda fija y tiene filtros.
+- Trae montos, así que solo lo bajan quienes ven el Resumen (la titular y los profesionales adicionales). Recepción no ve el botón y la ruta no le responde.
+- `src/lib/excel/escribir.ts` arma el .xlsx sin dependencias nuevas: es un ZIP de XML hecho con fflate. Los textos nunca se escriben como fórmula. Se probó abriéndolo con openpyxl y LibreOffice.
+- **Pruebas:** `tests/excel.test.ts` (3) y 6 comprobaciones nuevas en `tests/e2e/panel.cjs` (47 en total).

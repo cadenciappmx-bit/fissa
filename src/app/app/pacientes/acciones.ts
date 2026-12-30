@@ -5,7 +5,7 @@ import { redirect } from "next/navigation";
 import { requerirProfesional } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { validarPaciente } from "@/lib/pacientes/datos";
-import { interpretarConstancia, type LecturaConstancia } from "@/lib/pacientes/lectura-constancia";
+import { lecturaParaFormulario, type LecturaConstancia } from "@/lib/pacientes/lectura-constancia";
 import { crearLinkPaciente, VIGENCIA_PREDETERMINADA, VIGENCIAS } from "@/lib/pacientes/links";
 
 export type Estado = {
@@ -62,7 +62,7 @@ export async function guardarPaciente(_: Estado, form: FormData): Promise<Estado
 /** El paciente le mandó su constancia al profesional (por WhatsApp, correo…): se leen sus datos para revisarlos y guardarlos. */
 export async function leerConstanciaEnPanel(_: LecturaConstancia, form: FormData): Promise<LecturaConstancia> {
   await requerirProfesional("pacientes");
-  return interpretarConstancia(form.get("constancia"), "profesional");
+  return lecturaParaFormulario(form.get("constancia"), "profesional");
 }
 
 /** Paciente nuevo del que solo se sabe el nombre: se crea y se le manda el link. */
