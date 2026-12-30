@@ -21,6 +21,28 @@ npm run dev                   # abre http://localhost:3000
 
 Los correos de prueba (las facturas que manda la app) no salen a internet: se ven en http://localhost:8025.
 
+### Verla en tu iPhone (o cualquier celular) antes de publicar
+
+El celular y la computadora tienen que estar en la **misma red Wi-Fi**. En lugar de `npm run dev`, corre:
+
+```bash
+npm run dev:celular
+```
+
+Busca la dirección de tu computadora en la red:
+
+- **Mac:** Ajustes del Sistema → Wi-Fi → Detalles… → «Dirección IP» (algo como `192.168.1.23`).
+- **Windows:** en una terminal, `ipconfig` → «Dirección IPv4» del adaptador Wi-Fi.
+
+En Safari del iPhone abre `http://192.168.1.23:3000` (con tu dirección) y entra con `demo@fissa.local` /
+`fissa1234`. Los cambios que hagas en el código se ven al momento. Notas:
+
+- Si no abre, revisa que el firewall de la computadora deje pasar a Node.js en el puerto 3000 (en Mac, la primera
+  vez aparece un aviso: elige «Permitir»).
+- Solo sirve en tu red y mientras la computadora esté encendida; no publica nada.
+- La cámara para leer códigos de barras no funciona así, porque el iPhone solo la presta en páginas con
+  `https`. Lo demás (incluida Issa) sí.
+
 Para ver un bloque nuevo: detén la app (Ctrl+C) y corre `git pull`, `npm install`, `npm run preparar` y `npm run dev`.
 Los bloques nuevos cambian las tablas: si no corres `npm run preparar`, al menos corre `npx prisma migrate deploy`.
 
