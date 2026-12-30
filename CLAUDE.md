@@ -40,3 +40,6 @@ de impuestos: sin jerga del SAT y recordando que la ayuda no sustituye a un cont
   (base reiniciada con `npm run db:sembrar`). Las ayudas para la pantalla de facturar están en
   `tests/e2e/facturar-ui.cjs`.
 - No pongas datos personales reales en el repositorio (es público): usa cuentas como `demo@fissa.local`.
+- `docs/conocimiento-fissa.md` explica cada pantalla, botón y porqué; es la fuente del asistente de ayuda (busca ahí,
+  sin modelo de IA). Si agregas o cambias una pantalla, un botón o una regla, actualízalo en el mismo cambio y con
+  su estructura (la revisa `tests/conocimiento.test.ts`).

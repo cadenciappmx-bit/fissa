@@ -669,3 +669,14 @@ Sección nueva en Finanzas (`/app/gastos`) para subir los gastos del consultorio
   - `tests/gastos.test.ts` (11): reglas, lectura y ZIP.
   - `tests/gastos-db.test.ts` (2): repetidas, RFC ajeno, crédito pagado en otro mes, excluidas y paso a Mis productos.
   - `tests/e2e/mis-gastos.cjs` (28): XML, ZIP, acciones, Resumen, recepción y celular.
+
+## Documento de conocimiento (base del asistente de ayuda)
+
+- `docs/conocimiento-fissa.md` explica en palabras cada parte de Fissa:
+  - 5 temas generales: lo básico de facturar en México, la frontera, permisos, seguridad y el plan.
+  - 17 pantallas, cada una con su ruta, quién la ve, para qué sirve, qué hay en ella y por qué funciona así.
+  - 82 preguntas frecuentes, cada una con «Otras formas» de preguntarla y, cuando aplica, a dónde ir en la app.
+- Se escribió leyendo el código (textos de cada pantalla, motor fiscal, permisos, vigencias de links), no de memoria.
+- Es la fuente para un asistente que conteste **sin modelo de IA**: busca la pregunta más parecida (título y «Otras formas» pesan más que la respuesta) y responde con ese texto y su enlace. Una prueba rápida con 7 preguntas escritas de forma coloquial acertó la respuesta correcta en primer lugar en las 7.
+- `tests/conocimiento.test.ts` revisa la estructura, que no haya preguntas repetidas, que cada ruta e «Ir a» exista en la app y que cada sección del menú tenga su pantalla explicada. CLAUDE.md pide actualizarlo con cada cambio de pantalla.
+- Pendiente: el asistente dentro del panel.
