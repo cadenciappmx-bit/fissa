@@ -662,9 +662,10 @@ Sección nueva en Finanzas (`/app/gastos`) para subir los gastos del consultorio
   - El profesional puede marcar «No es del consultorio» o quitar una factura que subió en Mis gastos.
   - De qué es el gasto (renta, luz, teléfono, gasolina, material…) se toma de la clave del SAT del concepto principal.
 - **Resumen:** `datosDelAnio` usa las mismas reglas, así que lo no deducible, lo personal y lo que falta pagar ya no se suma. Las compras anteriores (sin forma de pago guardada) siguen contando igual. El enlace del Resumen lleva a Mis gastos del mismo mes.
+- **Explicación en la pantalla:** «¿Para qué sirve subir tus gastos?» dice en palabras que ahí no se factura nada y cómo los gastos bajan el ISR y el IVA, con ejemplo; en RESICO aclara que solo bajan el IVA. Se abre sola en un mes sin gastos y queda cerrada cuando ya hay.
 - **Acceso:** la titular y los profesionales adicionales (permiso «resumen»). Recepción no la ve.
 - Es un estimado para apartar: no sustituye a un contador.
 - **Pruebas:**
   - `tests/gastos.test.ts` (11): reglas, lectura y ZIP.
   - `tests/gastos-db.test.ts` (2): repetidas, RFC ajeno, crédito pagado en otro mes, excluidas y paso a Mis productos.
-  - `tests/e2e/mis-gastos.cjs` (25): XML, ZIP, acciones, Resumen, recepción y celular.
+  - `tests/e2e/mis-gastos.cjs` (28): XML, ZIP, acciones, Resumen, recepción y celular.

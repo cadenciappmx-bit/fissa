@@ -62,6 +62,7 @@ const archivo = (name, texto, mimeType = 'text/xml') => ({ name, mimeType, buffe
     await p.waitForURL(/\/app\/gastos/);
     ok(await p.getByRole('heading', { level: 1, name: /Gastos de/ }).isVisible(), 'Mis gastos está en el menú, en Finanzas');
     ok(await p.getByText(/Sin gastos en/).isVisible(), 'sin gastos se ve el estado vacío');
+    ok(await p.getByText('Aquí no facturas nada').isVisible() && (await p.getByText(/pagas sobre \$20,000/).isVisible()), 'sin gastos se abre la explicación de para qué sirve');
 
     // 1) XML sueltos: renta, la misma renta repetida, efectivo de más de $2,000 y una a nombre de otro RFC
     const renta = xml({ n: 1, nombre: 'INMOBILIARIA FICTICIA ROMA', forma: '03', sub: 8000 });
@@ -90,6 +91,10 @@ const archivo = (name, texto, mimeType = 'text/xml') => ({ name, mimeType, buffe
       'Recibidas/leeme.txt': strToU8('hola'),
     });
     await p.reload();
+    ok(!(await p.getByText('Aquí no facturas nada').isVisible()), 'con gastos la explicación queda cerrada');
+    await p.getByText('¿Para qué sirve subir tus gastos?').click();
+    ok(await p.getByText(/pagas \$3,200/).isVisible(), 'y se abre con un clic');
+    await p.getByText('¿Para qué sirve subir tus gastos?').click();
     t = await subir(p, [{ name: 'recibidas-sat.zip', mimeType: 'application/zip', buffer: Buffer.from(zip) }]);
     ok(/3 facturas sumadas/.test(t) && /1 ya estaba subida/.test(t), 'el ZIP del SAT suma sus XML y no repite la renta');
     ok((await gasto(p, 'LUZ FICTICIA').innerText()).includes('Luz, agua y gas'), 'reconoce de qué es el gasto (luz)');

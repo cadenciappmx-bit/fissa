@@ -72,6 +72,8 @@ export default async function MisGastos({ searchParams }: PageProps<"/app/gastos
         }
       />
 
+      <ComoAyudan abierto={compras.length === 0} resico={resico} />
+
       <section aria-label="Totales del mes" className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <TarjetaDato
           etiqueta="Gastos que cuentan"
@@ -180,5 +182,60 @@ export default async function MisGastos({ searchParams }: PageProps<"/app/gastos
         </section>
       </div>
     </div>
+  );
+}
+
+/** Explicación corta para quien no sabe de impuestos: abierta cuando el mes no tiene gastos, cerrada después. */
+function ComoAyudan({ abierto, resico }: { abierto: boolean; resico: boolean }) {
+  const puntos = [
+    {
+      icono: "FileText" as const,
+      titulo: "Aquí no facturas nada",
+      texto: "Solo lees las facturas que otros te dan cuando pagas algo del consultorio. No se timbra ni se manda nada al SAT.",
+    },
+    resico
+      ? {
+          icono: "Wallet" as const,
+          titulo: "En RESICO no bajan tu ISR",
+          texto: "Tu ISR se calcula sobre lo que cobras, sin restar gastos. Aun así te conviene subirlos: bajan tu IVA.",
+        }
+      : {
+          icono: "Wallet" as const,
+          titulo: "Bajan tu ISR",
+          texto: "Pagas ISR sobre lo que cobras menos tus gastos. Si cobraste $30,000 y gastaste $10,000, pagas sobre $20,000.",
+        },
+    {
+      icono: "PiggyBank" as const,
+      titulo: "Bajan tu IVA",
+      texto: "Pagas el IVA que cobraste menos el que pagaste en tus gastos. Si cobraste $4,800 y pagaste $1,600, pagas $3,200.",
+    },
+  ];
+  return (
+    <details open={abierto} className="group/ayuda rounded-tarjeta border border-linea bg-white shadow-tarjeta">
+      <summary className="flex min-h-14 cursor-pointer list-none items-center gap-3 px-5 py-3 [&::-webkit-details-marker]:hidden">
+        <span className="grid size-9 shrink-0 place-items-center rounded-control bg-menta text-verde" aria-hidden>
+          <Icono nombre="CircleHelp" className="size-[18px]" />
+        </span>
+        <span className="flex-1 font-semibold text-tinta">¿Para qué sirve subir tus gastos?</span>
+        <Icono nombre="ChevronDown" className="size-5 text-gris transition-transform duration-200 group-open/ayuda:rotate-180 motion-reduce:transition-none" />
+      </summary>
+      <div className="space-y-4 border-t border-linea-suave px-5 pt-4 pb-5">
+        <ul className="grid gap-4 md:grid-cols-3">
+          {puntos.map((p) => (
+            <li key={p.titulo} className="flex gap-3">
+              <Icono nombre={p.icono} className="mt-0.5 size-5 shrink-0 text-verde" />
+              <div>
+                <p className="font-semibold text-tinta">{p.titulo}</p>
+                <p className="text-sm text-gris">{p.texto}</p>
+              </div>
+            </li>
+          ))}
+        </ul>
+        <p className="rounded-control bg-hueso/70 px-4 py-3 text-sm text-gris">
+          <strong className="text-tinta">Para que tus gastos cuenten:</strong> pide la factura con uso «G03 Gastos en general» y paga con tarjeta o
+          transferencia. Con este total, tu Resumen te dice cuánto apartar. No presentamos tu declaración y no sustituimos a tu contador.
+        </p>
+      </div>
+    </details>
   );
 }
