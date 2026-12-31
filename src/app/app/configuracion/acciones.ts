@@ -30,7 +30,8 @@ const esquemaContrasena = z
   .refine((d) => d.nueva !== d.actual, { message: "La nueva contraseña debe ser distinta a la actual.", path: ["nueva"] });
 
 export async function cambiarContrasena(_: EstadoConfig, form: FormData): Promise<EstadoConfig> {
-  const { usuario } = await requerirProfesional();
+  // Cualquier usuario con sesión: profesionales, recepción y administración (/admin/cuenta)
+  const usuario = await requerirUsuario();
   const d = esquemaContrasena.safeParse(Object.fromEntries(form));
   if (!d.success) return { error: primerError(d.error) };
   const u = await db.usuario.findUniqueOrThrow({ where: { id: usuario.id }, select: { passwordHash: true } });

@@ -748,6 +748,10 @@ Sección nueva en Finanzas (`/app/gastos`) para subir los gastos del consultorio
   de examen); si dos empatan, no se sugiere ninguna.
 - **Recorrido de lanzamiento** (`tests/e2e/profesiones.cjs`): una cuenta nueva por cada una de las 18 profesiones,
   de registrarse a timbrar una factura con servicio y producto, sin errores de página ni de servidor.
+- **Barrido de producción:** 50 páginas del panel, 6 de administración y las públicas sin errores. Se corrigió el
+  error de hidratación en Deducibles del paciente (un formulario dentro de un párrafo) y el catálogo ya no dice
+  «Listo para facturar» a lo que no tiene precio («Falta el precio»).
+- **Administración:** «Cambiar contraseña» en el menú de cuenta (`/admin/cuenta`, prueba `tests/e2e/admin-cuenta.cjs`).
 - **Por revisar con contador:** toma técnica de imagen al 16% frente al diagnóstico exento, consulta en línea al
   16%, la atención de podología y optometría sin exención, libros al 16% y el criterio de «comida preparada».
 

@@ -39,7 +39,7 @@ export default async function LayoutAdmin({ children }: LayoutProps<"/admin">) {
           detalle: NOMBRE_ROL[usuario.rol],
           rol: "",
           foto: usuario.foto ? `/cuenta/foto?v=${usuario.foto.actualizado.getTime()}` : null,
-          enlaces: [],
+          enlaces: [{ href: "/admin/cuenta", texto: "Cambiar contraseña", icono: "CircleUserRound" }],
           salir,
         }}
         compacto={galletas.get("fissa_barra")?.value === "compacta"}
