@@ -83,8 +83,11 @@ export async function guardarServicios(_: Estado, form: FormData): Promise<Estad
     cambios.push({ id: c.id, precio: p.data, activo: form.get(`activo-${c.id}`) === "on", favorito: form.get(`favorito-${c.id}`) === "on", nombre });
   }
   if (Object.keys(campos).length) return { error: "Revisa los campos marcados.", campos };
-  if (!cambios.some((c) => c.activo && c.precio)) return { error: "Pon el precio de al menos uno de tus servicios para continuar." };
   const vende = form.get("vendeProductos");
+  // Quien solo vende productos (una ortopedia, una óptica) puede seguir sin servicios con precio
+  if (!cambios.some((c) => c.activo && c.precio) && vende !== "si") {
+    return { error: "Pon el precio de al menos uno de tus servicios para continuar. Si solo vendes productos, marca «Sí» en ¿Vendes productos?" };
+  }
   if (vende !== "si" && vende !== "no") return { error: "Dinos si vendes productos.", campos: { vendeProductos: "Elige una opción." } };
 
   await db.$transaction([

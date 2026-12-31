@@ -1,11 +1,12 @@
 import type { Metadata } from "next";
 import { Aviso, BotonLink, Etiqueta, Tarjeta } from "@/components/ui";
 import { requerirProfesional } from "@/lib/auth";
+import { SERVICIO_PROPIO } from "@/lib/catalogo/cuenta";
 import { decidirConcepto, INCLUIR_ARTICULO, indiceVigenteONulo, resolucionesDe } from "@/lib/catalogo/servidor";
 import { db } from "@/lib/db";
 import { ETIQUETA_IVA } from "@/lib/fiscal/etiquetas";
 import { notaParaProfesional } from "@/lib/fiscal/notas";
-import { AgregarServicio, ListaCatalogo, PedirConcepto, type ConceptoCatalogo } from "./formulario";
+import { AgregarServicio, ListaCatalogo, ServicioPropio, type ConceptoCatalogo } from "./formulario";
 
 export const metadata: Metadata = { title: "Catálogo" };
 
@@ -45,7 +46,8 @@ export default async function Catalogo({ searchParams }: PageProps<"/app/catalog
   });
   const tiene = new Set(conceptos.map((c) => c.conceptoId));
   const sugeridos = new Set(indice.plantilla(profesional.profesion).map((t) => t.concepto_id));
-  const otros = indice.datos.Maestro.filter((m) => m.tipo === "SERVICIO" && !tiene.has(m.concepto_id))
+  // «Otro servicio de salud» entra con su propio nombre desde «¿Cobras un servicio que no está en la lista?»
+  const otros = indice.datos.Maestro.filter((m) => m.tipo === "SERVICIO" && !tiene.has(m.concepto_id) && m.concepto_id !== SERVICIO_PROPIO)
     .map((m) => ({ id: m.concepto_id, nombre: m.nombre, sugerido: sugeridos.has(m.concepto_id) }))
     .sort((a, b) => Number(b.sugerido) - Number(a.sugerido) || a.nombre.localeCompare(b.nombre));
   const pendientes = filas.filter((f) => f.activo && !f.listo).length;
@@ -71,7 +73,7 @@ export default async function Catalogo({ searchParams }: PageProps<"/app/catalog
 
       <Tarjeta className="space-y-5">
         <AgregarServicio opciones={otros} />
-        <PedirConcepto />
+        <ServicioPropio />
       </Tarjeta>
 
       {solicitudes.length > 0 && (

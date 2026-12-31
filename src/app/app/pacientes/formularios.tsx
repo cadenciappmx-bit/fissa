@@ -136,7 +136,7 @@ export function FormularioPedirDatos({ vigencias, predeterminada }: { vigencias:
   const v = estado.valores ?? {};
   const c = estado.campos ?? {};
   return (
-    <form action={accion} className="space-y-4" noValidate>
+    <form action={accion} onSubmit={enviarSinReiniciar(accion)} className="space-y-4" noValidate>
       {estado.error && <Aviso tipo="error">{estado.error}</Aviso>}
       <Campo etiqueta="Nombre del paciente" name="nombre" defaultValue={v.nombre} error={c.nombre} ayuda="Como lo conoces. Al llenar sus datos se cambia por el de su constancia." required />
       <div className="grid gap-4 sm:grid-cols-2">

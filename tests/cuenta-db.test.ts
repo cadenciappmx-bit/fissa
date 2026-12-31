@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import { afterAll, beforeEach, describe, expect, it } from "vitest";
-import { agregarServicio, agregarServiciosDePlantilla, confirmarServicio, crearVariante } from "@/lib/catalogo/cuenta";
+import { agregarServicio, agregarServicioPropio, agregarServiciosDePlantilla, confirmarServicio, crearVariante, SERVICIO_PROPIO } from "@/lib/catalogo/cuenta";
 import { decidir, type Confirmacion } from "@/lib/catalogo/decision";
 import { cambiarRespuesta, cerrarSolicitudServicio } from "@/lib/catalogo/revision";
 import { COBERTURA } from "@/lib/fiscal/cobertura";
@@ -53,68 +53,85 @@ describe.skipIf(!hayDb)("catálogo de la cuenta y expedientes de servicios", () 
   });
 
   it("variante: mismo concepto del catálogo, nombre y precio propios, misma confirmación", async () => {
-    await agregarServiciosDePlantilla(db, pro.id, "POD", indice);
-    const c = await concepto("C002");
-    await confirmarServicio(db, { profesionalId: pro.id, conceptoPersonalId: c.id, campo: "ordinario", valor: "si", indice, quien: "prueba" });
-    const v = await crearVariante(db, { profesionalId: pro.id, conceptoPersonalId: c.id, nombre: "Consulta a domicilio", precio: 900 });
-    expect(v).toMatchObject({ conceptoId: "C002", nombre: "Consulta a domicilio" });
+    const c = await agregarServicio(db, { profesionalId: pro.id, conceptoId: "C013", indice });
+    await confirmarServicio(db, { profesionalId: pro.id, conceptoPersonalId: c.id, campo: "incluida", valor: "no", indice, quien: "prueba" });
+    const v = await crearVariante(db, { profesionalId: pro.id, conceptoPersonalId: c.id, nombre: "Bioimpedancia completa", precio: 400 });
+    expect(v).toMatchObject({ conceptoId: "C013", nombre: "Bioimpedancia completa", confirmacion: expect.objectContaining({ incluida: "no" }) });
     expect(await decide(v.id)).toMatchObject({ ok: true, iva: "TASA_16" });
   });
 
   it("una respuesta inventada se rechaza", async () => {
-    await agregarServiciosDePlantilla(db, pro.id, "POD", indice);
-    const c = await concepto("C002");
-    await expect(confirmarServicio(db, { profesionalId: pro.id, conceptoPersonalId: c.id, campo: "ordinario", valor: "exento", indice, quien: "x" })).rejects.toThrow(/no válida/);
+    const c = await agregarServicio(db, { profesionalId: pro.id, conceptoId: "C013", indice });
+    await expect(confirmarServicio(db, { profesionalId: pro.id, conceptoPersonalId: c.id, campo: "incluida", valor: "tal vez", indice, quien: "x" })).rejects.toThrow(/no válida/);
     await expect(confirmarServicio(db, { profesionalId: pro.id, conceptoPersonalId: c.id, campo: "titulo", valor: "si", indice, quien: "x" })).rejects.toThrow(/no válida/);
-  });
-
-  it("pedir la exención abre un expediente; si no procede, se explica y se vuelve a preguntar", async () => {
+    // La atención ordinaria ya no se pregunta: si está en la lista y la ofrece, va con su clasificación
     await agregarServiciosDePlantilla(db, pro.id, "POD", indice);
-    const c = await concepto("C002");
-    await confirmarServicio(db, { profesionalId: pro.id, conceptoPersonalId: c.id, campo: "ordinario", valor: "exencion_solicitada", indice, quien: "x" });
-    expect((await decide(c.id)).ok).toBe(false);
-    const s = await db.solicitudRevision.findFirstOrThrow({ where: { profesionalId: pro.id } });
-    expect(s).toMatchObject({ tipo: "EXENCION", estado: "ABIERTA", conceptoId: "C002", responsable: expect.stringMatching(/Fissa/) });
-    // No se cierra con una resolución: una exención no se concede por cuestionario
-    await expect(
-      cerrarSolicitudServicio(db, { solicitudId: s.id, responsable: "admin", indice, cierre: { modo: "RESOLUCION", claveSat: "85121703", unidad: "E48", factor: "Exento", tasa: null, fundamento: "x", documento: "y", paraTodas: false, respuesta: "Exento por cuestionario." } }),
-    ).rejects.toThrow(/no se cierra con una resolución/);
-    await cerrarSolicitudServicio(db, { solicitudId: s.id, responsable: "admin", indice, cierre: { modo: "RESPUESTA", respuesta: "La atención podológica ordinaria lleva 16%: no procede la exención." } });
-    expect(await db.solicitudRevision.findUniqueOrThrow({ where: { id: s.id } })).toMatchObject({ estado: "RECHAZADA", resueltaPor: "admin" });
-    const d = await decide(c.id);
-    expect(d.ok).toBe(false);
-    if (!d.ok) expect(d.pregunta?.campo).toBe("ordinario");
-    expect(await db.bitacoraCatalogo.count({ where: { accion: "RESPUESTA" } })).toBe(1);
+    const consulta = await concepto("C002");
+    await expect(confirmarServicio(db, { profesionalId: pro.id, conceptoPersonalId: consulta.id, campo: "ordinario", valor: "si", indice, quien: "x" })).rejects.toThrow(/no válida/);
+    expect(await decide(consulta.id)).toMatchObject({ ok: true, iva: "TASA_16" });
   });
 
-  it("medición autónoma: el expediente se cierra con una resolución documentada que el motor reutiliza", async () => {
+  it("ninguna respuesta abre un expediente: «va dentro de la consulta» lo quita de la lista", async () => {
+    const c = await agregarServicio(db, { profesionalId: pro.id, conceptoId: "C013", indice });
+    const r = await confirmarServicio(db, { profesionalId: pro.id, conceptoPersonalId: c.id, campo: "incluida", valor: "si", indice, quien: "x" });
+    expect(r.quitado).toBe(true);
+    expect(await db.conceptoPersonal.findUniqueOrThrow({ where: { id: c.id } })).toMatchObject({ activo: false });
+    const limpieza = await agregarServicio(db, { profesionalId: pro.id, conceptoId: "C033", indice });
+    expect((await confirmarServicio(db, { profesionalId: pro.id, conceptoPersonalId: limpieza.id, campo: "independiente", valor: "no", indice, quien: "x" })).quitado).toBe(true);
+    const aparte = await agregarServicio(db, { profesionalId: pro.id, conceptoId: "C038", indice });
+    expect((await confirmarServicio(db, { profesionalId: pro.id, conceptoPersonalId: aparte.id, campo: "independiente", valor: "si", indice, quien: "x" })).quitado).toBe(false);
+    expect(await decide(aparte.id)).toMatchObject({ ok: true, iva: "TASA_16" });
+    expect(await db.solicitudRevision.count()).toBe(0);
+  });
+
+  it("la medición cobrada aparte queda lista al 16% sin esperar a Fissa", async () => {
     const c = await agregarServicio(db, { profesionalId: pro.id, conceptoId: "C013", indice });
     await confirmarServicio(db, { profesionalId: pro.id, conceptoPersonalId: c.id, campo: "incluida", valor: "no", indice, quien: "x" });
-    expect((await decide(c.id)).ok).toBe(false);
-    const s = await db.solicitudRevision.findFirstOrThrow({ where: { profesionalId: pro.id, tipo: "ALCANCE" } });
-    const cierre = { modo: "RESOLUCION" as const, claveSat: "85151600", unidad: "E48", factor: "Tasa" as const, tasa: 0.16, fundamento: "LIVA art. 1", documento: "Dictamen interno 1", paraTodas: false, respuesta: "Se cobra como estudio aparte al 16%." };
+    expect(await decide(c.id)).toMatchObject({ ok: true, claveSat: "85151600", iva: "TASA_16" });
+    expect(await db.solicitudRevision.count()).toBe(0);
+  });
+
+  it("un expediente anterior todavía se puede cerrar con una resolución documentada", async () => {
+    const c = await agregarServicio(db, { profesionalId: pro.id, conceptoId: "C013", indice });
+    await confirmarServicio(db, { profesionalId: pro.id, conceptoPersonalId: c.id, campo: "incluida", valor: "no", indice, quien: "x" });
+    const s = await db.solicitudRevision.create({
+      data: { profesionalId: pro.id, conceptoPersonalId: c.id, conceptoId: "C013", tipo: "ALCANCE", descripcion: c.nombre, motivo: "Expediente de una versión anterior.", responsable: "Revisión fiscal de Fissa", datos: { incluida: "no" } },
+    });
+    const cierre = { modo: "RESOLUCION" as const, claveSat: "85151601", unidad: "E48", factor: "Tasa" as const, tasa: 0.16, fundamento: "LIVA art. 1", documento: "Dictamen interno 1", paraTodas: false, respuesta: "Se cobra como programa de nutrición al 16%." };
     await expect(cerrarSolicitudServicio(db, { solicitudId: s.id, responsable: "admin", indice, cierre: { ...cierre, claveSat: "01010101" } })).rejects.toThrow(/genérica/);
     await expect(cerrarSolicitudServicio(db, { solicitudId: s.id, responsable: "admin", indice, cierre: { ...cierre, factor: "Exento", tasa: 0 } })).rejects.toThrow(/tasa 0/);
-    // Fechada antes del día con que decide la prueba: la resolución rige desde su fecha
     await cerrarSolicitudServicio(db, { solicitudId: s.id, responsable: "admin", indice, cierre, fecha: new Date("2026-12-01T18:00:00Z") });
-    expect(await decide(c.id)).toMatchObject({ ok: true, claveSat: "85151600", iva: "TASA_16" });
+    expect(await decide(c.id)).toMatchObject({ ok: true, claveSat: "85151601", iva: "TASA_16" });
     await expect(cerrarSolicitudServicio(db, { solicitudId: s.id, responsable: "admin", indice, cierre })).rejects.toThrow(/cerrado/);
   });
 
-  it("el profesional puede cambiar una respuesta que abrió expediente", async () => {
+  it("cambiar una respuesta que lo quitó lo regresa a la lista y vuelve a preguntar", async () => {
     const c = await agregarServicio(db, { profesionalId: pro.id, conceptoId: "C013", indice });
-    await confirmarServicio(db, { profesionalId: pro.id, conceptoPersonalId: c.id, campo: "incluida", valor: "no", indice, quien: "x" });
+    await confirmarServicio(db, { profesionalId: pro.id, conceptoPersonalId: c.id, campo: "incluida", valor: "si", indice, quien: "x" });
     await cambiarRespuesta(db, { profesionalId: pro.id, conceptoPersonalId: c.id, quien: "x" });
-    expect(await db.solicitudRevision.count({ where: { estado: "ABIERTA" } })).toBe(0);
+    expect(await db.conceptoPersonal.findUniqueOrThrow({ where: { id: c.id } })).toMatchObject({ activo: true });
     const d = await decide(c.id);
+    expect(d.ok).toBe(false);
     if (!d.ok) expect(d.pregunta?.campo).toBe("incluida");
   });
 
+  it("un servicio propio entra como «Otro servicio de salud» y queda listo al elegir qué lo describe", async () => {
+    await expect(agregarServicioPropio(db, { profesionalId: pro.id, nombre: "  ", indice })).rejects.toThrow(/cómo se llama/);
+    const c = await agregarServicioPropio(db, { profesionalId: pro.id, nombre: "Sesión de acupuntura", indice });
+    expect(c).toMatchObject({ conceptoId: SERVICIO_PROPIO, nombre: "Sesión de acupuntura", activo: true });
+    const antes = await decide(c.id);
+    expect(antes.ok).toBe(false);
+    if (!antes.ok) expect(antes.pregunta?.opciones.map((o) => o.valor)).toContain("85121705");
+    await confirmarServicio(db, { profesionalId: pro.id, conceptoPersonalId: c.id, campo: "clave", valor: "85121705", indice, quien: "x" });
+    expect(await decide(c.id)).toMatchObject({ ok: true, claveSat: "85121705", iva: "TASA_16" });
+    expect(await db.solicitudRevision.count()).toBe(0);
+  });
+
   it("otra cuenta no puede tocar los conceptos ajenos", async () => {
-    await agregarServiciosDePlantilla(db, pro.id, "POD", indice);
+    const c = await agregarServicio(db, { profesionalId: pro.id, conceptoId: "C013", indice });
     const otra = await crearProfesional(db, "EKU9003173C9");
-    const c = await concepto("C002");
-    await expect(confirmarServicio(db, { profesionalId: otra.id, conceptoPersonalId: c.id, campo: "ordinario", valor: "si", indice, quien: "x" })).rejects.toThrow();
+    await expect(confirmarServicio(db, { profesionalId: otra.id, conceptoPersonalId: c.id, campo: "incluida", valor: "si", indice, quien: "x" })).rejects.toThrow();
     await expect(cambiarRespuesta(db, { profesionalId: otra.id, conceptoPersonalId: c.id, quien: "x" })).rejects.toThrow();
   });
+
 });

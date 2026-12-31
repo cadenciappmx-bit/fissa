@@ -3,6 +3,7 @@
 import { useActionState } from "react";
 import { Aviso, Boton, Campo, Tarjeta } from "@/components/ui";
 import { guardarDatosFiscales, type Estado } from "../acciones";
+import { enviarSinReiniciar } from "@/components/enviar";
 
 const REGIMENES = [
   {
@@ -31,7 +32,7 @@ export function FormularioFiscal({
   const diasParaVencer = sellos?.diasParaVencer ?? null;
 
   return (
-    <form action={accion} className="space-y-4">
+    <form action={accion} onSubmit={enviarSinReiniciar(accion)} className="space-y-4">
       {estado.error && <Aviso tipo="error">{estado.error}</Aviso>}
       <Tarjeta className="space-y-4">
         <div>

@@ -4,11 +4,12 @@ import Link from "next/link";
 import { useActionState } from "react";
 import { Aviso, Boton, Campo } from "@/components/ui";
 import { aceptar, type EstadoAceptar } from "./acciones";
+import { enviarSinReiniciar } from "@/components/enviar";
 
 export function FormularioAceptar({ token, nombre, email }: { token: string; nombre: string; email: string }) {
   const [estado, accion, pendiente] = useActionState<EstadoAceptar, FormData>(aceptar, {});
   return (
-    <form action={accion} className="space-y-4">
+    <form action={accion} onSubmit={enviarSinReiniciar(accion)} className="space-y-4">
       <input type="hidden" name="token" value={token} />
       {estado.error && <Aviso tipo="error">{estado.error}</Aviso>}
       <Campo etiqueta="Correo" value={email} readOnly disabled />

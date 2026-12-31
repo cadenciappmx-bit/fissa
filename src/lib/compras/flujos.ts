@@ -62,13 +62,39 @@ export function rutaServicio(conceptoId: string, flujos: Flujos = FLUJOS): RutaS
   return flujos.servicios.find((s) => s.conceptos.includes(conceptoId));
 }
 
-/** Si alguna respuesta de la familia menciona por nombre lo que dice el texto (p. ej. «clotrimazol»). */
+/** Palabras de relleno en los nombres de las respuestas: no distinguen una de otra. */
+const RELLENO = new Set(["solo", "otro", "otra", "otros", "otras", "para", "listos", "listo", "comer", "como", "desde", "sobre", "clorhidrato", "nitrato"]);
+
+/** ¿La palabra de la respuesta aparece en el texto? Acepta plural y la misma raíz («vitamina» ~ «vitamínico»). */
+function aparece(palabra: string, tokens: string[]): boolean {
+  return tokens.some(
+    (t) =>
+      t === palabra ||
+      t === `${palabra}s` ||
+      t === `${palabra}es` ||
+      palabra === `${t}s` ||
+      palabra === `${t}es` ||
+      (palabra.length >= 6 && t.length >= 6 && palabra.slice(0, 6) === t.slice(0, 6)),
+  );
+}
+
+/**
+ * La respuesta de la familia que nombra lo que dice el texto (p. ej. «clotrimazol», «guantes», «avena»).
+ * Gana la que comparte más palabras con el texto; si dos empatan, no se sugiere ninguna (que elija el profesional).
+ */
 export function respuestaDeTexto(texto: string, f: Familia): Respuesta | undefined {
-  const t = ` ${plano(texto)} `;
-  const candidatas = f.respuestas.filter((r) => r.clave_candidata);
-  const exactas = candidatas.filter((r) => {
-    const palabras = plano(r.nombre).split(" ").filter((p) => p.length > 4 && !["clorhidrato", "nitrato"].includes(p));
-    return palabras.length > 0 && palabras.every((p) => t.includes(` ${p} `) || t.includes(` ${p}s `) || t.includes(` ${p}es `));
-  });
-  return exactas.length === 1 ? exactas[0] : undefined;
+  const tokens = plano(texto).split(" ").filter(Boolean);
+  const puntos = f.respuestas
+    .filter((r) => r.clave_candidata)
+    .map((r) => {
+      const palabras = plano(r.nombre).split(" ").filter((p) => p.length >= 4 && !RELLENO.has(p));
+      const hits = palabras.filter((p) => aparece(p, tokens)).length;
+      return { r, hits, todas: palabras.length > 0 && hits === palabras.length };
+    })
+    .filter((x) => x.hits > 0)
+    .sort((a, b) => Number(b.todas) - Number(a.todas) || b.hits - a.hits);
+  if (!puntos.length) return undefined;
+  const [primera, segunda] = puntos;
+  if (segunda && segunda.todas === primera.todas && segunda.hits === primera.hits) return undefined;
+  return primera.r;
 }

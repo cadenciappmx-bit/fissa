@@ -3,7 +3,7 @@
 // Requiere la app corriendo con FACTURACION_PROVEEDOR=facturapi y la llave Test, los datos de npm run db:sembrar y Mailpit.
 //   node tests/e2e/bloque-11.cjs
 const { chromium } = require('playwright');
-const { boton } = require('./facturar-ui.cjs');
+const { boton, elegirConsultorio } = require('./facturar-ui.cjs');
 const { Client } = require('pg');
 const B = process.env.BASE_URL ?? 'http://localhost:3000';
 const MAILPIT = process.env.MAILPIT_URL ?? 'http://localhost:8025';
@@ -42,6 +42,7 @@ const esperarCorreo = async (para, asunto) => {
     await p.getByLabel('Buscar paciente').fill('Cecilia');
     await p.getByRole('button', { name: /Cecilia/i }).first().click();
     await p.getByRole('radio', { name: 'Tarjeta de débito' }).click();
+    await elegirConsultorio(p);
     const folio = (await vista().innerText()).match(/Serie A, folio (\d+)/)[1];
     await boton(p).click();
     await p.waitForURL(/\?nueva=1$/, { timeout: 60_000 });

@@ -4,6 +4,7 @@ import { useActionState, useEffect, useState, useTransition } from "react";
 import { Aviso, Boton, Campo, Etiqueta, Tarjeta } from "@/components/ui";
 import type { CodigoPostal } from "@/lib/sat/codigos-postales";
 import { consultarCodigoPostal, guardarConsultorio, quitarConsultorio, terminarConsultorios, type Estado } from "../acciones";
+import { enviarSinReiniciar } from "@/components/enviar";
 
 type Zona = "GENERAL" | "FRONTERIZA_NORTE" | "FRONTERIZA_SUR";
 export type ConsultorioVista = {
@@ -154,7 +155,7 @@ function FormularioConsultorio({
 
   return (
     <Tarjeta>
-      <form action={accion} className="space-y-4">
+      <form action={accion} onSubmit={enviarSinReiniciar(accion)} className="space-y-4">
         <h3 className="font-semibold">{consultorio ? `Editar ${consultorio.nombre}` : "Nuevo consultorio"}</h3>
         {estado.error && <Aviso tipo="error">{estado.error}</Aviso>}
         {consultorio && <input type="hidden" name="id" value={consultorio.id} />}

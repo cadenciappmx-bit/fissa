@@ -1,16 +1,16 @@
 {
   "version_esquema": 1,
-  "edicion": "2026.12-v2",
+  "edicion": "2026.12-v3",
   "revision_origen": "2026-12-31",
   "publicacion": "BORRADOR",
   "conteos": {
     "Fuentes": 31,
-    "Profesiones": 17,
-    "Perfiles": 48,
-    "Maestro": 51,
+    "Profesiones": 18,
+    "Perfiles": 50,
+    "Maestro": 53,
     "Productos": 22,
-    "Plantillas": 94,
-    "Opciones": 141,
+    "Plantillas": 103,
+    "Opciones": 147,
     "Insumos": 2,
     "Reglas": 19
   },
@@ -240,6 +240,10 @@
       {
         "profesion_id": "AUD",
         "nombre": "Audiología"
+      },
+      {
+        "profesion_id": "OTR",
+        "nombre": "Otra profesión de la salud"
       }
     ],
     "Perfiles": [
@@ -576,12 +580,12 @@
       {
         "perfil_id": "F040",
         "descripcion": "Ultrasonido o rayos X",
-        "clave_sat": null,
+        "clave_sat": "85121807",
         "unidad_base": "E48",
-        "factor_base": "RESOLVER",
-        "tasa_base": null,
+        "factor_base": "Tasa",
+        "tasa_base": 0.16,
         "control": "ESTUDIO",
-        "descripcion_sat": null
+        "descripcion_sat": "Servicios de laboratorios de ultrasonido"
       },
       {
         "perfil_id": "F041",
@@ -722,6 +726,26 @@
         "tasa_base": 0.16,
         "control": "FICHA",
         "descripcion_sat": null
+      },
+      {
+        "perfil_id": "F055",
+        "descripcion": "Estudio o consulta de audiología",
+        "clave_sat": "85121700",
+        "unidad_base": "E48",
+        "factor_base": "Tasa",
+        "tasa_base": 0.16,
+        "control": "BASE",
+        "descripcion_sat": "Servicios de prestadores especialistas de servicios de salud"
+      },
+      {
+        "perfil_id": "F056",
+        "descripcion": "Otro servicio de salud",
+        "clave_sat": "85121700",
+        "unidad_base": "E48",
+        "factor_base": "Tasa",
+        "tasa_base": 0.16,
+        "control": "ALCANCE",
+        "descripcion_sat": "Servicios de prestadores especialistas de servicios de salud"
       }
     ],
     "Maestro": [
@@ -731,8 +755,8 @@
         "tipo": "SERVICIO",
         "perfil_id": "F002",
         "estado": "CONDICIONADO",
-        "revision": "SAT_EXCEPCION",
-        "accion": "Confirmar atención podológica ordinaria. Revisar con SAT si se pretende exentar.",
+        "revision": "NINGUNA",
+        "accion": "Si lo ofreces, es tu atención ordinaria y va al 16%. La exención de IVA es solo para actos que requieren título de médico (LIVA art. 15, fr. XIV).",
         "grupo_origen": "Podología",
         "fila_origen": 2,
         "confianza_origen": "Por verificar",
@@ -749,8 +773,8 @@
         "tipo": "SERVICIO",
         "perfil_id": "F002",
         "estado": "CONDICIONADO",
-        "revision": "SAT_EXCEPCION",
-        "accion": "Confirmar quiropodia independiente. Revisar si se plantea una exención.",
+        "revision": "NINGUNA",
+        "accion": "Si lo ofreces, es tu atención ordinaria y va al 16%. La exención de IVA es solo para actos que requieren título de médico (LIVA art. 15, fr. XIV).",
         "grupo_origen": "Podología",
         "fila_origen": 3,
         "confianza_origen": "Por verificar",
@@ -767,8 +791,8 @@
         "tipo": "SERVICIO",
         "perfil_id": "F002",
         "estado": "CONDICIONADO",
-        "revision": "SAT_EXCEPCION",
-        "accion": "Distinguir atención podológica de cirugía médica. Revisión si cambia el acto.",
+        "revision": "NINGUNA",
+        "accion": "Si lo ofreces, es tu atención ordinaria y va al 16%. La exención de IVA es solo para actos que requieren título de médico (LIVA art. 15, fr. XIV).",
         "grupo_origen": "Podología",
         "fila_origen": 4,
         "confianza_origen": "Por verificar",
@@ -785,8 +809,8 @@
         "tipo": "SERVICIO",
         "perfil_id": "F002",
         "estado": "CONDICIONADO",
-        "revision": "SAT_EXCEPCION",
-        "accion": "Identificar curación independiente e insumos incluidos. Revisar exención solicitada.",
+        "revision": "NINGUNA",
+        "accion": "Si lo ofreces, es tu atención ordinaria y va al 16%. La exención de IVA es solo para actos que requieren título de médico (LIVA art. 15, fr. XIV).",
         "grupo_origen": "Podología",
         "fila_origen": 5,
         "confianza_origen": "Por verificar",
@@ -910,18 +934,18 @@
         "nombre": "Medición de composición corporal",
         "tipo": "SERVICIO",
         "perfil_id": "F013",
-        "estado": "PENDIENTE",
-        "revision": "SAT_ALCANCE",
-        "accion": "Si se incluye en consulta, integrar. Para estudio autónomo, aclarar el alcance antes de emitir.",
+        "estado": "CONDICIONADO",
+        "revision": "NINGUNA",
+        "accion": "Si va dentro de la consulta, no se factura aparte. Si se cobra aparte, va al 16% con la clave de asuntos nutricionales.",
         "grupo_origen": "Nutrición",
         "fila_origen": 13,
-        "confianza_origen": "Por verificar",
+        "confianza_origen": "Confirmado",
         "fundamento": "LIVA arts. 1, fr. II, y 14, fr. I. La clave propuesta corresponde a una evaluación nutricional.",
         "fuente_id": "L010",
         "base_id": null,
         "nota_id": "L004",
         "sat_id": "L001",
-        "nota": "Confirmar con SAT si se cobra como estudio autónomo. Indicar técnica, tipo de informe y servicio facturado. Si forma parte de la consulta, incluirla en el concepto principal."
+        "nota": "Dentro de la consulta: se quita de la lista para no cobrarla dos veces. Cobrada aparte: 85151600 al 16%, igual que la consulta de nutrición (LIVA art. 1, fr. II)."
       },
       {
         "concepto_id": "C014",
@@ -1271,8 +1295,8 @@
         "tipo": "SERVICIO",
         "perfil_id": "F034",
         "estado": "CONDICIONADO",
-        "revision": "SAT_EXCEPCION",
-        "accion": "Confirmar examen independiente de optometría. Revisar con SAT si se pretende exentar.",
+        "revision": "NINGUNA",
+        "accion": "Si lo ofreces, es tu atención ordinaria y va al 16%. La exención de IVA es solo para actos que requieren título de médico (LIVA art. 15, fr. XIV).",
         "grupo_origen": "Optometría",
         "fila_origen": 34,
         "confianza_origen": "Por verificar",
@@ -1378,18 +1402,18 @@
         "nombre": "Ultrasonido o rayos X",
         "tipo": "SERVICIO",
         "perfil_id": "F040",
-        "estado": "PENDIENTE",
-        "revision": "SAT_ALCANCE",
-        "accion": "Definir estudio, emisor y alcance técnico o diagnóstico. Resolver la clasificación antes de emitir.",
+        "estado": "CONDICIONADO",
+        "revision": "NINGUNA",
+        "accion": "Elegir el estudio (clave) y qué se cobra: la toma técnica va al 16%; el diagnóstico médico de un médico persona física con título y cédula va exento.",
         "grupo_origen": "Imagenología",
         "fila_origen": 40,
-        "confianza_origen": "Por verificar",
+        "confianza_origen": "Confirmado",
         "fundamento": "LIVA arts. 1, fr. II, y 15, frs. XIV y XV. RLIVA art. 41. Toma técnica o gabinete mercantil ordinario al 16%. Diagnóstico que requiere título y factura el radiólogo persona física, exento.",
         "fuente_id": "L017",
         "base_id": "L002",
         "nota_id": "L004",
         "sat_id": "L001",
-        "nota": "Confirmar con SAT si el alcance o el emisor deja duda. 85121807 ultrasonido. 85121808 rayos X. Identificar si el cargo cubre diagnóstico médico o solo toma de imágenes."
+        "nota": "85121807 ultrasonido. 85121808 rayos X. Toma técnica: 16%. Diagnóstico o estudio completo interpretado por médico persona física con título y cédula: exento (LIVA art. 15, fr. XIV). Sin título de médico solo se factura la toma técnica."
       },
       {
         "concepto_id": "C041",
@@ -1642,6 +1666,42 @@
         "nota_id": "L001",
         "sat_id": "L001",
         "nota": "50202301 agua, 50202304 jugos, 50202306 refrescos y 50202309 bebidas deportivas. H87 por pieza o XPK por paquete."
+      },
+      {
+        "concepto_id": "C055",
+        "nombre": "Estudio o consulta de audiología",
+        "tipo": "SERVICIO",
+        "perfil_id": "F055",
+        "estado": "VALIDADO",
+        "revision": "NINGUNA",
+        "accion": "Confirmar que el servicio coincide con la descripción.",
+        "grupo_origen": "Audiología",
+        "fila_origen": 55,
+        "confianza_origen": "Confirmado",
+        "fundamento": "LIVA arts. 1, fr. II, y 14, fr. I. Servicio independiente al 16%; la exención del art. 15, fr. XIV es solo para actos que requieren título de médico.",
+        "fuente_id": "L010",
+        "base_id": "L002",
+        "nota_id": null,
+        "sat_id": "L001",
+        "nota": "Audiometría, timpanometría, valoración y adaptación de aparatos auditivos. 85121700: prestadores especialistas de servicios de salud. Si el audiólogo es médico, se registra como médico especialista."
+      },
+      {
+        "concepto_id": "C056",
+        "nombre": "Otro servicio de salud",
+        "tipo": "SERVICIO",
+        "perfil_id": "F056",
+        "estado": "CONDICIONADO",
+        "revision": "NINGUNA",
+        "accion": "Elegir qué describe mejor el servicio. Va al 16%: los actos que requieren título de médico se registran con la consulta médica.",
+        "grupo_origen": "Todas las profesiones",
+        "fila_origen": 56,
+        "confianza_origen": "Confirmado",
+        "fundamento": "LIVA arts. 1, fr. II, y 14, fr. I. La exención del art. 15, fr. XIV es solo para servicios que requieren título de médico.",
+        "fuente_id": "L010",
+        "base_id": "L002",
+        "nota_id": null,
+        "sat_id": "L001",
+        "nota": "Para servicios de salud que no tienen un concepto propio: acupuntura, quiropráctica, partería, homeopatía, valoraciones y otros. 85121700 por omisión; la clave específica la elige el profesional entre las candidatas."
       }
     ],
     "Productos": [
@@ -2118,31 +2178,31 @@
       {
         "profesion_id": "REH",
         "concepto_id": "C041",
-        "orden": 1,
+        "orden": 3,
         "origen": "ORIGEN"
       },
       {
         "profesion_id": "REH",
         "concepto_id": "C009",
-        "orden": 2,
+        "orden": 4,
         "origen": "SUGERIDA"
       },
       {
         "profesion_id": "REH",
         "concepto_id": "C007",
-        "orden": 3,
+        "orden": 5,
         "origen": "COMUN"
       },
       {
         "profesion_id": "AUD",
         "concepto_id": "C042",
-        "orden": 1,
+        "orden": 3,
         "origen": "ORIGEN"
       },
       {
         "profesion_id": "AUD",
         "concepto_id": "C007",
-        "orden": 2,
+        "orden": 4,
         "origen": "COMUN"
       },
       {
@@ -2226,7 +2286,7 @@
       {
         "profesion_id": "REH",
         "concepto_id": "C047",
-        "orden": 4,
+        "orden": 6,
         "origen": "SUGERIDA"
       },
       {
@@ -2250,7 +2310,7 @@
       {
         "profesion_id": "REH",
         "concepto_id": "C048",
-        "orden": 5,
+        "orden": 7,
         "origen": "SUGERIDA"
       },
       {
@@ -2292,7 +2352,7 @@
       {
         "profesion_id": "AUD",
         "concepto_id": "C051",
-        "orden": 3,
+        "orden": 5,
         "origen": "SUGERIDA"
       },
       {
@@ -2341,6 +2401,60 @@
         "profesion_id": "NUT",
         "concepto_id": "C054",
         "orden": 9,
+        "origen": "SUGERIDA"
+      },
+      {
+        "profesion_id": "REH",
+        "concepto_id": "C020",
+        "orden": 1,
+        "origen": "ORIGEN"
+      },
+      {
+        "profesion_id": "REH",
+        "concepto_id": "C021",
+        "orden": 2,
+        "origen": "SUGERIDA"
+      },
+      {
+        "profesion_id": "AUD",
+        "concepto_id": "C055",
+        "orden": 1,
+        "origen": "ORIGEN"
+      },
+      {
+        "profesion_id": "AUD",
+        "concepto_id": "C023",
+        "orden": 2,
+        "origen": "SUGERIDA"
+      },
+      {
+        "profesion_id": "OTR",
+        "concepto_id": "C056",
+        "orden": 1,
+        "origen": "ORIGEN"
+      },
+      {
+        "profesion_id": "OTR",
+        "concepto_id": "C007",
+        "orden": 2,
+        "origen": "COMUN"
+      },
+      {
+        "profesion_id": "OTR",
+        "concepto_id": "C045",
+        "orden": 3,
+        "origen": "SUGERIDA"
+      },
+      {
+        "profesion_id": "OTR",
+        "concepto_id": "C046",
+        "orden": 4,
+        "origen": "SUGERIDA"
+      },
+      {
+        "profesion_id": "OTR",
+        "concepto_id": "C052",
+        "orden": 5,
         "origen": "SUGERIDA"
       }
     ],
@@ -3189,6 +3303,42 @@
         "concepto_id": "C015",
         "clave_sat": "50131705",
         "descripcion_sat": "Proteína de suero de leche",
+        "uso": "CANDIDATA"
+      },
+      {
+        "concepto_id": "C056",
+        "clave_sat": "85121705",
+        "descripcion_sat": "Servicios de acupuntura",
+        "uso": "CANDIDATA"
+      },
+      {
+        "concepto_id": "C056",
+        "clave_sat": "85121706",
+        "descripcion_sat": "Servicios quiroprácticos",
+        "uso": "CANDIDATA"
+      },
+      {
+        "concepto_id": "C056",
+        "clave_sat": "85101602",
+        "descripcion_sat": "Servicios de obstetricia o de preparación para el parto",
+        "uso": "CANDIDATA"
+      },
+      {
+        "concepto_id": "C056",
+        "clave_sat": "85141700",
+        "descripcion_sat": "Práctica homeopática",
+        "uso": "CANDIDATA"
+      },
+      {
+        "concepto_id": "C056",
+        "clave_sat": "85122201",
+        "descripcion_sat": "Valoración del estado de salud individual",
+        "uso": "CANDIDATA"
+      },
+      {
+        "concepto_id": "C056",
+        "clave_sat": "85122100",
+        "descripcion_sat": "Servicios de rehabilitación",
         "uso": "CANDIDATA"
       }
     ],

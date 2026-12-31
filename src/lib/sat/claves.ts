@@ -145,6 +145,12 @@ const EQUIVALENTES: Record<string, string> = {
   termometros: "termometros medico",
   pupilentes: "lentes contacto",
   cubrebocas: "mascaras quirurgicas",
+  // Medicinas que en México se piden con otro nombre que el del catálogo del SAT
+  paracetamol: "acetaminofen",
+  aspirina: "acido acetilsalicilico",
+  ciprofloxacino: "ciprofloxacina",
+  amlodipino: "amlodipina",
+  butilhioscina: "butilbromuro hioscina",
 };
 
 /**
@@ -195,6 +201,8 @@ export function sugerirClaves(consulta: string, o: { ambito?: string; limite?: n
     if (c.clave.endsWith("00")) puntos -= 0.5; // mejor la clave específica que la clase
     if (p.veterinario && !paraAnimales) puntos -= 2; // lo de uso veterinario, solo si se pide
     puntos -= p.n * 0.05; // descripciones cortas: más directas
+    // «Coincide» solo si la descripción no agrega mucho más (una combinación de sustancias no coincide)
+    if (fuerte && p.n > buscadas.length + 3) fuerte = false;
     hallazgos.push({ c, puntos, completa, fuerte });
   }
   hallazgos.sort((a, b) => b.puntos - a.puntos || a.c.clave.localeCompare(b.c.clave));

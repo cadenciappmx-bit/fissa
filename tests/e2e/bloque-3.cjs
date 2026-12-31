@@ -54,15 +54,11 @@ const ok = (c, m) => { if (!c) throw new Error('FALLÓ: ' + m); console.log('✓
   ok(true, 'pregunta si vende productos');
   await p.check('input[name=vendeProductos][value=si]');
   ok(await p.getByText(/podrás traerlos de tus compras/).isVisible(), 'si vende productos, le explica que los trae de sus compras');
-  ok(await p.getByText('¿El servicio corresponde a la atención ordinaria descrita en tu perfil?').first().isVisible(), 'pregunta una vez por servicio, sin claves del SAT');
+  ok((await p.getByText('Una pregunta por servicio').count()) === 0, 'los servicios de podología no preguntan nada: si los ofrece, son su atención ordinaria');
   ok((await p.getByText(/85121703|E48/).count()) === 0, 'no muestra claves del SAT');
+  ok(await p.getByLabel('Precio de Consulta podológica').inputValue() === '600', 'un error no borra lo que escribió');
+  ok(await p.locator('select[name=titulo]').inputValue() === 'OTRO', 'el título guardado se sigue viendo');
   await p.screenshot({ path: out + 'alta-1.png', fullPage: true });
-  const antes = await p.getByRole('button', { name: 'Sí, es mi atención ordinaria' }).count();
-  await p.getByRole('button', { name: 'Sí, es mi atención ordinaria' }).first().click();
-  await p.waitForFunction((n) => [...document.querySelectorAll('button')].filter((b) => b.textContent === 'Sí, es mi atención ordinaria').length === n - 1, antes);
-  ok(true, 'la respuesta se guarda una vez y esa pregunta ya no aparece');
-  await p.check('input[name=vendeProductos][value=si]');
-  await p.getByLabel('Precio de Consulta podológica').fill('600');
   await p.click('text=Guardar y seguir');
   await p.waitForURL(B + '/app/alta/consultorios');
   ok(true, 'paso 1 guardado, pasa a consultorios');

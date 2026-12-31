@@ -6,6 +6,7 @@ import type { PreguntaServicio } from "@/lib/catalogo/decision";
 import type { Profesion } from "@/lib/profesiones";
 import { PreguntaDeServicio } from "../../catalogo/formulario";
 import { guardarPerfil, guardarServicios, type Estado } from "../acciones";
+import { enviarSinReiniciar } from "@/components/enviar";
 
 const TITULOS = [
   { valor: "MEDICO", texto: "Médico(a) con título" },
@@ -18,7 +19,7 @@ export function FormularioPerfil({ profesiones, actual, titulo, cedula }: { prof
   const [estado, accion, pendiente] = useActionState<Estado, FormData>(guardarPerfil, {});
   return (
     <Tarjeta>
-      <form action={accion} className="space-y-4">
+      <form action={accion} onSubmit={enviarSinReiniciar(accion)} className="space-y-4">
         <div>
           <h2 className="titulo-seccion">Tu profesión</h2>
           <p className="text-sm text-gris">Con tu profesión te proponemos tus servicios. Tu título y cédula deciden si un servicio puede ir exento.</p>
@@ -65,10 +66,17 @@ type Servicio = {
 export function FormularioServicios(props: { precioConIva: boolean; vendeProductos: boolean | null; productosSugeridos: string[]; servicios: Servicio[] }) {
   const [estado, accion, pendiente] = useActionState<Estado, FormData>(guardarServicios, {});
   const [activos, setActivos] = useState<Record<string, boolean>>(Object.fromEntries(props.servicios.map((s) => [s.id, s.activo])));
+  // Si una respuesta quitó un servicio de la lista (va dentro de la consulta), la casilla lo refleja
+  const [previos, setPrevios] = useState(props.servicios);
+  if (previos !== props.servicios) {
+    const cambiados = props.servicios.filter((s) => previos.find((p) => p.id === s.id)?.activo !== s.activo);
+    setPrevios(props.servicios);
+    if (cambiados.length) setActivos({ ...activos, ...Object.fromEntries(cambiados.map((s) => [s.id, s.activo])) });
+  }
   const [vende, setVende] = useState<string>(props.vendeProductos === null ? "" : props.vendeProductos ? "si" : "no");
   return (
     <div className="space-y-4">
-      <form id="servicios" action={accion} className="space-y-4">
+      <form id="servicios" action={accion} onSubmit={enviarSinReiniciar(accion)} className="space-y-4">
         <Tarjeta>
           <h2 className="titulo-seccion">Tus servicios</h2>
           <p className="mt-1 text-sm text-gris">Pon tus precios y quita lo que no ofreces. La clave y el IVA los pone Fissa; solo te preguntamos lo que haga falta, una vez.</p>
@@ -140,7 +148,7 @@ export function FormularioServicios(props: { precioConIva: boolean; vendeProduct
             .map((s) => (
               <div key={s.id} className="space-y-1">
                 <p className="text-sm font-medium text-gris">{s.nombre}</p>
-                <PreguntaDeServicio id={s.id} pregunta={s.pregunta!} />
+                <PreguntaDeServicio key={s.pregunta!.campo} id={s.id} pregunta={s.pregunta!} />
               </div>
             ))}
         </Tarjeta>

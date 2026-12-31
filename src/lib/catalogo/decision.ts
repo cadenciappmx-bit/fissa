@@ -99,11 +99,6 @@ export type Decision =
       porque: string[];
     };
 
-const SI_NO = [
-  { etiqueta: "Sí", valor: "si" },
-  { etiqueta: "No", valor: "no" },
-];
-
 const hrefConcepto = (id: string) => `/app/catalogo?resolver=${id}`;
 const hrefArticulo = (id: string) => `/app/productos/${id}`;
 
@@ -120,29 +115,50 @@ export function ivaDeFactor(factor: string, tasa: number | null): IvaBase | null
 export function preguntaDeServicio(indice: IndiceCatalogo, conceptoId: string, control: string): PreguntaServicio | null {
   const ruta = rutaServicio(conceptoId);
   switch (control) {
-    case "ACTO_ORDINARIO":
+    // ACTO_ORDINARIO y TERRITORIO no preguntan: si está en tu lista y lo ofreces, es tu atención
+    // ordinaria; y una consulta en línea la das desde México aunque el paciente esté fuera (LIVA art. 16).
+    case "MEDICION":
       return {
-        campo: "ordinario",
-        texto: ruta?.pregunta ?? "¿El servicio corresponde a la atención ordinaria descrita en tu perfil?",
-        ayuda: "Es la atención que das normalmente en tu consultorio. Si quieres facturarla exenta, Fissa lo revisa con el SAT.",
+        campo: "incluida",
+        texto: ruta?.pregunta ?? "¿La medición está incluida en la consulta?",
+        ayuda: "Si va dentro de la consulta, la quitamos de tu lista para no cobrarla dos veces.",
         opciones: [
-          { etiqueta: "Sí, es mi atención ordinaria", valor: "si" },
-          { etiqueta: "No, es otro tipo de acto", valor: "no" },
-          { etiqueta: "Quiero facturarla exenta", valor: "exencion_solicitada" },
+          { etiqueta: "Sí, va dentro de la consulta", valor: "si" },
+          { etiqueta: "No, la cobro aparte", valor: "no" },
         ],
       };
-    case "MEDICION":
-      return { campo: "incluida", texto: ruta?.pregunta ?? "¿La medición está incluida en la consulta?", opciones: [{ etiqueta: "Sí, va dentro de la consulta", valor: "si" }, { etiqueta: "No, la cobro aparte", valor: "no" }] };
-    case "TERRITORIO":
-      return { campo: "territorio", texto: "¿Tu paciente recibe la consulta en línea estando en México?", ayuda: "Si está en el extranjero el trato es otro.", opciones: SI_NO };
     case "ACTO_MEDICO":
     case "ESPECIALIDAD":
     case "ODONTOLOGIA":
-      return { campo: "prestador", texto: "¿Tú das la consulta y tú mismo la facturas?", ayuda: "Si la da otra persona o la cobra una clínica, el trato cambia.", opciones: SI_NO };
+      return {
+        campo: "prestador",
+        texto: "¿Tú das la consulta y tú mismo la facturas?",
+        ayuda: "Si la da otra persona o la cobra una clínica, la factura quien la da o la clínica, no tú.",
+        opciones: [
+          { etiqueta: "Sí", valor: "si" },
+          { etiqueta: "No, la factura otra persona o una clínica", valor: "no" },
+        ],
+      };
     case "HIGIENISTA":
-      return { campo: "independiente", texto: "¿La limpieza la cobras como servicio aparte de una consulta dental?", opciones: SI_NO };
+      return {
+        campo: "independiente",
+        texto: "¿La limpieza la cobras como servicio aparte de una consulta dental?",
+        ayuda: "Si va dentro de la consulta, la quitamos de tu lista para no cobrarla dos veces.",
+        opciones: [
+          { etiqueta: "Sí, la cobro aparte", valor: "si" },
+          { etiqueta: "No, va dentro de la consulta", valor: "no" },
+        ],
+      };
     case "LAB_PRIVADO":
-      return { campo: "independiente", texto: "¿Es un laboratorio privado y el estudio se cobra por separado?", opciones: SI_NO };
+      return {
+        campo: "independiente",
+        texto: "¿Cobras este estudio por separado?",
+        ayuda: "Si va dentro de otro servicio, lo quitamos de tu lista para no cobrarlo dos veces.",
+        opciones: [
+          { etiqueta: "Sí, lo cobro aparte", valor: "si" },
+          { etiqueta: "No, va dentro de otro servicio", valor: "no" },
+        ],
+      };
     case "ALCANCE": {
       const perfil = indice.perfilDe(conceptoId);
       const opciones = indice.opciones(conceptoId).filter((o) => o.uso === "CANDIDATA");
@@ -240,10 +256,10 @@ export function decidir(args: {
       case "BASE":
         break;
       case "ACTO_ORDINARIO":
-        if (!conf.ordinario) return pedir("Confirma una vez cómo das este servicio.");
-        if (conf.ordinario === "no") return bloqueo("No es tu atención ordinaria: hay que reclasificarlo por el acto y quién lo factura.", [{ tipo: "REVISION", texto: "Fissa lo reclasifica y te avisa.", href: hrefConcepto(c.id) }]);
-        if (conf.ordinario === "exencion_solicitada") return bloqueo("Pediste facturarlo exento: eso lo revisa Fissa con el criterio del SAT. Una respuesta tuya no basta para aplicar una exención.", [{ tipo: "REVISION", texto: "Expediente abierto: te avisamos al resolverlo. Mientras, puedes facturarlo como atención ordinaria.", href: hrefConcepto(c.id) }]);
-        porque.push("Confirmaste que es tu atención ordinaria: se usa la clasificación ordinaria sin pedir confirmación al SAT.");
+        // Respuestas de ediciones anteriores: «no es este servicio» lo quita; pedir exención no la aplica
+        if (conf.ordinario === "no") return bloqueo("Dijiste que no es este servicio: no lo pongas en tus facturas.", [{ tipo: "QUITAR", texto: "Desmarca «Lo ofrezco» y agrega el servicio que sí cobras." }]);
+        if (conf.ordinario === "exencion_solicitada") avisos.push({ regla: "CATALOGO", texto: "La exención de IVA es solo para actos que requieren título de médico (LIVA art. 15, fr. XIV): este servicio va al 16%." });
+        porque.push("Lo ofreces como parte de tu profesión: es tu atención ordinaria y va con la clasificación ordinaria del catálogo.");
         break;
       case "ALCANCE":
         if (!conf.clave) return pedir("Falta decir qué describe mejor lo que cobras.");
@@ -259,7 +275,7 @@ export function decidir(args: {
         if (!emisor.cedula) faltan.push({ tipo: "PERFIL", texto: "Agrega tu cédula profesional en tu perfil.", href: "/app/alta/profesion" });
         if (faltan.length) return bloqueo("Para facturarlo exento faltan datos de tu título.", faltan);
         if (!conf.prestador) return pedir("Confirma una vez quién da y quién factura el servicio.");
-        if (conf.prestador !== "si") return bloqueo("Si otra persona lo presta o una clínica lo cobra, el trato cambia.", [{ tipo: "REVISION", texto: "Fissa lo reclasifica y te avisa.", href: hrefConcepto(c.id) }]);
+        if (conf.prestador !== "si") return bloqueo("Si la da otra persona o la cobra una clínica, no la facturas tú: la factura quien la da, con su título, o la clínica.", [{ tipo: "QUITAR", texto: "La quitamos de tu lista. Si te equivocaste, cambia tu respuesta." }]);
         if (perfil.control === "ESPECIALIDAD") {
           const opciones = indice.opciones(cat.concepto_id).filter((o) => o.uso === "CANDIDATA");
           if (!conf.clave || !opciones.some((o) => o.clave_sat === conf.clave)) {
@@ -272,22 +288,22 @@ export function decidir(args: {
         break;
       }
       case "TERRITORIO":
-        if (!conf.territorio) return pedir("Confirma dónde recibe la consulta tu paciente.");
-        if (conf.territorio !== "si") return bloqueo("Un servicio prestado a alguien en el extranjero tiene otro trato.", [{ tipo: "REVISION", texto: "Fissa lo revisa y te avisa.", href: hrefConcepto(c.id) }]);
+        porque.push("La consulta la das desde México, aunque tu paciente esté en otro lugar: va al 16% (LIVA art. 16).");
         break;
       case "HIGIENISTA":
       case "LAB_PRIVADO":
         if (!conf.independiente) return pedir("Confirma una vez cómo cobras este servicio.");
-        if (conf.independiente !== "si") return bloqueo("Si va dentro de otro servicio, no se factura aparte.", [{ tipo: "QUITAR", texto: "Inclúyelo en el precio del servicio principal." }]);
+        if (conf.independiente !== "si") return bloqueo("Va dentro de otro servicio: no se cobra en un renglón aparte.", [{ tipo: "QUITAR", texto: "Ya está en el precio del servicio principal: lo quitamos de tu lista." }]);
         break;
       case "MEDICION": {
         if (!conf.incluida) return pedir("Di si la medición va dentro de la consulta.");
-        if (conf.incluida === "si") return bloqueo("La medición va dentro de tu consulta: no se cobra en un renglón aparte.", [{ tipo: "QUITAR", texto: "Quítala de la factura: ya está en el precio de la consulta." }]);
+        if (conf.incluida === "si") return bloqueo("La medición va dentro de tu consulta: no se cobra en un renglón aparte.", [{ tipo: "QUITAR", texto: "Ya está en el precio de la consulta: la quitamos de tu lista." }]);
         const r = resolucionVigente(args.resoluciones, cat.concepto_id, "AUTONOMO", args.profesionalId, fecha);
-        if (!r) return bloqueo("Cobrar la medición como estudio aparte necesita una resolución documentada de su alcance.", [{ tipo: "REVISION", texto: "Expediente abierto: Fissa documenta la técnica y el informe y te avisa.", href: hrefConcepto(c.id) }]);
-        ({ clave, unidad, factor, tasa } = { clave: r.claveSat, unidad: r.unidad, factor: r.factor, tasa: r.tasa });
-        decision.resolucion = { id: r.id, documento: r.documento, version: r.version };
-        porque.push(`Resolución documentada ${r.documento}.`);
+        if (r) {
+          ({ clave, unidad, factor, tasa } = { clave: r.claveSat, unidad: r.unidad, factor: r.factor, tasa: r.tasa });
+          decision.resolucion = { id: r.id, documento: r.documento, version: r.version };
+          porque.push(`Resolución documentada ${r.documento}.`);
+        } else porque.push("La cobras aparte: va con la clave de asuntos nutricionales y al 16%, como tu consulta.");
         break;
       }
       case "ESTUDIO": {
@@ -295,10 +311,29 @@ export function decidir(args: {
         if (!conf.alcance) return pedir("Falta saber qué se cobra.", preguntaAlcanceEstudio());
         const supuesto = `${conf.estudio.toUpperCase()}:${conf.alcance}`;
         const r = resolucionVigente(args.resoluciones, cat.concepto_id, supuesto, args.profesionalId, fecha);
-        if (!r) return bloqueo("Este estudio necesita una resolución documentada del alcance, el prestador y el emisor.", [{ tipo: "REVISION", texto: "Expediente abierto: Fissa lo resuelve y te avisa. Si cobras toma técnica y diagnóstico, puede ir en renglones separados.", href: hrefConcepto(c.id) }]);
-        ({ clave, unidad, factor, tasa } = { clave: r.claveSat, unidad: r.unidad, factor: r.factor, tasa: r.tasa });
-        decision.resolucion = { id: r.id, documento: r.documento, version: r.version, supuesto };
-        porque.push(`Resolución documentada ${r.documento} para ${supuesto}.`);
+        if (r) {
+          ({ clave, unidad, factor, tasa } = { clave: r.claveSat, unidad: r.unidad, factor: r.factor, tasa: r.tasa });
+          decision.resolucion = { id: r.id, documento: r.documento, version: r.version, supuesto };
+          porque.push(`Resolución documentada ${r.documento} para ${supuesto}.`);
+          break;
+        }
+        const claveEstudio = rutaServicio(cat.concepto_id)?.estudios?.[conf.estudio];
+        if (!claveEstudio) return pedir("Elige otra vez qué estudio es.");
+        clave = claveEstudio;
+        decision.estudio = supuesto;
+        if (conf.alcance === "TOMA_TECNICA") {
+          ({ factor, tasa } = { factor: "Tasa", tasa: 0.16 });
+          porque.push("Cobras solo la toma técnica: va al 16%.");
+          break;
+        }
+        // El diagnóstico médico (solo o con la toma) lo da un médico con título: va exento
+        const faltan: Faltante[] = [];
+        if (emisor.titulo !== "MEDICO") faltan.push({ tipo: "PERFIL", texto: "El diagnóstico médico pide título de médico: regístralo en tu perfil, o cambia tu respuesta a «Solo la toma técnica».", href: "/app/alta/profesion" });
+        if (!emisor.cedula) faltan.push({ tipo: "PERFIL", texto: "Agrega tu cédula profesional en tu perfil.", href: "/app/alta/profesion" });
+        if (faltan.length) return bloqueo("Para facturar el diagnóstico médico faltan datos de tu título.", faltan);
+        ({ factor, tasa } = { factor: "Exento", tasa: null });
+        reglas.push("R012");
+        porque.push("El diagnóstico lo das tú como médico con título y cédula: va exento (LIVA art. 15, fr. XIV).");
         break;
       }
       default:

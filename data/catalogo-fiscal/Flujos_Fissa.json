@@ -1,5 +1,5 @@
 {
-  "edicion_base": "2026.12-v2",
+  "edicion_base": "2026.12-v3",
   "modo": "SOLO_CANDIDATAS",
   "familias": [
     {
@@ -332,7 +332,7 @@
       "pregunta": "¿Qué recibe el cliente?",
       "respuestas": [
         {
-          "nombre": "Anteojos completos",
+          "nombre": "Anteojos o lentes graduados completos",
           "clave_candidata": "42142901"
         },
         {
@@ -340,7 +340,7 @@
           "clave_candidata": "42142902"
         },
         {
-          "nombre": "Solo montura",
+          "nombre": "Solo montura o armazón",
           "clave_candidata": "42142903"
         },
         {
@@ -1089,16 +1089,15 @@
       ],
       "pregunta": "¿El servicio corresponde a la atención ordinaria descrita en tu perfil?",
       "si": "COMPROBAR_PERFIL_Y_ACTO",
-      "no": "RECLASIFICAR_POR_ACTO_Y_EMISOR",
-      "exencion_solicitada": "REVISION_SAT_EXCEPCION"
+      "no": "QUITAR_DE_LA_LISTA"
     },
     {
       "conceptos": [
         "C013"
       ],
       "pregunta": "¿La medición está incluida en la consulta?",
-      "si": "INTEGRAR_SIN_DUPLICAR",
-      "no": "DOCUMENTAR_TECNICA_E_INFORME_Y_REVISAR_ALCANCE"
+      "si": "QUITAR_DE_LA_LISTA",
+      "no": "FACTURAR_AL_16"
     },
     {
       "conceptos": [
@@ -1111,8 +1110,8 @@
       },
       "acciones": [
         "IDENTIFICAR_ESTUDIO",
-        "VALIDAR_ALCANCE_PRESTADOR_Y_EMISOR",
-        "EXIGIR_RESOLUCION_DOCUMENTADA",
+        "TOMA_TECNICA_16",
+        "DIAGNOSTICO_MEDICO_EXENTO_CON_TITULO",
         "SEPARAR_SI_PROCEDE"
       ]
     }

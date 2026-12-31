@@ -12,10 +12,10 @@ import { clientePruebas, crearProfesional, hayDb, vaciar } from "./ayuda/db";
 const copia = () => structuredClone(archivo);
 
 describe("validación del archivo del catálogo", () => {
-  it("la edición 2026.12-v2 es válida y sus conteos cuadran", () => {
+  it("la edición 2026.12-v3 es válida y sus conteos cuadran", () => {
     const v = validarArchivo(archivo);
     expect(v.errores).toEqual([]);
-    expect(archivo.conteos).toEqual({ Fuentes: 31, Profesiones: 17, Perfiles: 48, Maestro: 51, Productos: 22, Plantillas: 94, Opciones: 141, Insumos: 2, Reglas: 19 });
+    expect(archivo.conteos).toEqual({ Fuentes: 31, Profesiones: 18, Perfiles: 50, Maestro: 53, Productos: 22, Plantillas: 103, Opciones: 147, Insumos: 2, Reglas: 19 });
   });
   it("una referencia rota se reporta con hoja, ID y campo", () => {
     const a = copia();
@@ -73,12 +73,12 @@ describe.skipIf(!hayDb)("importación y ediciones en PostgreSQL", () => {
   it("importa con los conteos del archivo y la segunda vez no cambia nada", async () => {
     const r1 = await importarEdicion(db, archivo, { usuario: "prueba" });
     expect(r1.resultado).toBe("importada");
-    expect(await db.catConcepto.count()).toBe(51);
-    expect(await db.catPlantilla.count()).toBe(94);
+    expect(await db.catConcepto.count()).toBe(53);
+    expect(await db.catPlantilla.count()).toBe(103);
     expect(await db.catRegla.count()).toBe(19);
     const r2 = await importarEdicion(db, archivo, { usuario: "prueba" });
     expect(r2.resultado).toBe("sin-cambios");
-    expect(await db.catConcepto.count()).toBe(51);
+    expect(await db.catConcepto.count()).toBe(53);
     expect(await db.bitacoraCatalogo.count({ where: { accion: "IMPORTAR" } })).toBe(1);
     const cargados = await cargarDatos(db, r1.edicionId);
     for (const k of Object.keys(archivo.datos) as (keyof typeof cargados)[]) expect(cargados[k], k).toEqual(archivo.datos[k]);
@@ -129,12 +129,12 @@ describe.skipIf(!hayDb)("importación y ediciones en PostgreSQL", () => {
     });
 
     const nueva = copia();
-    nueva.edicion = "2026.12-v3";
+    nueva.edicion = "2026.12-v4";
     nueva.datos.Maestro.find((c) => c.concepto_id === "C002")!.nota = "Nota revisada en la v3";
     const r = await importarEdicion(db, nueva, { usuario: "prueba" });
     expect(r.resultado === "importada" && r.contraAnterior?.total).toBe(1);
     await publicarEdicion(db, nueva.edicion, { vigenteDesde: new Date("2026-12-20T06:00:00Z"), aprobadaPor: "admin@fissa.local" });
-    expect((await edicionVigente(db, new Date("2026-12-28")))?.edicion).toBe("2026.12-v3");
+    expect((await edicionVigente(db, new Date("2026-12-28")))?.edicion).toBe("2026.12-v4");
     expect((await edicionVigente(db, new Date("2026-12-10")))?.edicion).toBe(archivo.edicion);
 
     const mios = await db.conceptoPersonal.findMany({ where: { profesionalId: pro.id }, orderBy: { nombre: "asc" } });
@@ -143,13 +143,13 @@ describe.skipIf(!hayDb)("importación y ediciones en PostgreSQL", () => {
       ["Consulta podológica a domicilio", 900, false],
       ["Quiropodia", null, false],
     ]);
-    const v2 = crearIndice("2026.12-v3", await cargarDatos(db, (await db.edicionCatalogo.findUniqueOrThrow({ where: { edicion: "2026.12-v3" } })).id));
+    const v2 = crearIndice("2026.12-v4", await cargarDatos(db, (await db.edicionCatalogo.findUniqueOrThrow({ where: { edicion: "2026.12-v4" } })).id));
     for (const c of mios.filter((x) => x.conceptoId === "C002")) {
       expect(decidir({ indice: v2, profesionalId: pro.id, emisor: { titulo: "OTRO", cedula: null }, concepto: { id: c.id, nombre: c.nombre, conceptoId: c.conceptoId, confirmacion: c.confirmacion as never, articulo: null }, resoluciones: [], fecha: new Date() })).toMatchObject({ ok: true, iva: "TASA_16" });
     }
     const historial = await db.conceptoFactura.findUniqueOrThrow({ where: { id: conceptoFactura.renglones[0].id } });
     expect(historial).toMatchObject({ edicion: archivo.edicion, claveSat: "85121703", conceptoRef: "C002" });
-    expect(await db.catConcepto.count()).toBe(102); // nunca se borra la edición anterior
+    expect(await db.catConcepto.count()).toBe(106); // nunca se borra la edición anterior
     expect(await db.conceptoPersonal.count({ where: { profesionalId: otro.id } })).toBe(1);
   });
 });

@@ -32,16 +32,15 @@ export type CasoConcepto = {
   esperado: Esperado;
 };
 
-const ord: Confirmacion = { ordinario: "si" };
 const prestador: Confirmacion = { prestador: "si" };
 
 /** Caso principal de cada concepto: cómo se factura de ordinario. */
 export const CASOS_CONCEPTOS: CasoConcepto[] = [
-  // Podología (ACTO_ORDINARIO: se confirma una vez que es la atención ordinaria → 16%)
-  { conceptoId: "C002", caso: "Podólogo confirma que es su atención ordinaria", emisor: "podologo", confirmacion: ord, esperado: { emite: true, clave: "85121703", unidad: "E48", iva: "TASA_16" } },
-  { conceptoId: "C003", caso: "Quiropodia como atención ordinaria", emisor: "podologo", confirmacion: ord, esperado: { emite: true, clave: "85121703", unidad: "E48", iva: "TASA_16" } },
-  { conceptoId: "C004", caso: "Uña encarnada como atención ordinaria", emisor: "podologo", confirmacion: ord, esperado: { emite: true, clave: "85121703", unidad: "E48", iva: "TASA_16" } },
-  { conceptoId: "C005", caso: "Curación de pie diabético como atención ordinaria", emisor: "podologo", confirmacion: ord, esperado: { emite: true, clave: "85121703", unidad: "E48", iva: "TASA_16" } },
+  // Podología (ACTO_ORDINARIO: si lo ofrece es su atención ordinaria → 16%, sin preguntar)
+  { conceptoId: "C002", caso: "Consulta podológica que ofrece: atención ordinaria al 16%", emisor: "podologo", esperado: { emite: true, clave: "85121703", unidad: "E48", iva: "TASA_16" } },
+  { conceptoId: "C003", caso: "Quiropodia como atención ordinaria", emisor: "podologo", esperado: { emite: true, clave: "85121703", unidad: "E48", iva: "TASA_16" } },
+  { conceptoId: "C004", caso: "Uña encarnada como atención ordinaria", emisor: "podologo", esperado: { emite: true, clave: "85121703", unidad: "E48", iva: "TASA_16" } },
+  { conceptoId: "C005", caso: "Curación de pie diabético como atención ordinaria", emisor: "podologo", esperado: { emite: true, clave: "85121703", unidad: "E48", iva: "TASA_16" } },
   // Productos: el artículo identificado da clave y unidad; la hoja, el IVA
   { conceptoId: "C007", caso: "Clotrimazol en crema vendido aparte", emisor: "podologo", articulo: { claveSat: "51101805", unidad: "XTU", descripcion: "Clotrimazol crema 20 g" }, esperado: { emite: true, clave: "51101805", unidad: "XTU", iva: "TASA_0" } },
   { conceptoId: "C008", caso: "Crema hidratante para pies", emisor: "podologo", articulo: { claveSat: "53131614", unidad: "XTU", descripcion: "Crema de urea para pies" }, esperado: { emite: true, clave: "53131614", unidad: "XTU", iva: "TASA_16" } },
@@ -50,15 +49,8 @@ export const CASOS_CONCEPTOS: CasoConcepto[] = [
   // Nutrición
   { conceptoId: "C011", caso: "Consulta de nutrición", emisor: "nutriologo", esperado: { emite: true, clave: "85151600", unidad: "E48", iva: "TASA_16" } },
   { conceptoId: "C012", caso: "Plan de alimentación descrito como programación de la nutrición", emisor: "nutriologo", confirmacion: { clave: "85151601" }, esperado: { emite: true, clave: "85151601", unidad: "E48", iva: "TASA_16" } },
-  {
-    conceptoId: "C013",
-    caso: "Medición cobrada aparte, con resolución documentada por administración",
-    emisor: "nutriologo",
-    confirmacion: { incluida: "no" },
-    resolucion: { supuesto: "AUTONOMO", claveSat: "85151600", unidad: "E48", factor: "Tasa", tasa: 0.16, documento: "Resolución de prueba M-1" },
-    esperado: { emite: true, clave: "85151600", unidad: "E48", iva: "TASA_16" },
-  },
-  { conceptoId: "C014", caso: "Consulta en línea a paciente en México", emisor: "nutriologo", confirmacion: { territorio: "si" }, esperado: { emite: true, clave: "85151600", unidad: "E48", iva: "TASA_16" } },
+  { conceptoId: "C013", caso: "Medición cobrada aparte: asuntos nutricionales al 16%, como la consulta", emisor: "nutriologo", confirmacion: { incluida: "no" }, esperado: { emite: true, clave: "85151600", unidad: "E48", iva: "TASA_16" } },
+  { conceptoId: "C014", caso: "Consulta en línea: la da desde México, va al 16% (LIVA art. 16)", emisor: "nutriologo", esperado: { emite: true, clave: "85151600", unidad: "E48", iva: "TASA_16" } },
   { conceptoId: "C015", caso: "Suplemento vitamínico: no es medicina ni alimento, va al 16%", emisor: "nutriologo", articulo: { claveSat: "51191905", unidad: "XBX", descripcion: "Multivitamínico 30 tabletas" }, esperado: { emite: true, clave: "51191905", unidad: "XBX", iva: "TASA_16" } },
   { conceptoId: "C016", caso: "Plátano por kilo: alimento sin preparar al 0%", emisor: "nutriologo", articulo: { claveSat: "50307025", unidad: "KGM", descripcion: "Plátano" }, esperado: { emite: true, clave: "50307025", unidad: "KGM", iva: "TASA_0" } },
   // Psicología y terapias (gravadas al 16%)
@@ -81,21 +73,14 @@ export const CASOS_CONCEPTOS: CasoConcepto[] = [
   { conceptoId: "C032", caso: "Cirugía maxilofacial", emisor: "dentista", confirmacion: prestador, esperado: { emite: true, clave: "85122004", unidad: "E48", iva: "EXENTO", regla: "R012" } },
   { conceptoId: "C033", caso: "Limpieza de higienista cobrada aparte: 16%", emisor: "otro", confirmacion: { independiente: "si" }, esperado: { emite: true, clave: "85122002", unidad: "E48", iva: "TASA_16" } },
   // Optometría
-  { conceptoId: "C034", caso: "Examen de la vista como atención ordinaria", emisor: "optometrista", confirmacion: ord, esperado: { emite: true, clave: "85121702", unidad: "E48", iva: "TASA_16" } },
+  { conceptoId: "C034", caso: "Examen de la vista como atención ordinaria", emisor: "optometrista", esperado: { emite: true, clave: "85121702", unidad: "E48", iva: "TASA_16" } },
   { conceptoId: "C035", caso: "Lentes graduados, armazón y micas", emisor: "optometrista", articulo: { claveSat: "42142901", unidad: "H87", descripcion: "Lentes graduados -1.25" }, esperado: { emite: true, clave: "42142901", unidad: "H87", iva: "TASA_16" } },
   { conceptoId: "C036", caso: "Lentes de contacto graduados, por caja", emisor: "optometrista", articulo: { claveSat: "42183065", unidad: "XBX", descripcion: "Lentes de contacto -2.00 caja de 6" }, esperado: { emite: true, clave: "42183065", unidad: "XBX", iva: "TASA_16" } },
   // Enfermería y laboratorio
   { conceptoId: "C037", caso: "Aplicación de inyección", emisor: "enfermera", esperado: { emite: true, clave: "85101601", unidad: "E48", iva: "TASA_16" } },
   { conceptoId: "C038", caso: "Biometría en laboratorio privado, cobrada aparte", emisor: "laboratorio", confirmacion: { independiente: "si" }, esperado: { emite: true, clave: "85121801", unidad: "E48", iva: "TASA_16" } },
   { conceptoId: "C039", caso: "Examen de orina en laboratorio privado", emisor: "laboratorio", confirmacion: { independiente: "si" }, esperado: { emite: true, clave: "85121805", unidad: "E48", iva: "TASA_16" } },
-  {
-    conceptoId: "C040",
-    caso: "Ultrasonido con diagnóstico, con resolución documentada por administración",
-    emisor: "medico",
-    confirmacion: { estudio: "ultrasonido", alcance: "DIAGNOSTICO" },
-    resolucion: { supuesto: "ULTRASONIDO:DIAGNOSTICO", claveSat: "85121807", unidad: "E48", factor: "Exento", tasa: null, documento: "Resolución de prueba U-1" },
-    esperado: { emite: true, clave: "85121807", unidad: "E48", iva: "EXENTO" },
-  },
+  { conceptoId: "C040", caso: "Ultrasonido con diagnóstico de médico con título y cédula: exento", emisor: "medico", confirmacion: { estudio: "ultrasonido", alcance: "DIAGNOSTICO" }, esperado: { emite: true, clave: "85121807", unidad: "E48", iva: "EXENTO", regla: "R012" } },
   { conceptoId: "C041", caso: "Andadera para rehabilitación", emisor: "fisioterapeuta", articulo: { claveSat: "42211506", unidad: "H87", descripcion: "Andadera plegable" }, esperado: { emite: true, clave: "42211506", unidad: "H87", iva: "TASA_16" } },
   { conceptoId: "C042", caso: "Aparato auditivo", emisor: "otro", articulo: { claveSat: "42211705", unidad: "H87", descripcion: "Auxiliar auditivo retroauricular" }, esperado: { emite: true, clave: "42211705", unidad: "H87", iva: "TASA_16" } },
   { conceptoId: "C043", caso: "Libro de recetas: sin tasa 0% en el art. 2-A, va al 16% con la clave elegida", emisor: "nutriologo", articulo: { claveSat: "60105608", unidad: "H87", descripcion: "Recetario saludable" }, esperado: { emite: true, clave: "60105608", unidad: "H87", iva: "TASA_16" } },
@@ -110,24 +95,24 @@ export const CASOS_CONCEPTOS: CasoConcepto[] = [
   { conceptoId: "C052", caso: "Protector solar", emisor: "medico", articulo: { claveSat: "53131609", unidad: "H87", descripcion: "Protector solar FPS 50" }, esperado: { emite: true, clave: "53131609", unidad: "H87", iva: "TASA_16" } },
   { conceptoId: "C053", caso: "Toallas sanitarias: tasa 0% (LIVA art. 2-A, fr. I, inciso j)", emisor: "medico", articulo: { claveSat: "53131615", unidad: "XPK", descripcion: "Toallas sanitarias paquete con 10" }, esperado: { emite: true, clave: "53131615", unidad: "XPK", iva: "TASA_0" } },
   { conceptoId: "C054", caso: "Jugo: bebida distinta de la leche, va al 16%", emisor: "nutriologo", articulo: { claveSat: "50202304", unidad: "H87", descripcion: "Jugo verde 500 ml" }, esperado: { emite: true, clave: "50202304", unidad: "H87", iva: "TASA_16" } },
+  { conceptoId: "C055", caso: "Audiometría de un audiólogo (no médico): 16%", emisor: "otro", esperado: { emite: true, clave: "85121700", unidad: "E48", iva: "TASA_16" } },
+  { conceptoId: "C056", caso: "Servicio propio descrito como acupuntura: 16%", emisor: "otro", confirmacion: { clave: "85121705" }, esperado: { emite: true, clave: "85121705", unidad: "E48", iva: "TASA_16" } },
 ];
 
 /** Lo que NO se debe poder facturar así: un caso por cada tipo de condición de la hoja. */
 export const CASOS_BLOQUEO: CasoConcepto[] = [
-  { conceptoId: "C002", caso: "Sin confirmar si es atención ordinaria: se pregunta una vez", emisor: "podologo", esperado: { emite: false, motivo: /Confirma una vez/, pregunta: "ordinario" } },
-  { conceptoId: "C002", caso: "Pide exentarla: no basta su respuesta, se abre revisión", emisor: "podologo", confirmacion: { ordinario: "exencion_solicitada" }, esperado: { emite: false, motivo: /exento/ } },
+  { conceptoId: "C002", caso: "Respuesta anterior «no es este servicio»: no va en la factura", emisor: "podologo", confirmacion: { ordinario: "no" }, esperado: { emite: false, motivo: /no lo pongas en tus facturas/ } },
   { conceptoId: "C007", caso: "Medicina sin identificar el producto", emisor: "podologo", esperado: { emite: false, motivo: /Falta identificar/ } },
   { conceptoId: "C012", caso: "Plan de alimentación sin decir qué describe mejor lo que cobra", emisor: "nutriologo", esperado: { emite: false, motivo: /qué describe mejor/, pregunta: "clave" } },
   { conceptoId: "C013", caso: "Medición incluida en la consulta: no se cobra aparte", emisor: "nutriologo", confirmacion: { incluida: "si" }, esperado: { emite: false, motivo: /no se cobra en un renglón aparte/ } },
-  { conceptoId: "C013", caso: "Medición aparte sin resolución documentada", emisor: "nutriologo", confirmacion: { incluida: "no" }, esperado: { emite: false, motivo: /resolución documentada/ } },
-  { conceptoId: "C014", caso: "Consulta en línea a paciente en el extranjero", emisor: "nutriologo", confirmacion: { territorio: "no" }, esperado: { emite: false, motivo: /extranjero/ } },
+
   { conceptoId: "C024", caso: "Consulta médica de quien no tiene título de médico: no se exenta", emisor: "otro", confirmacion: prestador, esperado: { emite: false, motivo: /título/ } },
-  { conceptoId: "C024", caso: "Consulta médica que presta otra persona o cobra una clínica", emisor: "medico", confirmacion: { prestador: "no" }, esperado: { emite: false, motivo: /el trato cambia/ } },
+  { conceptoId: "C024", caso: "Consulta médica que presta otra persona o cobra una clínica: la factura quien la da", emisor: "medico", confirmacion: { prestador: "no" }, esperado: { emite: false, motivo: /no la facturas tú/ } },
   { conceptoId: "C027", caso: "Especialidad sin elegir cuál", emisor: "medico", confirmacion: prestador, esperado: { emite: false, motivo: /especialidad/, pregunta: "clave" } },
   { conceptoId: "C030", caso: "Consulta dental de un médico (no cirujano dentista)", emisor: "medico", confirmacion: prestador, esperado: { emite: false, motivo: /título/ } },
-  { conceptoId: "C033", caso: "Limpieza dentro de una consulta dental: no se factura aparte", emisor: "otro", confirmacion: { independiente: "no" }, esperado: { emite: false, motivo: /no se factura aparte/ } },
+  { conceptoId: "C033", caso: "Limpieza dentro de una consulta dental: no se factura aparte", emisor: "otro", confirmacion: { independiente: "no" }, esperado: { emite: false, motivo: /no se cobra en un renglón aparte/ } },
   { conceptoId: "C040", caso: "Ultrasonido sin decir qué se cobra", emisor: "medico", confirmacion: { estudio: "ultrasonido" }, esperado: { emite: false, motivo: /qué se cobra/, pregunta: "alcance" } },
-  { conceptoId: "C040", caso: "Ultrasonido sin resolución documentada", emisor: "medico", confirmacion: { estudio: "ultrasonido", alcance: "DIAGNOSTICO" }, esperado: { emite: false, motivo: /resolución documentada/ } },
+  { conceptoId: "C040", caso: "Diagnóstico de ultrasonido sin título de médico", emisor: "otro", confirmacion: { estudio: "ultrasonido", alcance: "DIAGNOSTICO" }, esperado: { emite: false, motivo: /título/ } },
 ];
 
 export function articuloDe(c: CasoConcepto): ArticuloParaDecision | null {

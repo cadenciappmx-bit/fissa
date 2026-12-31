@@ -3,6 +3,7 @@
 import { useActionState, useState } from "react";
 import { Aviso, Boton } from "@/components/ui";
 import { publicar, resolverArticulo, resolverServicio, retirar, subirEdicion, type EstadoAdmin } from "./acciones";
+import { enviarSinReiniciar } from "@/components/enviar";
 
 function Resultado({ e }: { e: EstadoAdmin }) {
   if (!e.error && !e.ok) return null;
@@ -92,7 +93,7 @@ export function Retirar({ edicion }: { edicion: string }) {
 export function ResolverArticulo(props: { id: string; productos: { id: string; nombre: string }[]; unidades: { clave: string; nombre: string }[]; conceptoId: string | null; clave: string | null }) {
   const [e, accion, pendiente] = useActionState<EstadoAdmin, FormData>(resolverArticulo, {});
   return (
-    <form action={accion} className="grid gap-2 sm:grid-cols-2">
+    <form action={accion} onSubmit={enviarSinReiniciar(accion)} className="grid gap-2 sm:grid-cols-2">
       <input type="hidden" name="id" value={props.id} />
       <label className="text-sm">
         Producto del catálogo
@@ -139,7 +140,7 @@ export function ResolverServicio({ id, conResolucion }: { id: string; conResoluc
   const [modo, setModo] = useState<"RESOLUCION" | "RESPUESTA">(conResolucion ? "RESOLUCION" : "RESPUESTA");
   const [factor, setFactor] = useState("Tasa");
   return (
-    <form action={accion} className="space-y-2">
+    <form action={accion} onSubmit={enviarSinReiniciar(accion)} className="space-y-2">
       <input type="hidden" name="id" value={id} />
       <input type="hidden" name="modo" value={modo} />
       {conResolucion && (

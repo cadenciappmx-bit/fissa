@@ -45,19 +45,20 @@ function motor(renglones: EntradaMotor["renglones"], cambios: Partial<EntradaMot
 const conEstimulo = (c: string) => buscarClave(c)?.estimuloFronterizo ?? null;
 const renglon = (dec: ReturnType<typeof d>, precio = 600) => renglonDeDecision(dec, { id: "x", nombre: "x" }, { cantidad: 1, precio, precioConIva: true }, conEstimulo);
 
-describe("C002: consulta podológica ordinaria contra exención", () => {
-  it("sin confirmar se pregunta una sola vez, con su ruta", () => {
-    const r = d("C002");
-    expect(r.ok).toBe(false);
-    if (!r.ok) expect(r.pregunta?.opciones.map((o) => o.valor)).toEqual(["si", "no", "exencion_solicitada"]);
+describe("C002: consulta podológica ordinaria", () => {
+  it("si la ofrece es su atención ordinaria: 16% sin preguntar nada", () => {
+    expect(d("C002")).toMatchObject({ ok: true, claveSat: "85121703", unidad: "E48", iva: "TASA_16" });
+    expect(d("C002", { confirmacion: { ordinario: "si" } })).toMatchObject({ ok: true, iva: "TASA_16" });
   });
-  it("atención ordinaria: 16% sin pedir confirmación al SAT", () => {
-    expect(d("C002", { confirmacion: { ordinario: "si" } })).toMatchObject({ ok: true, claveSat: "85121703", unidad: "E48", iva: "TASA_16" });
-  });
-  it("pedir la exención abre revisión y no se aplica por la respuesta", () => {
+  it("una respuesta anterior pidiendo exención no la aplica: va al 16% y lo explica", () => {
     const r = d("C002", { confirmacion: { ordinario: "exencion_solicitada" } });
+    expect(r).toMatchObject({ ok: true, iva: "TASA_16" });
+    if (r.ok) expect(r.avisos.map((a) => a.texto).join(" ")).toMatch(/título de médico/);
+  });
+  it("una respuesta anterior de «no es este servicio» lo quita de la factura, sin revisión", () => {
+    const r = d("C002", { confirmacion: { ordinario: "no" } });
     expect(r.ok).toBe(false);
-    if (!r.ok) expect(r.faltantes[0].tipo).toBe("REVISION");
+    if (!r.ok) expect(r.faltantes[0].tipo).toBe("QUITAR");
   });
 });
 
@@ -90,26 +91,35 @@ describe("insumo dentro de la consulta contra venta aparte", () => {
   });
 });
 
-describe("C013 y C040 sin resolver", () => {
+describe("C013 y C040 se deciden con la respuesta, sin expediente", () => {
   it("medición incluida en la consulta no se cobra aparte", () => {
     const r = d("C013", { confirmacion: { incluida: "si" } });
     expect(r.ok).toBe(false);
     if (!r.ok) expect(r.faltantes[0].tipo).toBe("QUITAR");
   });
-  it("medición autónoma sin resolución documentada: bloqueo con expediente", () => {
-    expect(d("C013", { confirmacion: { incluida: "no" } }).ok).toBe(false);
-    expect(d("C013", { confirmacion: { incluida: "no" }, resoluciones: [resolucion("C013", "AUTONOMO", { claveSat: "85151600" })] })).toMatchObject({ ok: true, iva: "TASA_16" });
+  it("medición cobrada aparte: asuntos nutricionales al 16%, como la consulta", () => {
+    expect(d("C013", { confirmacion: { incluida: "no" } })).toMatchObject({ ok: true, claveSat: "85151600", iva: "TASA_16" });
   });
-  it("ultrasonido: pregunta estudio y alcance; sin resolución no se emite", () => {
+  it("una resolución documentada, si existe, manda sobre la regla general", () => {
+    expect(d("C013", { confirmacion: { incluida: "no" }, resoluciones: [resolucion("C013", "AUTONOMO", { claveSat: "85151601" })] })).toMatchObject({ ok: true, claveSat: "85151601" });
+  });
+  it("ultrasonido o rayos X: pregunta estudio y qué se cobra", () => {
     expect(d("C040").ok).toBe(false);
     const sinAlcance = d("C040", { confirmacion: { estudio: "ultrasonido" } });
+    expect(sinAlcance.ok).toBe(false);
     if (!sinAlcance.ok) expect(sinAlcance.pregunta?.campo).toBe("alcance");
-    expect(d("C040", { confirmacion: { estudio: "ultrasonido", alcance: "DIAGNOSTICO" } }).ok).toBe(false);
-    const ok = d("C040", { confirmacion: { estudio: "ultrasonido", alcance: "DIAGNOSTICO" }, resoluciones: [resolucion("C040", "ULTRASONIDO:DIAGNOSTICO")] });
-    expect(ok).toMatchObject({ ok: true, claveSat: "85121807" });
   });
-  it("una resolución vencida no cuenta", () => {
-    expect(d("C040", { confirmacion: { estudio: "ultrasonido", alcance: "DIAGNOSTICO" }, resoluciones: [resolucion("C040", "ULTRASONIDO:DIAGNOSTICO", { vigenteHasta: new Date("2026-06-01") })] }).ok).toBe(false);
+  it("solo la toma técnica: 16% con la clave del estudio", () => {
+    expect(d("C040", { confirmacion: { estudio: "ultrasonido", alcance: "TOMA_TECNICA" } })).toMatchObject({ ok: true, claveSat: "85121807", iva: "TASA_16" });
+    expect(d("C040", { confirmacion: { estudio: "rayos_x", alcance: "TOMA_TECNICA" } })).toMatchObject({ ok: true, claveSat: "85121808", iva: "TASA_16" });
+  });
+  it("diagnóstico de médico con título y cédula: exento (R012); sin título pide registrarlo", () => {
+    const r = d("C040", { emisor: medico, confirmacion: { estudio: "rayos_x", alcance: "AMBOS" } });
+    expect(r).toMatchObject({ ok: true, claveSat: "85121808", iva: "EXENTO" });
+    if (r.ok) expect(r.copia.reglas).toContain("R012");
+    const sinTitulo = d("C040", { confirmacion: { estudio: "ultrasonido", alcance: "DIAGNOSTICO" } });
+    expect(sinTitulo.ok).toBe(false);
+    if (!sinTitulo.ok) expect(sinTitulo.faltantes[0].tipo).toBe("PERFIL");
   });
 });
 
@@ -192,13 +202,11 @@ describe("bloqueos y avisos", () => {
   });
 });
 
-describe("las 26 marcas de revisión del catálogo", () => {
+describe("las marcas de revisión del catálogo", () => {
   const marcados = archivo.datos.Maestro.filter((c) => c.revision !== "NINGUNA");
-  it("son 26: 5 excepciones SAT, 19 fichas y 2 de alcance", () => {
-    expect(marcados).toHaveLength(26);
-    expect(marcados.filter((c) => c.revision === "SAT_EXCEPCION").map((c) => c.concepto_id)).toEqual(["C002", "C003", "C004", "C005", "C034"]);
+  it("son las 19 fichas de producto: ningún servicio queda esperando una revisión", () => {
+    expect(marcados).toHaveLength(19);
     expect(marcados.filter((c) => c.revision === "FICHA").map((c) => c.concepto_id)).toEqual(["C007", "C008", "C009", "C010", "C015", "C016", "C041", "C043", "C044", "C045", "C046", "C047", "C048", "C049", "C050", "C051", "C052", "C053", "C054"]);
-    expect(marcados.filter((c) => c.revision === "SAT_ALCANCE").map((c) => c.concepto_id)).toEqual(["C013", "C040"]);
   });
   it.each(marcados.map((c) => c.concepto_id))("%s no se emite sin resolver su marca, y tiene ruta", (id) => {
     const r = d(id);

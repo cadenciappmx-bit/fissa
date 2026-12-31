@@ -1,5 +1,6 @@
 "use client";
 
+import { enviarSinReiniciar } from "@/components/enviar";
 import { useActionState, useEffect, useRef, useState, useTransition } from "react";
 import { Aviso, Boton, Etiqueta, estiloLista, estiloRenglon } from "@/components/ui";
 import { Icono } from "@/components/sistema/iconos";
@@ -409,7 +410,7 @@ export function VincularCodigo({ articuloId, gtin }: { articuloId: string; gtin:
 export function PrecioArticulo({ articuloId, precio, presentacion }: { articuloId: string; precio: number | null; presentacion: string | null }) {
   const [estado, accion, pendiente] = useActionState<EstadoProductos, FormData>(guardarPrecioArticulo, {});
   return (
-    <form action={accion} className="flex flex-wrap items-end gap-3">
+    <form action={accion} onSubmit={enviarSinReiniciar(accion)} className="flex flex-wrap items-end gap-3">
       <input type="hidden" name="articuloId" value={articuloId} />
       <label className="block text-sm">
         <span className="mb-1 block font-medium">Precio de venta</span>

@@ -693,7 +693,7 @@ Sección nueva en Finanzas (`/app/gastos`) para subir los gastos del consultorio
 
 ## Catálogo completo de productos (edición 2026.12-v2)
 
-- **Sin «Los revisa Fissa» para productos.** El catálogo cubre los productos de las 17 profesiones y lo que no está
+- **Sin «Los revisa Fissa» para productos.** El catálogo cubre los productos de las 17 profesiones (18 desde la v3) y lo que no está
   se elige en el catálogo del SAT; ningún producto se queda esperando una revisión.
 - **Edición 2026.12-v2** (vigente desde 2026-01-01, superconjunto de la v1): 51 conceptos, 48 perfiles,
   22 productos, 94 plantillas y 141 opciones. Doce familias nuevas (C043–C054):
@@ -726,3 +726,28 @@ Sección nueva en Finanzas (`/app/gastos`) para subir los gastos del consultorio
 - **Pruebas:** `tests/identificar.test.ts` (31, con un recorrido de 36 productos de todas las profesiones sin
   ninguna revisión), `tests/compras-db.test.ts`, la matriz con un caso por cada concepto nuevo y
   `tests/e2e/catalogo-automatizado.cjs` (24).
+
+## Listo para lanzar: todas las profesiones (edición 2026.12-v3)
+
+- **Edición 2026.12-v3** (superconjunto de la v2): 53 conceptos, 50 perfiles, 22 productos, 103 plantillas,
+  147 opciones y 18 profesiones. Nuevo C055 «Estudio o consulta de audiología» (16%), C056 «Otro servicio de
+  salud» (16%, con opciones de acupuntura, quiropráctica, obstetricia, homeopatía, valoración y rehabilitación) y
+  la profesión OTR «Otra profesión de la salud». Rehabilitación y Audiología ya traen servicios en su plantilla.
+- **Servicios sin revisión manual:** ninguna respuesta abre un expediente. C002–C005 y C034 van al 16% sin
+  preguntar; la consulta en línea (C014) al 16% (LIVA art. 16); la medición cobrada aparte (C013) al 16% como
+  asuntos nutricionales; en imagen (C040) la toma técnica al 16% y el diagnóstico de médico con cédula exento
+  (R012). Las respuestas «va dentro» o «la cobra otra persona» quitan el servicio de la lista («No lo ofreces»)
+  y «Me equivoqué» lo regresa.
+- **«¿Cobras un servicio que no está en la lista?»** reemplaza a «Pedirlo a Fissa»: entra al momento como C056.
+- **Alta:** quien solo vende productos (óptica, ortopedia) termina el paso 1 sin precio de servicio si marca
+  «Sí» en ¿Vendes productos?. Los formularios ya no se borran tras un error (`enviarSinReiniciar`), y el título
+  guardado se sigue viendo.
+- **Productos:** equivalentes de nombres comunes (paracetamol → acetaminofén, aspirina, amlodipino…), las
+  combinaciones ya no «coinciden» con un solo principio activo y la respuesta de la familia se sugiere por la
+  palabra que más coincide («Avena» → cereal o grano, «Vitamina D» → vitamínico, «Guantes de nitrilo» → guantes
+  de examen); si dos empatan, no se sugiere ninguna.
+- **Recorrido de lanzamiento** (`tests/e2e/profesiones.cjs`): una cuenta nueva por cada una de las 18 profesiones,
+  de registrarse a timbrar una factura con servicio y producto, sin errores de página ni de servidor.
+- **Por revisar con contador:** toma técnica de imagen al 16% frente al diagnóstico exento, consulta en línea al
+  16%, la atención de podología y optometría sin exención, libros al 16% y el criterio de «comida preparada».
+

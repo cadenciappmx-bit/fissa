@@ -50,11 +50,20 @@ para copiar el nombre: no se sube ni se guarda. No hay OCR ni consulta a GS1.
 ## Servicios
 
 Al darse de alta se agregan los servicios de la plantilla de su profesión, sin precio. Cada servicio con
-control pide una respuesta **una sola vez**, en palabras. Por ejemplo, «¿Es tu atención ordinaria?» (C002–C005),
-«¿La medición va dentro de la consulta?» (C013), o el estudio y su alcance (C040).
+control pide una respuesta **una sola vez**, en palabras, y la respuesta decide al momento: desde la edición
+2026.12-v3 ningún servicio abre un expediente. Por ejemplo, «¿La medición va dentro de la consulta?» (C013),
+«¿Tú das la consulta y tú mismo la facturas?» (C024–C032) o el estudio y qué se cobra (C040).
 
-Una respuesta del cuestionario nunca concede una exención. Pedirla abre un expediente. Mientras tanto
-el profesional puede cambiar su respuesta («Me equivoqué»).
+- La atención ordinaria de podología y optometría (C002–C005, C034) ya no pregunta: si la ofrece, va al 16%.
+  La exención (LIVA art. 15, fr. XIV) es solo para actos que piden título de médico, y la decide el título y la
+  cédula del alta, nunca una respuesta del cuestionario.
+- La consulta en línea (C014) va al 16% sin preguntar (LIVA art. 16: el servicio se presta desde México).
+- Las respuestas que dicen que no se cobra aparte («va dentro de la consulta», «la factura otra persona o una
+  clínica») quitan el servicio de la lista («No lo ofreces»): así no se cobra dos veces. «Me equivoqué» lo regresa.
+- Estudios de imagen (C040): la toma técnica va al 16% (85121807/85121808); el diagnóstico de un médico con título
+  y cédula va exento (R012); sin título, se pide completarlo en el perfil.
+- Un servicio que no está en la lista entra al momento como C056 «Otro servicio de salud» (16%) con el nombre que
+  le dé el profesional; solo elige qué clave lo describe mejor (acupuntura, quiropráctica, homeopatía…).
 
 ## Rutas de resolución
 
@@ -67,10 +76,12 @@ el profesional puede cambiar su respuesta («Me equivoqué»).
 | Producto que ninguna familia describe («Otra cosa», «Ninguna de estas», partes sueltas) | «¿Cómo lo llama el catálogo del SAT?»: sugerencias y buscador | Eligiendo la clave; `conceptoDeClave` decide el concepto y el IVA por la ley |
 | Respuesta que contradice la clave del proveedor | Las dos claves para elegir | Eligiendo la que describe lo que vende |
 | Dato de la etiqueta que no sostiene el 0% (sin registro sanitario, comida preparada) | Nada más que preguntar | Pasa a C043 (tasa general) con la misma clave |
-| Exención pedida, servicio no ordinario, extranjero, otro prestador | «Expediente abierto» | Admin: «No procede» (se vuelve a preguntar con la explicación) |
-| Medición autónoma (C013) o estudio de imagen (C040) | «Expediente abierto» | Admin: resolución documentada (clave, IVA, fundamento, documento), para la cuenta o para todas |
-| Concepto que no está en el catálogo | «Pedirlo a Fissa» | Admin responde; si hace falta, entra en una edición nueva |
-| Medición incluida en la consulta | «Quítala: ya está en el precio» | Quitando el renglón |
+| Servicio que da otra persona o cobra una clínica | «No lo ofreces» | Lo factura quien lo da; «Me equivoqué» lo regresa |
+| Medición (C013) o limpieza (C033) incluida en la consulta | «No lo ofreces»: ya está en el precio | Se quita sola de la lista |
+| Medición o estudio cobrado aparte | Listo al 16% | Nada: ya no abre expediente |
+| Diagnóstico de imagen sin título de médico | Enlace a su perfil | Registrando título y cédula |
+| Servicio que no está en el catálogo | «¿Cobras un servicio que no está en la lista?» | Entra como C056 al 16%; elige qué lo describe |
+| Expediente de una versión anterior | «Tus solicitudes a Fissa» | Admin: respuesta o resolución documentada (sigue funcionando) |
 | Precio vacío o cero | «Pon el precio» / «no puede ser cero» | Capturándolo |
 
 ## Actualizar el catálogo cuando cambie el Excel

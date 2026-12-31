@@ -4,7 +4,7 @@ import { refresh } from "next/cache";
 import { z } from "zod";
 import { requerirProfesional } from "@/lib/auth";
 import { cambiarRespuesta } from "@/lib/catalogo/revision";
-import { agregarServicio, confirmarServicio, crearVariante, pedirConceptoNuevo } from "@/lib/catalogo/cuenta";
+import { agregarServicio, agregarServicioPropio, confirmarServicio, crearVariante } from "@/lib/catalogo/cuenta";
 import { indiceVigente, SinCatalogo } from "@/lib/catalogo/servidor";
 import { db } from "@/lib/db";
 
@@ -70,30 +70,32 @@ export async function agregarServicioAccion(_: EstadoCatalogo, form: FormData): 
 
 export async function confirmarServicioAccion(_: EstadoCatalogo, form: FormData): Promise<EstadoCatalogo> {
   const { usuario, profesional } = await requerirProfesional("catalogo");
+  let quitado = false;
   try {
-    await confirmarServicio(db, {
+    ({ quitado } = await confirmarServicio(db, {
       profesionalId: profesional.id,
       conceptoPersonalId: String(form.get("id") ?? ""),
       campo: String(form.get("campo") ?? ""),
       valor: String(form.get("valor") ?? ""),
       indice: await indiceVigente(),
       quien: usuario.email,
-    });
+    }));
   } catch (e) {
     return fallo(e);
   }
   refresh();
-  return { ok: "Guardado. No te lo volvemos a preguntar." };
+  return { ok: quitado ? "Listo: lo quitamos de tu lista para no cobrarlo dos veces." : "Guardado. No te lo volvemos a preguntar." };
 }
 
-export async function pedirConceptoAccion(_: EstadoCatalogo, form: FormData): Promise<EstadoCatalogo> {
+export async function servicioPropioAccion(_: EstadoCatalogo, form: FormData): Promise<EstadoCatalogo> {
   const { profesional } = await requerirProfesional("catalogo");
-  const descripcion = String(form.get("descripcion") ?? "").trim();
-  if (descripcion.length < 4) return { error: "Describe en pocas palabras qué cobras." };
-  const tipo = form.get("tipo") === "PRODUCTO" ? "PRODUCTO" : "SERVICIO";
-  await pedirConceptoNuevo(db, { profesionalId: profesional.id, descripcion, tipo });
+  try {
+    await agregarServicioPropio(db, { profesionalId: profesional.id, nombre: String(form.get("nombre") ?? ""), indice: await indiceVigente() });
+  } catch (e) {
+    return fallo(e);
+  }
   refresh();
-  return { ok: "Se lo pasamos a Fissa: te avisamos cuando esté en tu catálogo." };
+  return { ok: "Agregado arriba: elige qué lo describe mejor y ponle precio." };
 }
 
 /** Cambiar una respuesta que abrió un expediente: se cierra el expediente y se vuelve a preguntar. */

@@ -309,14 +309,18 @@ Para qué sirve: Dejar lista tu cuenta para facturar en tres pasos.
 
 ### Qué hay en la pantalla
 - **Paso 1, profesión y precios:**
-  - *Tu profesión:* con ella te proponemos tus servicios. Tu título y tu cédula deciden si un servicio puede ir
+  - *Tu profesión:* con ella te proponemos tus servicios. Si la tuya no está en la lista, elige «Otra profesión de
+    la salud» y agrega tus servicios con su nombre. Tu título y tu cédula deciden si un servicio puede ir
     exento de IVA. Puedes elegir título (médico, cirujano dentista, otra licenciatura o sin título) y escribir tu
     cédula, que sirve para que tus pacientes deduzcan.
   - *Tus servicios:* pones tus precios y quitas lo que no ofreces. «Mis precios ya incluyen IVA» indica si el
     precio es lo que paga el paciente. Cada servicio tiene «Nombre en tu factura», «Precio», «Favorito» y «Lo
     ofrezco».
-  - *Una pregunta por servicio:* si un servicio depende de algo, se pregunta aquí una sola vez.
-  - *¿Vendes productos?:* si dices que sí, después los traes en Mis productos.
+  - *Una pregunta por servicio:* si un servicio depende de algo (por ejemplo, si una medición va dentro de la
+    consulta), se pregunta aquí una sola vez. Si tu respuesta es que no lo cobras aparte o que lo factura otra
+    persona, se quita de tu lista para no cobrarlo dos veces.
+  - *¿Vendes productos?:* si dices que sí, después los traes en Mis productos. Si solo vendes productos (una
+    óptica, una ortopedia), marca «Sí» y puedes seguir sin poner precio a ningún servicio.
 - **Paso 2, consultorios:** nombre, código postal, municipio (opcional), serie (una letra por consultorio) y
   siguiente folio. Si estás en la frontera, la pregunta del aviso y el folio del acuse.
 - **Paso 3, datos fiscales y sellos:** régimen fiscal, código postal de tu domicilio fiscal, tu nombre como
@@ -711,27 +715,41 @@ Para qué sirve: Tus servicios y productos con su precio, listos para facturar.
 ### Qué hay en la pantalla
 - **Tus servicios y productos:** cada uno con precio, «Favorito» (aparece primero al facturar) y «Lo ofrezco».
 - **Falta algo:** los que necesitan una respuesta tuya, con la pregunta en palabras.
+- **No lo ofreces:** los que quitaste de tu lista, o que se quitaron por tu respuesta (por ejemplo, una medición
+  que va dentro de la consulta). No aparecen al facturar.
 - **Variantes:** un mismo servicio con otro nombre y precio (por ejemplo, «Consulta de seguimiento»).
-- **Agregar un servicio del catálogo** de tu profesión.
-- **¿Cobras algo que no está en la lista?:** descríbelo en pocas palabras y elige «Servicio» o «Producto» para
-  **pedirlo a Fissa**.
+- **Agregar un servicio del catálogo:** primero los de tu profesión y luego los demás de salud.
+- **¿Cobras un servicio que no está en la lista?:** escribe cómo se llama y toca «Agregar». Entra al momento como
+  «Otro servicio de salud», va al 16% y solo eliges qué lo describe mejor (por ejemplo, acupuntura).
 - **Por qué se clasificó así:** la explicación del IVA y la clave de cada concepto.
 - **Me equivoqué: cambiar mi respuesta.**
-- **Tus solicitudes a Fissa:** lo que pediste revisar y su estado.
+- **Tus solicitudes a Fissa:** solo si pediste algo antes de que el catálogo lo resolviera solo; ahí ves su estado.
 - Enlace a **Mis productos** para traerlos de tus compras, escanearlos o escribirlos.
 
 ### Por qué funciona así
 Nunca buscas una clave del SAT ni decides un impuesto: el catálogo de Fissa los trae según tu profesión. Si un
-servicio depende de algo, se pregunta una sola vez. Una respuesta tuya nunca concede una exención por sí sola:
-si pides facturar algo exento, Fissa lo revisa con el criterio del SAT y te avisa. Un servicio sin precio no se
+servicio depende de algo, se pregunta una sola vez y la respuesta decide al momento: ningún servicio se queda
+esperando a que alguien lo revise. Una respuesta tuya nunca concede una exención por sí sola: la exención de IVA
+es solo para lo que la ley pide hacer con título de médico (o de cirujano dentista) y cédula, y Fissa lo revisa
+con los datos de tu alta. Por eso la atención de podología, optometría, nutrición o psicología va al 16%, y en un
+estudio de imagen la toma técnica va al 16% y el diagnóstico de un médico va exento. Un servicio sin precio no se
 puede facturar (nunca va en $0).
 
 ### Preguntas
 
 #### ¿Cómo agrego un servicio que no tengo?
 Otras formas: nuevo servicio; agregar servicio; no está mi servicio; cobrar algo nuevo
-En Catálogo usa «Agregar un servicio del catálogo». Si no está en la lista, en «¿Cobras algo que no está en la
-lista?» descríbelo y tócalo «Pedirlo a Fissa»: lo clasificamos y te avisamos.
+En Catálogo usa «Agregar un servicio del catálogo». Si no está en la lista, escribe su nombre en «¿Cobras un
+servicio que no está en la lista?» y toca «Agregar»: entra al momento al 16% y solo eliges qué lo describe
+mejor. Si es otra forma de un servicio que ya tienes (otra duración, a domicilio), usa «Agregar variante con otro
+precio» en ese servicio. Los productos se agregan en Mis productos.
+Ir a: /app/catalogo
+
+#### ¿Por qué un servicio dice «No lo ofreces»?
+Otras formas: se quitó mi servicio; desapareció un servicio; no lo ofreces; por qué se quitó
+Porque lo quitaste de tu lista o porque tu respuesta dijo que no se cobra aparte (por ejemplo, la medición va
+dentro de la consulta) o que lo factura otra persona o una clínica. Así no se cobra dos veces. Si te equivocaste,
+toca «Me equivoqué: cambiar mi respuesta» y vuelve a tu lista.
 Ir a: /app/catalogo
 
 #### ¿Cómo cambio mis precios?
@@ -781,7 +799,7 @@ vende aparte, va en el precio del servicio. La foto de la etiqueta solo se ve en
 guarda. Si la compra no se pudo verificar con el SAT, el producto sirve para borradores hasta que lo confirmes con
 el empaque. Un producto ya resuelto no vuelve a preguntar nada.
 
-Ningún producto se queda esperando a que alguien lo revise: el catálogo cubre los productos de las 17 profesiones y,
+Ningún producto se queda esperando a que alguien lo revise: el catálogo cubre los productos de las 18 profesiones y,
 si algo no está, lo eliges en el catálogo del SAT. La clave que elijas decide el IVA según la ley: las medicinas de
 patente (con registro sanitario) y los alimentos de despensa van al 0%, y también las toallas sanitarias, tampones y
 copas menstruales; bebidas distintas de la leche, suplementos, cosméticos, material, equipo y todo lo demás van al

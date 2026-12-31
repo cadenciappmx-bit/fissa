@@ -5,12 +5,13 @@ import { useActionState } from "react";
 import { Aviso, Boton, Campo, Selector } from "@/components/ui";
 import type { Profesion } from "@/lib/profesiones";
 import { registrar, type EstadoFormulario } from "../acciones";
+import { enviarSinReiniciar } from "@/components/enviar";
 
 export function FormularioRegistro({ profesiones, profesionInicial }: { profesiones: Profesion[]; profesionInicial?: string }) {
   const [estado, accion, pendiente] = useActionState<EstadoFormulario, FormData>(registrar, {});
   const v = estado.valores ?? {};
   return (
-    <form action={accion} className="space-y-4">
+    <form action={accion} onSubmit={enviarSinReiniciar(accion)} className="space-y-4">
       {estado.error && <Aviso tipo="error">{estado.error}</Aviso>}
       <Selector
         etiqueta="¿A qué te dedicas?"

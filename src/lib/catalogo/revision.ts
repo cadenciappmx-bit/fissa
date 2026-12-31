@@ -7,6 +7,7 @@
 // Los expedientes de artículos (productos) se cierran con resolverExpediente de compras/servicio.ts.
 import type { Prisma, PrismaClient } from "@/generated/prisma/client";
 import { claveVigente } from "../sat/claves";
+import { respuestaQueQuita } from "./cuenta";
 import type { Confirmacion } from "./decision";
 import type { IndiceCatalogo } from "./indice";
 
@@ -121,8 +122,11 @@ export async function cerrarSolicitudServicio(db: Db, args: { solicitudId: strin
 /** El profesional cambia una respuesta que abrió un expediente: se cierra el expediente y vuelve a preguntar. */
 export async function cambiarRespuesta(db: Db, args: { profesionalId: string; conceptoPersonalId: string; quien: string }) {
   const cp = await db.conceptoPersonal.findFirstOrThrow({ where: { id: args.conceptoPersonalId, profesionalId: args.profesionalId } });
+  // Si la respuesta anterior lo había quitado de la lista, vuelve a la lista para contestar otra vez
+  const anterior = Object.entries((cp.confirmacion as Record<string, unknown> | null) ?? {});
+  const vuelve = anterior.some(([campo, valor]) => typeof valor === "string" && respuestaQueQuita(campo, valor));
   await db.$transaction([
-    db.conceptoPersonal.update({ where: { id: cp.id }, data: { confirmacion: {} } }),
+    db.conceptoPersonal.update({ where: { id: cp.id }, data: { confirmacion: {}, ...(vuelve ? { activo: true } : {}) } }),
     db.solicitudRevision.updateMany({
       where: { conceptoPersonalId: cp.id, estado: "ABIERTA" },
       data: { estado: "RECHAZADA", respuesta: "El profesional cambió su respuesta.", resueltaPor: args.quien, resueltaEn: new Date() },

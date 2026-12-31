@@ -85,6 +85,11 @@
       "clave": "AUD",
       "nombre": "Audiología",
       "persona": "Audiólogo(a)"
+    },
+    {
+      "clave": "OTR",
+      "nombre": "Otra profesión de la salud",
+      "persona": "Profesional de la salud"
     }
   ]
 }

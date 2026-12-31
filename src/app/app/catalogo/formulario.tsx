@@ -1,5 +1,6 @@
 "use client";
 
+import { enviarSinReiniciar } from "@/components/enviar";
 import Link from "next/link";
 import { useActionState, useState } from "react";
 import { Aviso, Boton, Etiqueta, Tarjeta } from "@/components/ui";
@@ -10,7 +11,7 @@ import {
   confirmarServicioAccion,
   crearVarianteAccion,
   guardarConcepto,
-  pedirConceptoAccion,
+  servicioPropioAccion,
   type EstadoCatalogo,
 } from "./acciones";
 
@@ -82,7 +83,7 @@ export function ListaCatalogo({ filas, resolver }: { filas: ConceptoCatalogo[]; 
             ) : (
               <ul className="divide-y divide-linea border-t border-linea">
                 {lista.map((c) => (
-                  <FilaConcepto key={c.id} c={c} abierto={resolver === c.id} />
+                  <FilaConcepto key={`${c.id}-${c.activo}`} c={c} abierto={resolver === c.id} />
                 ))}
               </ul>
             )}
@@ -98,7 +99,7 @@ export function FilaConcepto({ c, abierto }: { c: ConceptoCatalogo; abierto: boo
   const [variante, setVariante] = useState(false);
   return (
     <li id={`concepto-${c.id}`} className={`space-y-3 p-5 ${c.activo ? "" : "bg-hueso/60"} ${abierto ? "ring-2 ring-inset ring-verde" : ""}`}>
-      <form action={accion} className="grid gap-3 sm:grid-cols-[1fr_auto_auto_auto] sm:items-end">
+      <form action={accion} onSubmit={enviarSinReiniciar(accion)} className="grid gap-3 sm:grid-cols-[1fr_auto_auto_auto] sm:items-end">
         <input type="hidden" name="id" value={c.id} />
         <label className="block">
           <span className="mb-1 block text-xs text-gris">{c.tipo === "SERVICIO" ? "Servicio" : "Producto"} · nombre en tu factura</span>
@@ -126,11 +127,17 @@ export function FilaConcepto({ c, abierto }: { c: ConceptoCatalogo; abierto: boo
       <Mensaje estado={estado} />
 
       <div className="flex flex-wrap items-center gap-2 text-sm">
-        {c.listo ? <Etiqueta tono="verde">Listo para facturar{c.iva ? ` · IVA ${c.iva}` : ""}</Etiqueta> : <Etiqueta tono="ambar">Falta algo</Etiqueta>}
-        {!c.listo && c.motivo && <span className="text-gris">{c.motivo}</span>}
+        {!c.activo ? (
+          <Etiqueta>No lo ofreces</Etiqueta>
+        ) : c.listo ? (
+          <Etiqueta tono="verde">Listo para facturar{c.iva ? ` · IVA ${c.iva}` : ""}</Etiqueta>
+        ) : (
+          <Etiqueta tono="ambar">Falta algo</Etiqueta>
+        )}
+        {!c.listo && c.motivo && (c.activo || c.puedeCambiar) && <span className="text-gris">{c.motivo}</span>}
       </div>
-      {!c.listo && c.pregunta && <PreguntaDeServicio id={c.id} pregunta={c.pregunta} />}
-      {!c.listo && !c.pregunta && c.faltantes.length > 0 && (
+      {c.activo && !c.listo && c.pregunta && <PreguntaDeServicio key={c.pregunta.campo} id={c.id} pregunta={c.pregunta} />}
+      {c.activo && !c.listo && !c.pregunta && c.faltantes.length > 0 && (
         <ul className="space-y-1 text-sm">
           {c.faltantes.map((f) => (
             <li key={f.texto}>
@@ -234,7 +241,10 @@ export function AgregarServicio({ opciones }: { opciones: { id: string; nombre: 
     <form action={accion} className="flex flex-wrap items-end gap-2">
       <label className="block flex-1 text-sm">
         <span className="mb-1 block font-medium">Agregar un servicio del catálogo</span>
-        <select name="conceptoId" className="w-full rounded-xl border border-linea bg-white px-3 py-2.5">
+        <select name="conceptoId" required defaultValue="" className="w-full rounded-xl border border-linea bg-white px-3 py-2.5">
+          <option value="" disabled>
+            Elige un servicio
+          </option>
           {opciones.map((o) => (
             <option key={o.id} value={o.id}>
               {o.nombre}
@@ -253,21 +263,23 @@ export function AgregarServicio({ opciones }: { opciones: { id: string; nombre: 
   );
 }
 
-export function PedirConcepto() {
-  const [estado, accion, pendiente] = useActionState<EstadoCatalogo, FormData>(pedirConceptoAccion, {});
+/** Un servicio que no está en la lista: entra al momento como «Otro servicio de salud» (16%). */
+export function ServicioPropio() {
+  const [estado, accion, pendiente] = useActionState<EstadoCatalogo, FormData>(servicioPropioAccion, {});
   return (
     <form action={accion} className="space-y-2">
-      <p className="text-sm font-medium">¿Cobras algo que no está en la lista?</p>
-      <div className="flex flex-wrap gap-2">
-        <input name="descripcion" placeholder="Descríbelo en pocas palabras" className="min-w-0 flex-1 rounded-xl border border-linea px-3 py-2" />
-        <select name="tipo" className="rounded-xl border border-linea bg-white px-2 py-2 text-sm" aria-label="Tipo">
-          <option value="SERVICIO">Servicio</option>
-          <option value="PRODUCTO">Producto</option>
-        </select>
-        <Boton type="submit" variante="secundario" disabled={pendiente}>
-          Pedirlo a Fissa
-        </Boton>
-      </div>
+      <label className="block text-sm">
+        <span className="mb-1 block font-medium">¿Cobras un servicio que no está en la lista?</span>
+        <span className="flex flex-wrap gap-2">
+          <input name="nombre" required minLength={3} maxLength={120} placeholder="Ej. Acupuntura, taller de alimentación" className="min-w-0 flex-1 rounded-xl border border-linea px-3 py-2" />
+          <Boton type="submit" variante="secundario" disabled={pendiente}>
+            {pendiente ? "Agregando…" : "Agregar"}
+          </Boton>
+        </span>
+      </label>
+      <p className="text-sm text-gris">
+        Entra al momento y va al 16%. Si es otra forma de un servicio que ya tienes (otra duración o a domicilio), mejor usa «Agregar variante con otro precio» en ese servicio: conserva su IVA. Los productos se agregan en Mis productos.
+      </p>
       <Mensaje estado={estado} />
     </form>
   );

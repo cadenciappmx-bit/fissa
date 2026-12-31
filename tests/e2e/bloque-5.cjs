@@ -78,12 +78,12 @@ const ok = (c, m) => { if (!c) throw new Error('FALLÓ: ' + m); console.log('✓
   await elegirPaciente(p, 'Kemper');
   await p.getByRole('radio', { name: 'Transferencia' }).click();
   ok(await p.getByLabel('Uso de la factura').inputValue() === 'G03', 'a una empresa le propone gastos en general');
-  ok(await p.getByText('Retención de ISR').isVisible() && (await p.getByText('Retención de IVA').isVisible()), 'a una empresa le aplica retenciones');
+  ok(await p.getByText('Retención de ISR', { exact: true }).isVisible() && (await p.getByText('Retención de IVA', { exact: true }).isVisible()), 'a una empresa le aplica retenciones');
   ok(await total(p) === '$493.11', 'total con retenciones: $493.11');
   ok(await p.getByText('te retiene 10% de ISR').isVisible(), 'explica la retención');
   await boton(p).click();
   await p.waitForURL(/\?nueva=1$/);
-  ok(await p.getByRole('heading', { name: 'Factura timbrada' }).isVisible() && (await p.getByText('Retención de ISR').isVisible()), 'la factura timbrada guarda las retenciones');
+  ok(await p.getByRole('heading', { name: 'Factura timbrada' }).isVisible() && (await p.getByText('Retención de ISR', { exact: true }).isVisible()), 'la factura timbrada guarda las retenciones');
 
   // ── Catálogo: cada concepto con su estado y «Por qué» ──
   await p.goto(B + '/app/catalogo');

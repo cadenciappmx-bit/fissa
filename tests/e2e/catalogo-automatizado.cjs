@@ -97,14 +97,22 @@ const ok = (c, m) => { console.log((c ? '✓ ' : '✗ ') + m); if (!c) fallas++;
   await p.screenshot({ path: out + '6-facturar-mixta.png', fullPage: true });
 
   // ── 7. Un servicio con pregunta pendiente se resuelve en el renglón ──
-  sql(`UPDATE "ConceptoPersonal" SET confirmacion = '{}' WHERE "conceptoId" = 'C004'`);
+  await p.goto(B + '/app/catalogo');
+  await p.selectOption('select[name=conceptoId]', 'C013');
+  await p.getByRole('button', { name: 'Agregar', exact: true }).first().click();
+  const medicion = p.locator('li', { has: p.locator('input[value="Medición de composición corporal"]') });
+  await medicion.waitFor();
+  await medicion.getByLabel('Precio de Medición de composición corporal').fill('300');
+  await medicion.getByRole('button', { name: 'Guardar' }).click();
+  await p.waitForTimeout(800);
   await p.goto(B + '/app/facturar');
-  await p.getByRole('button', { name: /Agregar Tratamiento de uña/ }).click();
-  ok(await p.getByText(/Confirma una vez/).first().isVisible(), 'el renglón bloqueado dice qué falta');
+  await p.getByRole('button', { name: /Agregar Medición de composición/ }).click();
+  ok(await p.getByText(/Di si la medición va dentro de la consulta/).first().isVisible(), 'el renglón bloqueado dice qué falta');
   await p.screenshot({ path: out + '7-pregunta-en-facturar.png', fullPage: true });
-  await p.getByRole('button', { name: /atención ordinaria|Sí/ }).first().click();
+  await p.getByRole('button', { name: 'No, la cobro aparte' }).first().click();
   await p.waitForTimeout(1200);
-  ok(sql(`SELECT confirmacion->>'ordinario' FROM "ConceptoPersonal" WHERE "conceptoId" = 'C004'`) === 'si', 'la respuesta se guarda una vez');
+  ok(sql(`SELECT confirmacion->>'incluida' FROM "ConceptoPersonal" WHERE "conceptoId" = 'C013'`) === 'no', 'la respuesta se guarda una vez');
+  ok(sql(`SELECT count(*) FROM "SolicitudRevision" WHERE "conceptoId" = 'C013'`) === '0', 'cobrarla aparte no abre expediente: va al 16%');
 
   // ── 8. Admin: expediente abierto con su ruta ──
   const abiertos = sql(`SELECT count(*) FROM "SolicitudRevision" WHERE estado = 'ABIERTA'`);
