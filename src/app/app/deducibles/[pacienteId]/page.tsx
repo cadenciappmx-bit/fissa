@@ -102,9 +102,10 @@ export default async function DeduciblesDelPaciente({ params, searchParams }: Pa
                   </span>
                 </div>
                 <CopiarLink url={enlace.url} />
-                <p className="text-sm text-gris">
+                {/* Un <form> no puede ir dentro de un <p>: el navegador lo saca y la página no se hidrata */}
+                <div className="text-sm text-gris">
                   El link funciona hasta el {fechaCorta(enlace.vence)} y muestra siempre la lista al día. <BotonRenovarEnlace pacienteId={paciente.id} anio={anio} />
-                </p>
+                </div>
               </>
             )}
             <div className="flex flex-wrap gap-2 border-t border-linea pt-4">
