@@ -289,7 +289,7 @@ const PASO: Record<EstadoOrganizacion["pendientes"][number], { t: string; d: str
   certificate: { t: "Tus sellos para facturar", d: "El certificado (.cer) y la llave (.key) de tu sello digital.", href: "/app/alta/datos-fiscales" },
   manifiesto: {
     t: "Firmar la carta manifiesto",
-    d: "Con ella autorizas al servicio de timbrado a firmar tus facturas ante el SAT. Se firma una vez, con tu e.firma, en el sitio de FacturAPI; Fissa no la ve.",
+    d: "Con ella autorizas al servicio de timbrado a firmar tus facturas ante el SAT. Se firma una vez, con tu e.firma, en el sitio del servicio de timbrado; Fissa no la ve.",
     href: URL_CARTA_MANIFIESTO,
     externo: true,
   },
@@ -320,7 +320,7 @@ async function Timbrado({ profesionalId, ahora }: { profesionalId: string; ahora
           <h2 id="titulo-timbrado" className="titulo-seccion">
             Conexión para timbrar
           </h2>
-          <p className="text-sm text-gris">Tus facturas se timbran con FacturAPI, un proveedor autorizado por el SAT.</p>
+          <p className="text-sm text-gris">Tus facturas se timbran con un proveedor autorizado por el SAT.</p>
         </div>
         <Etiqueta tono={pruebas ? "ambar" : "verde"}>{pruebas ? "Modo de prueba" : "Producción"}</Etiqueta>
       </div>

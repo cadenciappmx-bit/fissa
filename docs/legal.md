@@ -1,8 +1,8 @@
-# Aviso de privacidad y términos de uso: qué falta para publicarlos
+# Aviso de privacidad y términos de uso
 
-El texto vive en `src/lib/legal.ts`. Se muestra en `/privacidad`, `/privacidad/pacientes` y `/terminos`. Hoy es un
-**borrador**: describe lo que Fissa hace de verdad, pero lo debe revisar un abogado antes de cobrarle al primer cliente.
-Mientras `ES_BORRADOR` sea `true`, cada página lo dice. Lo que falta llenar va entre ⟦ ⟧ y se ve marcado en amarillo.
+El texto vive en `src/lib/legal.ts`. Se muestra en `/privacidad`, `/privacidad/pacientes` y `/terminos`, como
+versión final (sin leyenda de borrador). Describe lo que Fissa hace de verdad; conviene que lo revise un abogado. Si
+algo queda por llenar va entre ⟦ ⟧ y `tests/logo-y-legal.test.ts` no deja publicarlo. No se nombra a los proveedores.
 
 ## Por llenar (datos del negocio)
 
@@ -12,12 +12,12 @@ Ya lleno:
   completo; cuando haya empresa (o si se decide usar el nombre de la persona), poner su razón social y la dirección
   completa. No escribir «S.A. de C.V.» mientras la sociedad no exista.
 - Correo para temas de privacidad: `privacidad@fissa.mx` (alias del buzón `ayuda@fissa.mx`).
-- Proveedores: Vercel (alojamiento), Supabase (base de datos), Hostinger (correo) y FacturAPI (timbrado).
+- Proveedores: se mencionan por lo que hacen (alojamiento, base de datos, correo, timbrado), sin nombrarlos.
 - Tribunales de los términos: Hermosillo, Sonora.
 - Plazos: 90 días para borrar los datos al cerrar una cuenta y 20 días hábiles para responder solicitudes ARCO.
 
-Falta:
-- Cómo se factura la suscripción (decisión abierta del documento maestro). El precio se muestra solo con su costo ($199), sin mencionar el IVA.
+- Factura del plan: «escríbenos a ayuda@fissa.mx». El precio se muestra solo con su costo ($199), sin mencionar el IVA.
+- Sin leyenda de borrador: las páginas legales se publican como versión final.
 
 ## Para que el abogado confirme
 

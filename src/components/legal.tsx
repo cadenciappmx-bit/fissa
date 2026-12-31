@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { Fragment, type ReactNode } from "react";
-import { ES_BORRADOR, VERSION_LEGAL, pendientesDe, type DocumentoLegal } from "@/lib/legal";
+import { VERSION_LEGAL, type DocumentoLegal } from "@/lib/legal";
 import { fechaConAnio } from "@/lib/fechas";
 
 /** Marca en ámbar lo que falta llenar (⟦…⟧), para que no se publique sin completar. */
@@ -17,22 +17,12 @@ function texto(t: string): ReactNode {
 }
 
 export function PaginaLegal({ doc }: { doc: DocumentoLegal }) {
-  const faltan = pendientesDe(doc);
   return (
     <article className="space-y-8">
       <header className="space-y-2">
         <h1 className="text-3xl font-semibold">{doc.titulo}</h1>
         <p className="text-gris">{doc.resumen}</p>
         <p className="text-sm text-gris">Última actualización: {fechaConAnio(new Date(`${VERSION_LEGAL}T12:00:00Z`))}.</p>
-        {ES_BORRADOR && (
-          <div role="note" className="rounded-xl border border-ambar bg-ambar-claro px-4 py-3 text-sm">
-            <p className="font-semibold">Borrador en revisión legal.</p>
-            <p>
-              Este texto describe lo que Fissa hace hoy y lo está revisando un abogado
-              {faltan.length > 0 && `; lo marcado en amarillo está por completar (${faltan.length})`}.
-            </p>
-          </div>
-        )}
       </header>
       {doc.secciones.map((s) => (
         <section key={s.titulo} className="space-y-3">

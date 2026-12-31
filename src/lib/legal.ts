@@ -1,14 +1,13 @@
 // Aviso de privacidad (profesionales y pacientes) y términos de uso de Fissa.
 //
-// BORRADOR: lo redactó el equipo de producto con lo que Fissa hace hoy. Antes de cobrarle al primer cliente lo debe
-// revisar un abogado (ver docs/legal.md: qué falta llenar y qué confirmar). Los datos por llenar van entre ⟦ ⟧ y la
-// página los marca en ámbar para que nadie los publique sin completar.
+// Lo redactó el equipo de producto con lo que Fissa hace hoy; conviene que lo revise un abogado (ver docs/legal.md).
+// No nombres a los proveedores (alojamiento, base de datos, correo, timbrado): se habla de ellos por lo que hacen.
+// Si algo queda por llenar, va entre ⟦ ⟧ (lo detecta pendientesDe y la prueba no deja publicarlo).
 //
 // Cuando cambie el contenido de forma importante, sube VERSION_LEGAL: a los dueños de cuenta se les pide aceptarlo de
 // nuevo al entrar.
 
-export const VERSION_LEGAL = "2026-12-28";
-export const ES_BORRADOR = true;
+export const VERSION_LEGAL = "2026-12-31";
 
 export type Bloque = string | { lista: string[] };
 export type Seccion = { titulo: string; bloques: Bloque[] };
@@ -67,9 +66,9 @@ export const PRIVACIDAD: DocumentoLegal = {
         "No vendemos ni rentamos tus datos. Solo los compartimos con:",
         {
           lista: [
-            "El servicio de timbrado (FacturAPI y su proveedor de certificación autorizado por el SAT), que recibe tus datos fiscales, tu sello y cada factura para timbrarla.",
+            "Nuestro servicio de timbrado, autorizado por el SAT, que recibe tus datos fiscales, tu sello y cada factura para timbrarla.",
             "El SAT, que recibe cada factura timbrada, porque así lo pide la ley.",
-            "Los proveedores que nos dan el alojamiento de la aplicación (Vercel), la base de datos (Supabase) y el correo (Hostinger), que solo los usan para ese fin y por nuestra cuenta.",
+            "Los proveedores que nos dan el alojamiento de la aplicación, la base de datos y el envío de correos, que solo los usan para ese fin y por nuestra cuenta.",
             "Autoridades, cuando una ley o una orden lo exija.",
           ],
         },
@@ -169,7 +168,7 @@ export const TERMINOS: DocumentoLegal = {
       titulo: "Qué es Fissa",
       bloques: [
         "Fissa es una aplicación web para que profesionales de la salud que trabajan por su cuenta en México hagan sus facturas electrónicas (CFDI), las entreguen a sus pacientes y lleven un resumen de sus ingresos y gastos.",
-        "Fissa no es un proveedor de certificación: el timbrado lo hace un proveedor autorizado por el SAT (hoy, FacturAPI). Fissa tampoco es un despacho contable.",
+        "Fissa no es un proveedor de certificación: el timbrado lo hace un proveedor autorizado por el SAT. Fissa tampoco es un despacho contable.",
       ],
     },
     {
@@ -197,11 +196,11 @@ export const TERMINOS: DocumentoLegal = {
       bloques: [
         {
           lista: [
-            "Las cuentas nuevas tienen una prueba gratis de 30 días, sin tarjeta.",
+            "Las cuentas nuevas tienen una prueba gratis de 30 días, con hasta 30 facturas y sin tarjeta.",
             "Después, el Plan Fissa cuesta $199 al mes, con facturas ilimitadas dentro de un uso justo de 300 timbres al mes. Cada profesional adicional en la misma cuenta cuesta $99 al mes; recepción va incluida.",
             "Se paga por adelantado, por transferencia, y nos avisas en Configuración. Si un mes no se paga, tienes 10 días más para facturar. Después ya no puedes hacer facturas nuevas, pero sí entrar, descargar las que tienes, cancelar y registrar pagos de lo que ya facturaste.",
             "Si cambiamos el precio te avisaremos con al menos 30 días de anticipación.",
-            "⟦Factura de la suscripción: definir cuando quien cobra esté dado de alta en el SAT⟧.",
+            "Si necesitas factura de tu plan, escríbenos a ayuda@fissa.mx.",
           ],
         },
       ],
@@ -216,7 +215,7 @@ export const TERMINOS: DocumentoLegal = {
       titulo: "Disponibilidad del servicio",
       bloques: [
         "Hacemos lo posible para que Fissa funcione siempre, pero puede haber interrupciones por mantenimiento o por fallas nuestras, del servicio de timbrado o del SAT. Si el timbrado no está disponible, tu factura queda como borrador y la puedes timbrar después.",
-        "En la medida en que la ley lo permita, la responsabilidad de Fissa frente a ti se limita a lo que pagaste por el servicio en los últimos 3 meses. ⟦Confirmar con el abogado⟧.",
+        "En la medida en que la ley lo permita, la responsabilidad de Fissa frente a ti se limita a lo que pagaste por el servicio en los últimos 3 meses.",
       ],
     },
     {

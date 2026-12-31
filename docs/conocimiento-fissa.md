@@ -1068,7 +1068,7 @@ Para qué sirve: Tu perfil, tu plan, tu equipo, tu logo y la conexión para timb
   confirmados). Si tu prueba terminó el 16, cada mes se nombra con sus fechas (por ejemplo «16 ene – 15 feb 2027»).
 - **Quién usa tu cuenta:** las personas de tu equipo (activar o desactivar), las invitaciones pendientes e
   «Invitar a alguien» con nombre, correo y qué va a hacer.
-- **Conexión para timbrar:** el estado de tu conexión con el proveedor autorizado por el SAT (FacturAPI), lo que
+- **Conexión para timbrar:** el estado de tu conexión con el proveedor autorizado por el SAT, lo que
   falta para timbrar con tu RFC y «Revisar de nuevo».
 - **Tu logo:** sale arriba a la izquierda en el PDF de tus facturas (PNG o JPG de hasta 300 KB; mejor horizontal y
   con fondo transparente o blanco).
@@ -1089,8 +1089,8 @@ nombre. El XML no cambia.
 Ir a: /app/configuracion
 
 #### ¿Qué es la conexión para timbrar?
-Otras formas: facturapi; proveedor de timbrado; pac; no puedo timbrar; conexión
-Tus facturas se timbran con FacturAPI, un proveedor autorizado por el SAT. Aquí ves si tu cuenta ya puede timbrar
+Otras formas: proveedor de timbrado; pac; no puedo timbrar; conexión
+Tus facturas se timbran con un proveedor autorizado por el SAT. Aquí ves si tu cuenta ya puede timbrar
 con tu RFC y, si no, qué falta (por ejemplo, tus sellos). «Revisar de nuevo» vuelve a consultar el estado.
 Ir a: /app/configuracion
 

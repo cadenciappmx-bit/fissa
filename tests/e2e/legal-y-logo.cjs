@@ -35,8 +35,8 @@ const imagenesEnPdf = async (bytes) => {
     await p.getByRole('navigation', { name: 'Documentos legales' }).getByRole('link', { name: 'Aviso de privacidad' }).click();
     await p.waitForURL(B + '/privacidad');
     ok(await p.getByRole('heading', { name: 'Aviso de privacidad', level: 1 }).isVisible(), 'el pie de la página de inicio lleva al aviso de privacidad');
-    ok(await p.getByText('Borrador en revisión legal.').isVisible(), 'dice que es un borrador en revisión legal');
-    ok((await p.locator('mark').count()) > 0, 'y marca en amarillo lo que falta llenar');
+    ok((await p.getByText(/borrador/i).count()) === 0 && (await p.locator('mark').count()) === 0, 'versión final: sin leyenda de borrador ni nada por llenar');
+    ok(!/facturapi|vercel|supabase|hostinger/i.test(await p.locator('main').innerText()), 'no nombra a los proveedores');
     for (const t of ['Quién es responsable de tus datos', 'Los datos de tus pacientes', 'Tus derechos (ARCO) y cómo retirar tu permiso', 'Cookies'])
       ok(await p.getByRole('heading', { name: t }).isVisible(), `sección «${t}»`);
     await p.screenshot({ path: out + 'legal-privacidad.png', fullPage: true });

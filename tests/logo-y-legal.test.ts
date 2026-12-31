@@ -61,8 +61,10 @@ describe("aviso de privacidad y términos", () => {
   });
 
   it("marca lo que falta llenar antes de publicarlo", () => {
-    expect(pendientesDe(PRIVACIDAD)).toEqual([]);
+    for (const d of DOCUMENTOS_LEGALES) {
+      expect(pendientesDe(d), d.titulo).toEqual([]);
+      expect(JSON.stringify(d.secciones), d.titulo).not.toMatch(/facturapi|vercel|supabase|hostinger|borrador en revisión/i);
+    }
     expect(JSON.stringify(PRIVACIDAD.secciones)).toContain("Fissa, con domicilio en Hermosillo, Sonora, México, es responsable");
-    expect(pendientesDe(TERMINOS)).toEqual(expect.arrayContaining([expect.stringContaining("Factura de la suscripción")]));
   });
 });

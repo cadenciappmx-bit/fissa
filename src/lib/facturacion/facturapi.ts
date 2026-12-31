@@ -69,7 +69,7 @@ async function pedir(llave: string, metodo: "GET" | "POST" | "PUT" | "DELETE", r
       signal: AbortSignal.timeout(45_000),
     });
   } catch (e) {
-    throw new ErrorConexionFacturapi(`Sin conexión con FacturAPI: ${e instanceof Error ? e.message : e}`);
+    throw new ErrorConexionFacturapi(`Sin conexión con el servicio de timbrado: ${e instanceof Error ? e.message : e}`);
   }
   if (res.ok) return res;
   const texto = await res.text();
@@ -77,10 +77,10 @@ async function pedir(llave: string, metodo: "GET" | "POST" | "PUT" | "DELETE", r
   try {
     mensaje = (JSON.parse(texto) as { message?: string }).message ?? texto;
   } catch {}
-  if (res.status === 401 || res.status === 403) throw new ErrorConexionFacturapi(`FacturAPI no aceptó la llave (${res.status}): ${mensaje}`);
-  if (res.status >= 500 || res.status === 429) throw new ErrorConexionFacturapi(`FacturAPI no respondió bien (${res.status}): ${mensaje}`);
+  if (res.status === 401 || res.status === 403) throw new ErrorConexionFacturapi(`El servicio de timbrado no aceptó la llave (${res.status}): ${mensaje}`);
+  if (res.status >= 500 || res.status === 429) throw new ErrorConexionFacturapi(`El servicio de timbrado no respondió bien (${res.status}): ${mensaje}`);
   // 400, 404, 409…: FacturAPI o el SAT rechazaron el comprobante. Sus mensajes ya vienen en español.
-  throw new ErrorTimbrado("proveedor", mensaje.trim() || `FacturAPI respondió ${res.status}.`);
+  throw new ErrorTimbrado("proveedor", mensaje.trim() || `El servicio de timbrado respondió ${res.status}.`);
 }
 
 type FacturaFacturapi = {
@@ -102,7 +102,7 @@ const desescapar = (s: string) => s.replace(/&quot;/g, '"').replace(/&apos;/g, "
 export function datosDelXml(xml: string): DatosDelXml {
   const comprobante = xml.match(/<cfdi:Comprobante\s[^>]*>/)?.[0] ?? "";
   const emisor = xml.match(/<cfdi:Emisor\s[^>]*>/)?.[0] ?? "";
-  if (!comprobante || !emisor) throw new ErrorConexionFacturapi("El XML que devolvió FacturAPI no es un CFDI.");
+  if (!comprobante || !emisor) throw new ErrorConexionFacturapi("El XML que devolvió el servicio de timbrado no es un CFDI.");
   return {
     emisor: { rfc: atributo(emisor, "Rfc"), nombre: desescapar(atributo(emisor, "Nombre")), regimen: atributo(emisor, "RegimenFiscal") },
     lugarExpedicion: atributo(comprobante, "LugarExpedicion"),
@@ -122,7 +122,7 @@ export async function timbrarEnFacturapi(cfdi: CfdiEntrada | CfdiPago, llave?: s
   const k = llave ?? llaveGlobal(modo);
   const f = (await (await pedir(k, "POST", "/invoices", cfdi)).json()) as FacturaFacturapi;
   if (f.livemode !== (modo === "produccion")) {
-    throw new ErrorConexionFacturapi(`FacturAPI timbró en ${f.livemode ? "producción" : "pruebas"} pero Fissa está en ${modo}: revisa las llaves.`);
+    throw new ErrorConexionFacturapi(`El servicio de timbrado timbró en ${f.livemode ? "producción" : "pruebas"} pero Fissa está en ${modo}: revisa las llaves.`);
   }
   const guardado = idGuardado(f.id, modo, llave !== undefined);
   const xml = await descargarXmlFacturapi(guardado, k);
