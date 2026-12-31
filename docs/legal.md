@@ -6,8 +6,9 @@ Mientras `ES_BORRADOR` sea `true`, cada página lo dice. Lo que falta llenar va 
 
 ## Por llenar (datos del negocio)
 
+Ya lleno: el correo para temas de privacidad es `privacidad@fissa.mx` (un reenvío al buzón `ayuda@fissa.mx`).
+
 - Nombre completo o razón social de quien opera Fissa, y su domicilio (hoy no hay empresa constituida).
-- Correo para temas de privacidad (por ejemplo privacidad@fissa.mx, cuando se compre el dominio).
 - Los proveedores de alojamiento y de correo, cuando se elijan.
 - Plazo para borrar los datos al cerrar una cuenta (el borrador propone 90 días).
 - Plazo para responder solicitudes ARCO (el borrador propone 20 días hábiles).

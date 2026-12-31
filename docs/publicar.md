@@ -25,7 +25,7 @@ apagado (`FACTURAPI_MODO` en «pruebas»).
    → Vercel → Configure → agrega `fissa` (al conectar Cadencia se le dio acceso solo a ese repositorio).
 2. Antes de darle **Deploy**, abre **Environment Variables** y carga las de la tabla (marca solo *Production*).
 3. Deploy. La compilación corre `prisma migrate deploy` (crea o actualiza las tablas) y luego `next build`
-   (ver `vercel.json`). Tu dirección será algo como `https://fissa-xxxx.vercel.app`: ponla en `APP_URL` y vuelve
+   (ver `vercel.json`). Tu dirección será algo como `https://fissa-xxxx.vercel.app` (o tu dominio, ver 3 ter): ponla en `APP_URL` y vuelve
    a publicar (Deployments → ⋯ → Redeploy).
 
 | Variable | Valor |
@@ -35,7 +35,7 @@ apagado (`FACTURAPI_MODO` en «pruebas»).
 | `SESSION_SECRET` | Nuevo: `openssl rand -base64 32` |
 | `CIFRADO_LLAVE` | Nuevo: `openssl rand -base64 32`. **No lo cambies nunca** después: con él se cifran las llaves de FacturAPI guardadas |
 | `CRON_SECRET` | Nuevo: `openssl rand -base64 24`. Vercel lo manda solo a las tareas programadas |
-| `APP_URL` | La dirección pública, por ejemplo `https://fissa-xxxx.vercel.app` (obligatoria) |
+| `APP_URL` | La dirección pública: hoy `https://fissa.mx` (obligatoria) |
 | `FACTURACION_PROVEEDOR` | `facturapi` |
 | `FACTURAPI_MODO` | `pruebas` (el timbrado real se enciende después, a propósito) |
 | `FACTURAPI_LLAVE_PRUEBAS` | Tu Test Secret Key (`sk_test_…`) |
@@ -76,12 +76,34 @@ permite unos 500 correos al día.
 usuario `resend`, contraseña = la llave de la API) con el dominio verificado; `CORREO_REMITENTE` =
 `fissa <hola@tudominio>`. Llega mejor a la bandeja de entrada que un Gmail.
 
+**Con el correo de Hostinger (lo que usa fissa hoy):** buzón `ayuda@fissa.mx` y `privacidad@fissa.mx` como reenvío
+a ese buzón. Hostinger pone solo el SPF, el DKIM y el DMARC si el DNS del dominio está en Hostinger.
+
+| Variable | Valor |
+| --- | --- |
+| `SMTP_HOST` | `smtp.hostinger.com` |
+| `SMTP_PORT` | `465` |
+| `SMTP_SEGURO` | `si` |
+| `SMTP_USUARIO` | `ayuda@fissa.mx` |
+| `SMTP_CONTRASENA` | La contraseña de ese buzón |
+| `CORREO_REMITENTE` | `fissa <ayuda@fissa.mx>` |
+
 Después de guardar las variables: Deployments → ⋯ → Redeploy, y prueba el correo desde administración.
+
+## 3 ter. Dominio propio (fissa.mx)
+
+- En Vercel → Settings → Domains: `fissa.mx` conectado a Production y `www.fissa.mx` con redirección 308 a
+  `fissa.mx`. Conviene dejar también la dirección `*.vercel.app` con redirección 308 a `fissa.mx`, para que los links
+  viejos sigan sirviendo.
+- En el DNS de Hostinger: un registro A de `@` a la IP que da Vercel y un CNAME de `www` al que da Vercel. No se
+  tocan los MX ni los TXT del correo.
+- `APP_URL` = `https://fissa.mx` y Redeploy: con ella se arman los links de los correos y los del paciente.
 
 ## 4. Después del primer deploy (pendiente)
 
 - Cargar el catálogo fiscal y crear la cuenta de administración en la base de producción, **sin** las cuentas de
   ejemplo (`demo@fissa.local`, etc.). Falta un comando para eso; `npm run preparar` y `db:sembrar` son solo para tu
   computadora.
-- Elegir el dominio propio (por ejemplo `fissa.mx`) y, con él, un proveedor de correo transaccional (ver 3 bis).
+- Si los correos crecen mucho (más de lo que permite el buzón de Hostinger), pasar a un proveedor de correo
+  transaccional como Resend con el mismo dominio (ver 3 bis).
 - Encender el timbrado real solo cuando lo decidas: `FACTURAPI_MODO=produccion` y `FACTURAPI_LLAVE_PRODUCCION`.

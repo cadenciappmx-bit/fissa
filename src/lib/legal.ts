@@ -16,7 +16,7 @@ export type DocumentoLegal = { ruta: string; titulo: string; resumen: string; se
 
 const RESPONSABLE = "⟦Nombre completo o razón social de quien opera Fissa⟧";
 const DOMICILIO = "⟦Domicilio para oír y recibir notificaciones⟧";
-const CORREO_PRIVACIDAD = "⟦correo para temas de privacidad, por ejemplo privacidad@fissa.mx⟧";
+const CORREO_PRIVACIDAD = "privacidad@fissa.mx";
 
 export const PRIVACIDAD: DocumentoLegal = {
   ruta: "/privacidad",
