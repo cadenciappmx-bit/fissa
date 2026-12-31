@@ -176,6 +176,7 @@ export function sugerirClaves(consulta: string, o: { ambito?: string; limite?: n
     const p = palabrasDe(c);
     let puntos = 0;
     let encontradas = 0;
+    let bien = 0;
     let fuerte = false;
     for (const b of buscadas) {
       let mejor = 0;
@@ -183,10 +184,11 @@ export function sugerirClaves(consulta: string, o: { ambito?: string; limite?: n
       if (mejor === 3 && b.length >= 6) fuerte = true;
       if (mejor < 3) for (const s of p.sin) mejor = Math.max(mejor, coincide(b, s) * 0.8);
       if (mejor > 0) encontradas++;
+      if (mejor >= 2) bien++;
       puntos += mejor;
     }
     if (!encontradas) continue;
-    const completa = encontradas === buscadas.length;
+    const completa = bien === buscadas.length; // cada palabra coincide de verdad, no solo por un pedazo
     if (completa) puntos += 2 * buscadas.length;
     if (plano(c.descripcion).includes(frase)) puntos += 2;
     if (SALUD.includes(c.clave.slice(0, 2))) puntos += 1.5;
@@ -196,7 +198,9 @@ export function sugerirClaves(consulta: string, o: { ambito?: string; limite?: n
     hallazgos.push({ c, puntos, completa, fuerte });
   }
   hallazgos.sort((a, b) => b.puntos - a.puntos || a.c.clave.localeCompare(b.c.clave));
-  return hallazgos.slice(0, limite).map((h) => ({ clave: h.c.clave, descripcion: h.c.descripcion, completa: h.completa, fuerte: h.fuerte }));
+  // Lo que queda muy por debajo del mejor resultado es ruido («onda corta» al buscar «cortaúñas»)
+  const tope = hallazgos[0]?.puntos ?? 0;
+  return hallazgos.filter((h, i) => i < 3 || h.puntos >= tope * 0.5).slice(0, limite).map((h) => ({ clave: h.c.clave, descripcion: h.c.descripcion, completa: h.completa, fuerte: h.fuerte }));
 }
 
 export const UNIDADES = unidadesSat.unidades as Record<string, string>;
