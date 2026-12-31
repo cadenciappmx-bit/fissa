@@ -14,8 +14,9 @@ export type Bloque = string | { lista: string[] };
 export type Seccion = { titulo: string; bloques: Bloque[] };
 export type DocumentoLegal = { ruta: string; titulo: string; resumen: string; secciones: Seccion[] };
 
-const RESPONSABLE = "⟦Nombre completo o razón social de quien opera Fissa⟧";
-const DOMICILIO = "⟦Domicilio para oír y recibir notificaciones⟧";
+// Hoy no hay empresa constituida: se usa el nombre comercial. Cuando la haya, poner su razón social (ver docs/legal.md).
+const RESPONSABLE = "Fissa";
+const DOMICILIO = "Hermosillo, Sonora, México";
 const CORREO_PRIVACIDAD = "privacidad@fissa.mx";
 
 export const PRIVACIDAD: DocumentoLegal = {
@@ -26,7 +27,7 @@ export const PRIVACIDAD: DocumentoLegal = {
     {
       titulo: "Quién es responsable de tus datos",
       bloques: [
-        `${RESPONSABLE} («Fissa»), con domicilio en ${DOMICILIO}, es responsable del uso y protección de los datos personales que nos das al crear y usar tu cuenta, conforme a la Ley Federal de Protección de Datos Personales en Posesión de los Particulares.`,
+        `${RESPONSABLE}, con domicilio en ${DOMICILIO}, es responsable del uso y protección de los datos personales que nos das al crear y usar tu cuenta, conforme a la Ley Federal de Protección de Datos Personales en Posesión de los Particulares.`,
         "Los datos de tus pacientes son distintos: de ellos el responsable eres tú, y Fissa los guarda y los usa solo por tu cuenta y para lo que tú le pides (ver «Los datos de tus pacientes»).",
       ],
     },
@@ -68,7 +69,7 @@ export const PRIVACIDAD: DocumentoLegal = {
           lista: [
             "El servicio de timbrado (FacturAPI y su proveedor de certificación autorizado por el SAT), que recibe tus datos fiscales, tu sello y cada factura para timbrarla.",
             "El SAT, que recibe cada factura timbrada, porque así lo pide la ley.",
-            "Los proveedores que nos dan el alojamiento de la aplicación y el envío de correos, que solo los usan para ese fin y por nuestra cuenta. ⟦Nombrar los proveedores al elegirlos⟧.",
+            "Los proveedores que nos dan el alojamiento de la aplicación (Vercel), la base de datos (Supabase) y el correo (Hostinger), que solo los usan para ese fin y por nuestra cuenta.",
             "Autoridades, cuando una ley o una orden lo exija.",
           ],
         },
@@ -167,7 +168,7 @@ export const TERMINOS: DocumentoLegal = {
     {
       titulo: "Qué es Fissa",
       bloques: [
-        `Fissa es una aplicación web, operada por ${RESPONSABLE}, para que profesionales de la salud que trabajan por su cuenta en México hagan sus facturas electrónicas (CFDI), las entreguen a sus pacientes y lleven un resumen de sus ingresos y gastos.`,
+        "Fissa es una aplicación web para que profesionales de la salud que trabajan por su cuenta en México hagan sus facturas electrónicas (CFDI), las entreguen a sus pacientes y lleven un resumen de sus ingresos y gastos.",
         "Fissa no es un proveedor de certificación: el timbrado lo hace un proveedor autorizado por el SAT (hoy, FacturAPI). Fissa tampoco es un despacho contable.",
       ],
     },
@@ -239,7 +240,7 @@ export const TERMINOS: DocumentoLegal = {
     {
       titulo: "Ley aplicable",
       bloques: [
-        "Estos términos se rigen por las leyes de México. Para cualquier controversia, las partes se someten a los tribunales de ⟦ciudad⟧, sin perjuicio de los derechos que te da la Ley Federal de Protección al Consumidor.",
+        "Estos términos se rigen por las leyes de México. Para cualquier controversia, las partes se someten a los tribunales de Hermosillo, Sonora, sin perjuicio de los derechos que te da la Ley Federal de Protección al Consumidor.",
       ],
     },
   ],

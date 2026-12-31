@@ -6,10 +6,15 @@ Mientras `ES_BORRADOR` sea `true`, cada página lo dice. Lo que falta llenar va 
 
 ## Por llenar (datos del negocio)
 
-Ya lleno: el correo para temas de privacidad es `privacidad@fissa.mx` (un reenvío al buzón `ayuda@fissa.mx`).
+Ya lleno:
+- Responsable: «Fissa», con domicilio en Hermosillo, Sonora, México. Es el nombre comercial: hoy no hay empresa
+  constituida. La ley pide el nombre de quien responde por los datos (la persona física o la empresa) y un domicilio
+  completo; cuando haya empresa (o si se decide usar el nombre de la persona), poner su razón social y la dirección
+  completa. No escribir «S.A. de C.V.» mientras la sociedad no exista.
+- Correo para temas de privacidad: `privacidad@fissa.mx` (alias del buzón `ayuda@fissa.mx`).
+- Proveedores: Vercel (alojamiento), Supabase (base de datos), Hostinger (correo) y FacturAPI (timbrado).
+- Tribunales de los términos: Hermosillo, Sonora.
 
-- Nombre completo o razón social de quien opera Fissa, y su domicilio (hoy no hay empresa constituida).
-- Los proveedores de alojamiento y de correo, cuando se elijan.
 - Plazo para borrar los datos al cerrar una cuenta (el borrador propone 90 días).
 - Plazo para responder solicitudes ARCO (el borrador propone 20 días hábiles).
 - Cómo se factura la suscripción (decisión abierta del documento maestro). El precio se muestra solo con su costo ($199), sin mencionar el IVA.
