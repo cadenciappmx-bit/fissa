@@ -61,7 +61,7 @@ describe("aviso de privacidad y términos", () => {
   });
 
   it("marca lo que falta llenar antes de publicarlo", () => {
-    expect(pendientesDe(PRIVACIDAD)).toEqual(expect.arrayContaining([expect.stringContaining("90 días")]));
+    expect(pendientesDe(PRIVACIDAD)).toEqual([]);
     expect(JSON.stringify(PRIVACIDAD.secciones)).toContain("Fissa, con domicilio en Hermosillo, Sonora, México, es responsable");
     expect(pendientesDe(TERMINOS)).toEqual(expect.arrayContaining([expect.stringContaining("Factura de la suscripción")]));
   });

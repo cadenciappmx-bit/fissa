@@ -14,11 +14,10 @@ Ya lleno:
 - Correo para temas de privacidad: `privacidad@fissa.mx` (alias del buzón `ayuda@fissa.mx`).
 - Proveedores: Vercel (alojamiento), Supabase (base de datos), Hostinger (correo) y FacturAPI (timbrado).
 - Tribunales de los términos: Hermosillo, Sonora.
+- Plazos: 90 días para borrar los datos al cerrar una cuenta y 20 días hábiles para responder solicitudes ARCO.
 
-- Plazo para borrar los datos al cerrar una cuenta (el borrador propone 90 días).
-- Plazo para responder solicitudes ARCO (el borrador propone 20 días hábiles).
+Falta:
 - Cómo se factura la suscripción (decisión abierta del documento maestro). El precio se muestra solo con su costo ($199), sin mencionar el IVA.
-- Ciudad de los tribunales.
 
 ## Para que el abogado confirme
 

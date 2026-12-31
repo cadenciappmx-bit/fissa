@@ -101,13 +101,13 @@ export const PRIVACIDAD: DocumentoLegal = {
     {
       titulo: "Cuánto tiempo los guardamos",
       bloques: [
-        "Mientras tengas tu cuenta. Si la cierras, puedes descargar antes tus facturas (XML y PDF) y después borramos tus datos y los de tus pacientes en un plazo de ⟦90 días⟧, salvo lo que una ley nos obligue a conservar. Recuerda que tú debes guardar tus facturas por el tiempo que pide el SAT.",
+        "Mientras tengas tu cuenta. Si la cierras, puedes descargar antes tus facturas (XML y PDF) y después borramos tus datos y los de tus pacientes en un plazo de 90 días, salvo lo que una ley nos obligue a conservar. Recuerda que tú debes guardar tus facturas por el tiempo que pide el SAT.",
       ],
     },
     {
       titulo: "Tus derechos (ARCO) y cómo retirar tu permiso",
       bloques: [
-        `Puedes pedir en cualquier momento acceder a tus datos, corregirlos, cancelarlos u oponerte a algún uso, y retirar tu permiso para lo que no sea necesario. Escribe a ${CORREO_PRIVACIDAD} con tu nombre, el correo de tu cuenta, qué pides y, si es una corrección, el dato correcto. Te pediremos confirmar que eres tú y te responderemos en un máximo de ⟦20 días hábiles⟧.`,
+        `Puedes pedir en cualquier momento acceder a tus datos, corregirlos, cancelarlos u oponerte a algún uso, y retirar tu permiso para lo que no sea necesario. Escribe a ${CORREO_PRIVACIDAD} con tu nombre, el correo de tu cuenta, qué pides y, si es una corrección, el dato correcto. Te pediremos confirmar que eres tú y te responderemos en un máximo de 20 días hábiles.`,
         "Muchos datos los puedes ver y corregir tú mismo en Configuración. Si un paciente te pide algo sobre sus datos, puedes editarlos o borrarlos en su ficha, o escribirnos para ayudarte.",
         "Si crees que no atendimos bien tu solicitud, puedes acudir a la autoridad de protección de datos personales.",
       ],
