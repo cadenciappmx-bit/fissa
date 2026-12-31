@@ -51,11 +51,37 @@ Si no tienes `openssl`, cualquier generador de contraseñas de 40+ caracteres si
 - Factura global: diario a las 00:30 del centro de México (06:30 UTC).
 - Cancelaciones pendientes: una vez al día (15:00 UTC). En el plan gratis de Vercel las tareas solo pueden correr una
   vez al día; con Vercel Pro conviene pasarla a cada hora (`0 * * * *`).
+- Correos de la prueba gratis: diario a las 9:10 del centro (15:10 UTC), `/api/cron/prueba`.
+
+## 3 bis. Correo (SMTP)
+
+Sin estas variables no sale ningún correo: bienvenida, recordatorios de la prueba, invitaciones, recuperar
+contraseña, facturas a pacientes y respuestas de soporte. En **Administración → Tu cuenta → Probar el correo** ves si
+quedó bien. Las contraseñas se ponen solo en Vercel (Settings → Environment Variables), nunca en el repositorio.
+
+**Para empezar (Gmail dedicado a fissa):** crea una cuenta de Gmail solo para fissa, activa la verificación en dos
+pasos y genera una «contraseña de aplicación» (Cuenta de Google → Seguridad → Contraseñas de aplicaciones). Gmail
+permite unos 500 correos al día.
+
+| Variable | Valor |
+| --- | --- |
+| `SMTP_HOST` | `smtp.gmail.com` |
+| `SMTP_PORT` | `465` |
+| `SMTP_SEGURO` | `si` |
+| `SMTP_USUARIO` | El correo de Gmail de fissa |
+| `SMTP_CONTRASENA` | La contraseña de aplicación (16 letras, sin espacios) |
+| `CORREO_REMITENTE` | `fissa <el correo de Gmail de fissa>` |
+
+**Con dominio propio (después):** un proveedor de correo transaccional como Resend (`smtp.resend.com`, puerto 465,
+usuario `resend`, contraseña = la llave de la API) con el dominio verificado; `CORREO_REMITENTE` =
+`fissa <hola@tudominio>`. Llega mejor a la bandeja de entrada que un Gmail.
+
+Después de guardar las variables: Deployments → ⋯ → Redeploy, y prueba el correo desde administración.
 
 ## 4. Después del primer deploy (pendiente)
 
 - Cargar el catálogo fiscal y crear la cuenta de administración en la base de producción, **sin** las cuentas de
   ejemplo (`demo@fissa.local`, etc.). Falta un comando para eso; `npm run preparar` y `db:sembrar` son solo para tu
   computadora.
-- Elegir el proveedor de correo y el dominio propio (por ejemplo `fissa.mx`).
+- Elegir el dominio propio (por ejemplo `fissa.mx`) y, con él, un proveedor de correo transaccional (ver 3 bis).
 - Encender el timbrado real solo cuando lo decidas: `FACTURAPI_MODO=produccion` y `FACTURAPI_LLAVE_PRODUCCION`.
