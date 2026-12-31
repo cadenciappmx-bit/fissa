@@ -773,4 +773,9 @@ Sección nueva en Finanzas (`/app/gastos`) para subir los gastos del consultorio
   día y al terminar (solo los primeros 3 días). Cada uno se manda una vez por fecha de fin
   (`Profesional.avisosPrueba`); si administración extiende la prueba, vuelven a tocar. Solo el costo ($199), sin IVA.
 - **Probar el correo** en `/admin/cuenta`: manda un correo de prueba y dice si el SMTP real está configurado.
+- **Tope de 30 facturas en la prueba** (`PLAN.limitePrueba`, `permisoParaFacturar` en `src/lib/plan-datos.ts`):
+  cuentan las facturas y globales timbradas, aunque se cancelen. Solo aplica en la prueba y sin ningún pago; un pago
+  o una cortesía lo quita. Se revisa al abrir Nueva factura, al guardar y también al timbrar (`timbrarBorrador`), así
+  que los borradores que esperan los datos del paciente tampoco se lo saltan; rehacer una factura sí se permite.
+  Aviso ámbar con 5 o menos y «Ya usaste las 30 facturas de tu prueba gratis» al llegar.
 - **Pruebas:** `tests/plan.test.ts`, `tests/plan-db.test.ts` y `tests/e2e/prueba-gratis.cjs` (33 pasos, con Mailpit).

@@ -9,7 +9,7 @@ import { BloqueFiscal, BotonAbrir, Calculadora, Demo, Pestanas, ProveedorLanding
 import { interLanding, logo, soraLanding } from "./recursos";
 
 const PREGUNTAS = [
-  ["¿Hay prueba gratis?", "Sí: 30 días gratis desde que creas tu cuenta, sin tarjeta y sin pagar nada. Te avisamos cuántos días te quedan; al terminar, tu cuenta y tus facturas se quedan y para seguir facturando pagas $199 al mes por transferencia."],
+  ["¿Hay prueba gratis?", "Sí: 30 días gratis desde que creas tu cuenta, con hasta 30 facturas, sin tarjeta y sin pagar nada. Te avisamos cuántos días y facturas te quedan; al terminar, tu cuenta y tus facturas se quedan y para seguir facturando pagas $199 al mes por transferencia."],
   ["¿Qué necesito para empezar a facturar?", "Para la demo basta con elegir tu profesión. Para emitir facturas reales necesitas configurar tus datos fiscales, tu consultorio y tus sellos digitales."],
   ["¿Puedo facturar servicios y productos juntos?", "Sí. Agrega cada servicio y producto por separado y revisa el IVA sugerido en cada renglón antes de emitir la factura."],
   ["¿Cómo me comparte sus datos el paciente?", "Le envías un enlace para que capture sus datos fiscales o cargue su constancia. Para su próxima visita puedes elegirlo desde tu directorio."],

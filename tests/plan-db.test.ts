@@ -2,7 +2,7 @@ import { afterAll, beforeEach, describe, expect, it } from "vitest";
 import { cifrasAdmin, extenderPrueba, listaClientes, quitarPago, registrarPago, responderMensaje } from "@/lib/admin/clientes";
 import { finDePrueba } from "@/lib/plan";
 import { avisosPendientes, marcarAviso, textoAviso } from "@/lib/plan-avisos";
-import { cuentaDe, puedeFacturarNuevas, timbresDelPeriodo } from "@/lib/plan-datos";
+import { cuentaDe, facturasTimbradas, permisoParaFacturar, puedeFacturarNuevas, timbresDelPeriodo } from "@/lib/plan-datos";
 import { aceptarInvitacion, buscarInvitacion, cambiarUsuario, cancelarInvitacion, invitarUsuario } from "@/lib/usuarios";
 import { clientePruebas, crearProfesional, hayDb, vaciar } from "./ayuda/db";
 
@@ -151,6 +151,32 @@ describe.skipIf(!hayDb)("plan, usuarios y administración en PostgreSQL", () => 
     await registrarPago(db, { profesionalId: pro.id, periodo: "2026-12", monto: 199, fechaPago: ahora, registradoPor: "a" });
     const c = await cifrasAdmin(db, await listaClientes(db, ahora), ahora);
     expect(c).toMatchObject({ clientes: 1, activos: 1, vencidas: 0, cobrado: 199, timbres: 4, costoTimbres: 2.4 });
+  });
+
+  it("la prueba gratis tiene tope de 30 facturas; un pago lo quita", async () => {
+    await db.profesional.update({ where: { id: pro.id }, data: { pruebaHasta: finDePrueba(dia("2026-10-01")) } });
+    const ahora = dia("2026-10-10");
+    const consultorio = await db.consultorio.create({ data: { profesionalId: pro.id, nombre: "Roma", codigoPostal: "06700" } });
+    const base = { profesionalId: pro.id, consultorioId: consultorio.id, serie: "A", formaPago: "28", metodoPago: "PUE" as const, usoCfdi: "S01", subtotal: 100, ivaTrasladado: 16, total: 116 };
+    // 28 timbradas, 1 cancelada (también gastó timbre) y un borrador (no cuenta)
+    await db.factura.createMany({ data: Array.from({ length: 28 }, (_, i) => ({ ...base, folio: i + 1, estado: "TIMBRADA" as const, timbrada: dia("2026-10-05") })) });
+    await db.factura.create({ data: { ...base, folio: 29, estado: "CANCELADA", timbrada: dia("2026-10-06") } });
+    await db.factura.create({ data: { ...base, folio: 30, estado: "BORRADOR" } });
+    expect(await facturasTimbradas(db, pro.id)).toBe(29);
+    expect(await permisoParaFacturar(db, pro.id, ahora)).toEqual({ ok: true });
+    expect((await cuentaDe(db, pro.id, ahora)).usoPrueba).toEqual({ usadas: 29, limite: 30, quedan: 1 });
+
+    // Una global timbrada también es factura: llega a 30 y ya no deja hacer nuevas
+    await db.facturaGlobal.create({ data: { profesionalId: pro.id, consultorioId: consultorio.id, periodicidad: "MENSUAL", inicio: dia("2026-09-01"), fin: dia("2026-10-01"), meses: "09", anio: 2026, subtotal: 100, ivaTrasladado: 0, total: 100, estado: "TIMBRADA", timbrada: dia("2026-10-07") } });
+    const tope = await permisoParaFacturar(db, pro.id, ahora);
+    expect(tope).toMatchObject({ ok: false, motivo: "TOPE_PRUEBA" });
+    if (!tope.ok) expect(tope.mensaje).toMatch(/Ya usaste las 30 facturas de tu prueba gratis.*\$199/);
+    expect(await puedeFacturarNuevas(db, pro.id, ahora)).toBe(false);
+
+    // Con un pago (o una cortesía) ya no hay tope, aunque siga en la prueba
+    await registrarPago(db, { profesionalId: pro.id, periodo: "2026-10", monto: 0, fechaPago: ahora, registradoPor: "admin@fissa.local" });
+    expect(await permisoParaFacturar(db, pro.id, ahora)).toEqual({ ok: true });
+    expect((await cuentaDe(db, pro.id, ahora)).usoPrueba).toBeNull();
   });
 
   it("responder un mensaje de ayuda", async () => {

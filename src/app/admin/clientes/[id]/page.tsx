@@ -91,6 +91,12 @@ export default async function Cliente({ params }: PageProps<"/admin/clientes/[id
           <p className="text-sm text-gris">{cubierto.texto}</p>
           <p className="font-marca text-2xl font-semibold">{fechaCorta(cubierto.fecha)}</p>
           {e.estado === "POR_PAGAR" && <p className="text-xs text-gris">Factura hasta el {fechaCorta(e.limite)}</p>}
+          {cuenta.usoPrueba && (
+            <p className={`text-xs ${cuenta.usoPrueba.quedan === 0 ? "text-error" : "text-gris"}`}>
+              {cuenta.usoPrueba.usadas} de {cuenta.usoPrueba.limite} facturas de prueba
+              {cuenta.usoPrueba.quedan === 0 && " · tope alcanzado (un pago o una cortesía lo quita)"}
+            </p>
+          )}
         </Tarjeta>
         <Tarjeta>
           <p className="text-sm text-gris">Timbres este mes</p>

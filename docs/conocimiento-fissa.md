@@ -214,15 +214,20 @@ Ir a: /recuperar
 #### ¿Cuánto cuesta Fissa?
 Otras formas: precio; costo; cuánto pago; mensualidad; plan; prueba gratis
 $199 al mes, con facturas ilimitadas (uso justo de 300 al mes). Cada profesional adicional que factura en tu
-cuenta suma $99 al mes; recepción va incluida. Empiezas con 30 días de prueba gratis: te registras tú solo, sin
-tarjeta y sin pagar nada.
+cuenta suma $99 al mes; recepción va incluida. Empiezas con 30 días de prueba gratis con hasta 30 facturas: te
+registras tú solo, sin tarjeta y sin pagar nada.
 Ir a: /app/configuracion#plan
 
 #### ¿Cuánto dura la prueba gratis y qué pasa cuando termina?
-Otras formas: prueba gratis; cuántos días me quedan; se acabó mi prueba; terminó la prueba; se borra mi cuenta; días de prueba
-Dura 30 días contando el día en que te registras: hasta las 11:59 de la noche del día 30, hora del centro de México.
-Arriba de cada pantalla ves cuántos días te quedan y hasta qué fecha; la última semana el aviso se pone en amarillo.
-También te llega un correo al registrarte, cuando te quedan 7 días, el último día y cuando termina.
+Otras formas: prueba gratis; cuántos días me quedan; se acabó mi prueba; terminó la prueba; se borra mi cuenta; días de prueba; cuántas facturas puedo hacer gratis; ya usé mis facturas de prueba; límite de facturas
+Dura 30 días contando el día en que te registras (hasta las 11:59 de la noche del día 30, hora del centro de México)
+e incluye hasta 30 facturas; cuentan las timbradas, aunque después las canceles. Arriba de cada pantalla ves cuántos
+días te quedan, hasta qué fecha y cuántas facturas llevas; la última semana, o cuando te quedan 5 facturas o menos,
+el aviso se pone en amarillo. También te llega un correo al registrarte, cuando te quedan 7 días, el último día y
+cuando termina.
+
+Si usas las 30 facturas antes de que acabe la prueba, ya no puedes hacer facturas nuevas hasta pagar tu primer mes,
+pero todo lo demás sigue abierto. En cuanto Fissa confirma tu pago, se quita el límite.
 
 Al terminar no se borra nada: puedes entrar, ver y descargar tus facturas, registrar pagos de tus pacientes y
 cancelar. Lo único que ya no puedes es hacer facturas nuevas hasta que pagues tu primer mes; en cuanto Fissa
@@ -302,9 +307,10 @@ Para qué sirve: Moverte entre las secciones de Fissa.
 - **En el celular:** una barra abajo con Inicio, Facturar, Facturas, Issa y Más. «Más» abre el resto del menú.
 - **Issa:** tu asistente. En computadora es la burbuja de abajo a la derecha; en el celular, el botón «Issa» de la
   barra. Contesta dudas de Fissa y te dice cuánto llevas facturado, sin salir de la pantalla en la que estás.
-- **Aviso de tu plan, arriba de cada pantalla:** en la prueba gratis, cuántos días te quedan y hasta qué fecha
-  («Ver mi plan»); la última semana en amarillo con «Ver cómo pagar». Si la prueba terminó o tu mes venció, te dice
-  que ya no puedes hacer facturas nuevas y que tu cuenta y tus datos se quedan.
+- **Aviso de tu plan, arriba de cada pantalla:** en la prueba gratis, cuántos días te quedan, hasta qué fecha y
+  cuántas de tus 30 facturas llevas («Ver mi plan»); la última semana o con 5 facturas o menos, en amarillo con «Ver
+  cómo pagar». Si usaste las 30 facturas, la prueba terminó o tu mes venció, te dice que ya no puedes hacer facturas
+  nuevas y que tu cuenta y tus datos se quedan.
 
 ### Preguntas
 

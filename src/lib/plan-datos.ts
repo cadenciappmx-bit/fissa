@@ -1,6 +1,6 @@
 // Datos del plan leídos de la base: estado de la cuenta, profesionales adicionales y timbres usados.
 import type { PrismaClient } from "@/generated/prisma/client";
-import { anclaDe, estadoCuenta, finDePrueba, limitesPeriodo, montoMensual, periodoDe, type EstadoCuenta } from "./plan";
+import { PLAN, anclaDe, estadoCuenta, finDePrueba, limitesPeriodo, montoMensual, periodoDe, type EstadoCuenta } from "./plan";
 
 /** Timbres por profesional en un mes: facturas (aunque después se cancelen), globales y complementos de pago. */
 export async function timbresDelPeriodo(db: PrismaClient, periodo: string, profesionalId?: string): Promise<Map<string, number>> {
@@ -22,8 +22,27 @@ export async function timbresDelPeriodo(db: PrismaClient, periodo: string, profe
   return total;
 }
 
+/** Facturas timbradas de la cuenta, incluidas las canceladas y las globales: cada una gastó un timbre. */
+export async function facturasTimbradas(db: PrismaClient, profesionalId: string): Promise<number> {
+  const [facturas, globales] = await Promise.all([
+    db.factura.count({ where: { profesionalId, timbrada: { not: null } } }),
+    db.facturaGlobal.count({ where: { profesionalId, timbrada: { not: null } } }),
+  ]);
+  return facturas + globales;
+}
+
+/** Cuántas facturas de la prueba lleva. Solo hay tope en la prueba y mientras no haya pagado nada. */
+export type UsoPrueba = { usadas: number; limite: number; quedan: number };
+
+export async function usoDePrueba(db: PrismaClient, profesionalId: string, e: EstadoCuenta, haPagado: boolean): Promise<UsoPrueba | null> {
+  if (e.estado !== "PRUEBA" || haPagado) return null;
+  const usadas = await facturasTimbradas(db, profesionalId);
+  return { usadas, limite: PLAN.limitePrueba, quedan: Math.max(0, PLAN.limitePrueba - usadas) };
+}
+
 export type Cuenta = {
   estado: EstadoCuenta;
+  usoPrueba: UsoPrueba | null;
   adicionales: number;
   monto: number;
   timbres: number;
@@ -40,8 +59,10 @@ export async function cuentaDe(db: PrismaClient, profesionalId: string, ahora = 
     db.usuario.count({ where: { profesionalId, rol: "PROFESIONAL_ADICIONAL", activo: true } }),
     timbresDelPeriodo(db, periodoDe(ahora), profesionalId),
   ]);
+  const estado = estadoCuenta({ creado: p.creado, pruebaHasta: p.pruebaHasta, pagos: p.suscripciones }, ahora);
   return {
-    estado: estadoCuenta({ creado: p.creado, pruebaHasta: p.pruebaHasta, pagos: p.suscripciones }, ahora),
+    estado,
+    usoPrueba: await usoDePrueba(db, profesionalId, estado, p.suscripciones.some((s) => s.pagado)),
     adicionales,
     monto: montoMensual(adicionales),
     timbres: timbres.get(profesionalId) ?? 0,
@@ -49,16 +70,31 @@ export async function cuentaDe(db: PrismaClient, profesionalId: string, ahora = 
   };
 }
 
-/** ¿Puede hacer facturas nuevas? Solo se frena cuando la cuenta venció y pasó la gracia. */
-export async function puedeFacturarNuevas(db: PrismaClient, profesionalId: string, ahora = new Date()): Promise<boolean> {
+export type PermisoFacturar = { ok: true } | { ok: false; motivo: "SIN_PLAN" | "TOPE_PRUEBA"; mensaje: string };
+
+/**
+ * ¿Puede hacer facturas nuevas? Se frena cuando no hay plan vigente (venció y pasó la gracia, o terminó la prueba)
+ * y, en la prueba gratis, al llegar a las 30 facturas. Rehacer una factura ya timbrada no pasa por aquí.
+ */
+export async function permisoParaFacturar(db: PrismaClient, profesionalId: string, ahora = new Date()): Promise<PermisoFacturar> {
   const p = await db.profesional.findUniqueOrThrow({
     where: { id: profesionalId },
     select: { creado: true, pruebaHasta: true, suscripciones: { where: { pagado: true }, select: { periodo: true, pagado: true } } },
   });
-  return estadoCuenta({ creado: p.creado, pruebaHasta: p.pruebaHasta, pagos: p.suscripciones }, ahora).puedeFacturar;
+  const e = estadoCuenta({ creado: p.creado, pruebaHasta: p.pruebaHasta, pagos: p.suscripciones }, ahora);
+  if (!e.puedeFacturar) return { ok: false, motivo: "SIN_PLAN", mensaje: MENSAJE_VENCIDA };
+  const uso = await usoDePrueba(db, profesionalId, e, p.suscripciones.length > 0);
+  if (uso && uso.quedan === 0) return { ok: false, motivo: "TOPE_PRUEBA", mensaje: MENSAJE_TOPE_PRUEBA };
+  return { ok: true };
+}
+
+export async function puedeFacturarNuevas(db: PrismaClient, profesionalId: string, ahora = new Date()): Promise<boolean> {
+  return (await permisoParaFacturar(db, profesionalId, ahora)).ok;
 }
 
 export const MENSAJE_VENCIDA = "Para hacer facturas nuevas necesitas un plan vigente: paga tu mes (en Configuración ves cómo). Tu cuenta y tus datos se quedan: puedes seguir descargando, registrando pagos de tus pacientes y cancelando.";
+
+export const MENSAJE_TOPE_PRUEBA = `Ya usaste las ${PLAN.limitePrueba} facturas de tu prueba gratis. Para seguir facturando, paga tu primer mes de $${PLAN.precio} (en Configuración ves cómo). Tus pacientes, tu catálogo y tus facturas se quedan.`;
 
 /** Día del mes en que empiezan los meses pagados de una cuenta (el día en que terminó su prueba). */
 export async function anclaDeCuenta(db: PrismaClient, profesionalId: string): Promise<number> {

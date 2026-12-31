@@ -5,6 +5,7 @@ import { db } from "@/lib/db";
 import type { Prisma } from "@/generated/prisma/client";
 import { calcularFactura, type EntradaMotor, type RenglonEntrada, type ResultadoMotor } from "@/lib/fiscal/motor";
 import { datosCompletos, personaDeRfc } from "@/lib/pacientes/datos";
+import { permisoParaFacturar } from "@/lib/plan-datos";
 import { claveConEstimulo, decidirConcepto, INCLUIR_ARTICULO, indiceVigente, renglonDeDecision, resolucionesDe } from "@/lib/catalogo/servidor";
 import { cancelarFactura } from "./cancelar";
 import { construirCfdi, totalesDelCfdi } from "./cfdi";
@@ -170,6 +171,11 @@ export async function timbrarBorrador(facturaId: string): Promise<ResultadoTimbr
   });
   if (!f.paciente || !datosCompletos(f.paciente)) return soltar("Faltan los datos fiscales del paciente.");
   if (!f.profesional.facturapiOrgId) return soltar("Termina tu alta para poder timbrar.");
+  // Sin plan vigente o con las facturas de la prueba usadas no se timbran facturas nuevas (rehacer una sí)
+  if (!f.sustituye) {
+    const permiso = await permisoParaFacturar(db, f.profesionalId);
+    if (!permiso.ok) return soltar(permiso.mensaje);
+  }
 
   // Un borrador se vuelve a decidir con el catálogo vigente y la cuenta tal como están hoy
   let renglones: RenglonEntrada[];

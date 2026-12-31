@@ -6,7 +6,7 @@ import { indiceVigenteONulo } from "@/lib/catalogo/servidor";
 import { db } from "@/lib/db";
 import { emisorParaMotor } from "@/lib/facturacion/emitir";
 import { diasParaRegistrar, NOMBRE_PERIODICIDAD } from "@/lib/fiscal/periodos";
-import { MENSAJE_VENCIDA, puedeFacturarNuevas } from "@/lib/plan-datos";
+import { permisoParaFacturar } from "@/lib/plan-datos";
 import { conceptosParaFacturar } from "../../../facturar/conceptos";
 import { CapturaVentas } from "./captura";
 
@@ -33,11 +33,12 @@ export default async function PaginaCapturar() {
       </div>
     );
   }
-  if (!(await puedeFacturarNuevas(db, profesional.id))) {
+  const permiso = await permisoParaFacturar(db, profesional.id);
+  if (!permiso.ok) {
     return (
       <div className="space-y-4">
         {encabezado}
-        <p className="text-gris">{MENSAJE_VENCIDA}</p>
+        <p className="text-gris">{permiso.mensaje}</p>
       </div>
     );
   }

@@ -11,7 +11,7 @@ import { cookies } from "next/headers";
 import { Facturar, type CorrigeUI, type PacienteUI } from "./facturar";
 import { PREFERENCIA_CONSULTORIO } from "./preferencias";
 
-import { MENSAJE_VENCIDA, puedeFacturarNuevas } from "@/lib/plan-datos";
+import { permisoParaFacturar } from "@/lib/plan-datos";
 import { puede } from "@/lib/permisos";
 
 export const metadata: Metadata = { title: "Nueva factura" };
@@ -33,12 +33,13 @@ export default async function PaginaFacturar({ searchParams }: PageProps<"/app/f
     );
   }
 
-  // Con el plan vencido no se hacen facturas nuevas; rehacer una ya timbrada sí.
-  if (typeof parametros.corrige !== "string" && !(await puedeFacturarNuevas(db, profesional.id))) {
+  // Sin plan vigente (o con las facturas de la prueba usadas) no se hacen facturas nuevas; rehacer una ya timbrada sí.
+  const permiso = typeof parametros.corrige === "string" ? ({ ok: true } as const) : await permisoParaFacturar(db, profesional.id);
+  if (!permiso.ok) {
     return (
       <div className="space-y-4">
         <h1 className="titulo-pagina">Facturar</h1>
-        <p className="text-gris">{MENSAJE_VENCIDA}</p>
+        <p className="text-gris">{permiso.mensaje}</p>
         {puede(sesionUsuario.rol, "configuracion") ? <BotonLink href="/app/configuracion">Ver cómo pagar</BotonLink> : <p className="text-gris">Avísale al dueño de la cuenta.</p>}
       </div>
     );

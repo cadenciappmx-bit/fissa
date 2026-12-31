@@ -58,7 +58,7 @@ const esperarCorreo = async (para, asunto) => {
     ok(await d.getByText('En prueba').isVisible(), 'el plan dice que está en prueba');
     ok((await monto(d)) === '$199.00', 'paga $199 al mes');
     ok(await d.getByText(/quedan \d+ días de prueba gratis, sin tarjeta/).isVisible(), 'cuántos días de prueba quedan');
-    ok(await d.getByRole('status').filter({ hasText: /^Te quedan \d+ días de prueba gratis/ }).isVisible(), 'y el aviso de arriba también lo dice');
+    ok(await d.getByRole('note', { name: 'Tu prueba gratis' }).filter({ hasText: /^Te quedan \d+ días de prueba gratis/ }).isVisible(), 'y el aviso de arriba también lo dice');
     ok(await d.getByText(/Los datos para transferir aparecen aquí/).isVisible(), 'sin CLABE configurada no inventa datos de pago');
 
     // ── 2. Invitar a recepción y a un profesional adicional ──

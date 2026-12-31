@@ -131,7 +131,9 @@ async function Plan({ profesionalId, ahora }: { profesionalId: string; ahora: Da
 
       {e.estado === "PRUEBA" && (
         <p className="text-sm">
-          Te {e.dias === 1 ? "queda 1 día" : `quedan ${e.dias} días`} de prueba gratis, sin tarjeta. Para seguir facturando después, paga tu primer mes ({mes(porPagar)}) por transferencia.
+          Te {e.dias === 1 ? "queda 1 día" : `quedan ${e.dias} días`} de prueba gratis, sin tarjeta
+          {c.usoPrueba && `, con hasta ${c.usoPrueba.limite} facturas (llevas ${c.usoPrueba.usadas})`}. Para seguir facturando después
+          {c.usoPrueba?.quedan === 0 && " (ya usaste tus facturas de prueba)"}, paga tu primer mes ({mes(porPagar)}) por transferencia.
         </p>
       )}
       {e.estado === "POR_PAGAR" && (

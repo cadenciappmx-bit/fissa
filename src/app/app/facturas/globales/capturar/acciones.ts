@@ -8,7 +8,7 @@ import { SinCatalogo } from "@/lib/catalogo/servidor";
 import { calcular, renglonesDeCaptura, renglonesParaGuardar, totalesParaGuardar } from "@/lib/facturacion/emitir";
 import { diasParaRegistrar, instanteDeVenta } from "@/lib/fiscal/periodos";
 import type { FormaDePago, ResultadoMotor } from "@/lib/fiscal/motor";
-import { MENSAJE_VENCIDA, puedeFacturarNuevas } from "@/lib/plan-datos";
+import { permisoParaFacturar } from "@/lib/plan-datos";
 import { MAXIMO_VENTAS } from "./limites";
 
 export type EstadoCaptura = { error?: string; fila?: number };
@@ -43,7 +43,8 @@ export async function registrarVentas(_: EstadoCaptura, form: FormData): Promise
   } catch {
     return { error: "Revisa que cada venta tenga concepto, cantidad, precio y forma de pago." };
   }
-  if (!(await puedeFacturarNuevas(db, profesional.id))) return { error: MENSAJE_VENCIDA };
+  const permiso = await permisoParaFacturar(db, profesional.id);
+  if (!permiso.ok) return { error: permiso.mensaje };
 
   const emisor = await db.profesional.findUniqueOrThrow({ where: { id: profesional.id } });
   const consultorio = await db.consultorio.findFirst({ where: { id: datos.consultorioId, profesionalId: profesional.id, activo: true } });

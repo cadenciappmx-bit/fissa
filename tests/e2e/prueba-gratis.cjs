@@ -1,11 +1,12 @@
 /* eslint-disable @typescript-eslint/no-require-imports */
 // Prueba de punta a punta de la prueba gratis: registro sin tarjeta con correo de bienvenida, aviso de días restantes
 // en el panel, correos de la tarea diaria (7 días, último día, terminó) sin repetirse, cuenta que se queda al terminar,
-// botón «Probar el correo» de administración y pago que la reactiva.
+// botón «Probar el correo» de administración, pago que la reactiva y tope de 30 facturas en la prueba.
 // Requiere la app corriendo (npm run start), los datos de npm run db:sembrar, Mailpit y la base local.
 //   CRON_SECRET=... ADMIN_PASS=... node tests/e2e/prueba-gratis.cjs
 const { chromium, devices } = require('playwright');
 const { Client } = require('pg');
+const { boton, elegirConsultorio } = require('./facturar-ui.cjs');
 const B = process.env.BASE_URL ?? 'http://localhost:3000';
 const MAILPIT = process.env.MAILPIT_URL ?? 'http://localhost:8025';
 const out = process.env.CAPTURAS ?? require('os').tmpdir() + '/';
@@ -68,12 +69,12 @@ const cron = (secreto = process.env.CRON_SECRET) => fetch(B + '/api/cron/prueba'
 
     await p.goto(B + '/app');
     await sinBienvenida(p);
-    const aviso = p.getByRole('status').filter({ hasText: /^Te quedan 30 días de prueba gratis/ });
+    const aviso = p.getByRole('note', { name: 'Tu prueba gratis' }).filter({ hasText: /^Te quedan 30 días de prueba gratis/ });
     ok(await aviso.isVisible(), 'el panel dice cuántos días de prueba quedan');
     ok(/hasta el \d+ de \w+\), sin tarjeta/.test(await aviso.innerText()), 'y hasta qué fecha');
     await p.screenshot({ path: out + 'prueba-30-dias.png' });
     await p.goto(B + '/app/catalogo');
-    ok(await p.getByRole('status').filter({ hasText: /^Te quedan 30 días/ }).isVisible(), 'el aviso sale en todas las pantallas');
+    ok(await p.getByRole('note', { name: 'Tu prueba gratis' }).filter({ hasText: /^Te quedan 30 días/ }).isVisible(), 'el aviso sale en todas las pantallas');
     await p.goto(B + '/app/configuracion');
     ok(await p.getByText('Prueba gratis hasta el').isVisible() && (await p.getByText('En prueba').isVisible()), 'Configuración dice hasta cuándo es la prueba');
 
@@ -159,12 +160,65 @@ const cron = (secreto = process.env.CRON_SECRET) => fetch(B + '/api/cron/prueba'
     await m.waitForURL(/\/app/);
     await sinBienvenida(m);
     await m.goto(B + '/app');
-    ok(await m.getByRole('status').filter({ hasText: /^Te quedan 2\d días de prueba gratis/ }).isVisible(), 'en el celular también sale el aviso');
+    ok(await m.getByRole('note', { name: 'Tu prueba gratis' }).filter({ hasText: /^Te quedan 2\d días de prueba gratis/ }).isVisible(), 'en el celular también sale el aviso');
     ok((await m.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)) <= 0, 'y cabe sin moverse de lado');
     await m.screenshot({ path: out + 'prueba-movil.png' });
+    ok(/Llevas 0 de 30 facturas/.test(await m.getByRole('note', { name: 'Tu prueba gratis' }).innerText()), 'el aviso dice cuántas de sus 30 facturas lleva');
+
+    // ── 8. Tope de 30 facturas en la prueba (con la cuenta demo, que ya puede timbrar) ──
+    // 29 facturas ya timbradas (directo en la base) y la 30 desde la pantalla
+    await sql.query(`
+      INSERT INTO "Factura" (id, "profesionalId", "consultorioId", serie, folio, "formaPago", "metodoPago", "usoCfdi", subtotal, "ivaTrasladado", total, estado, timbrada)
+      SELECT 'tope-prueba-' || g, c."profesionalId", c.id, 'Z', 9000 + g, '01', 'PUE', 'S01', 100, 0, 100, 'TIMBRADA', now()
+      FROM generate_series(1, 29) g
+      CROSS JOIN (SELECT c.id, c."profesionalId" FROM "Consultorio" c JOIN "Usuario" u ON u."profesionalId" = c."profesionalId"
+                  WHERE u.email = 'demo@fissa.local' ORDER BY c.serie LIMIT 1) c`);
+    const d = await nueva();
+    await d.goto(B + '/entrar');
+    await d.fill('input[name=email]', 'demo@fissa.local');
+    await d.fill('input[name=contrasena]', 'fissa1234');
+    await d.click('button[type=submit]');
+    await d.waitForURL(B + '/app');
+    await sinBienvenida(d);
+    ok(await d.getByText('Te queda 1 factura de tu prueba gratis').isVisible(), 'con 29 facturas el aviso dice que le queda 1, en ámbar');
+    ok(await d.getByText(/Llevas 29 de 30 facturas y tu prueba termina el/).isVisible(), 'y cuántas lleva');
+    await d.screenshot({ path: out + 'prueba-queda-1-factura.png' });
+
+    await d.goto(B + '/app/facturar');
+    await elegirConsultorio(d);
+    await d.getByLabel('Buscar paciente').fill('Cecilia');
+    await d.getByRole('button', { name: /Cecilia/i }).first().click();
+    await d.getByRole('radio', { name: 'Tarjeta de débito' }).click();
+    await boton(d).click();
+    await d.waitForURL(/\?nueva=1$/);
+    ok(await d.getByText(/Folio fiscal:/).isVisible(), 'la factura 30 sí se timbra');
+
+    await d.goto(B + '/app/facturar');
+    ok(await d.getByText(/^Ya usaste las 30 facturas de tu prueba gratis\. Para seguir facturando, paga tu primer mes de \$199/).isVisible(), 'la 31 ya no: Nueva factura dice que usó sus 30 facturas');
+    ok((await d.getByRole('complementary', { name: 'Vista previa' }).count()) === 0 && (await d.getByRole('link', { name: 'Ver cómo pagar' }).count()) > 0, 'no deja capturar y dice cómo pagar');
+    ok(await d.getByText('Ya usaste las 30 facturas de tu prueba gratis', { exact: true }).isVisible(), 'el aviso de arriba también lo dice');
+    await d.screenshot({ path: out + 'prueba-tope-facturas.png' });
+    await d.goto(B + '/app/facturas');
+    ok(await d.getByRole('heading', { name: 'Mis facturas' }).isVisible(), 'sus facturas siguen a la mano');
+    await d.goto(B + '/app/configuracion');
+    ok(await d.getByText(/con hasta 30 facturas \(llevas 30\)/).isVisible(), 'Configuración dice cuántas facturas de prueba lleva');
+
+    // Administración lo ve y una cortesía (o un pago) quita el tope
+    await a.goto(B + '/admin');
+    await a.getByRole('link', { name: 'Ana Demo' }).click();
+    await a.waitForURL(/\/admin\/clientes\//);
+    ok(await a.getByText(/30 de 30 facturas de prueba · tope alcanzado/).isVisible(), 'administración ve el tope alcanzado');
+    await a.getByLabel('Monto').fill('0');
+    await a.getByRole('button', { name: 'Registrar pago' }).click();
+    await a.getByText(/registrado\.$/).waitFor();
+    await d.goto(B + '/app/facturar');
+    ok((await d.getByRole('complementary', { name: 'Vista previa' }).count()) === 1, 'con la cortesía vuelve a facturar');
+    await d.goto(B + '/app');
+    ok((await d.getByText(/facturas de tu prueba gratis/).count()) === 0, 'y ya no sale el aviso de facturas');
 
     ok(errores.length === 0, 'sin errores en la consola' + (errores.length ? ': ' + errores.join(' | ') : ''));
   } finally {
+    await sql.query(`DELETE FROM "Factura" WHERE id LIKE 'tope-prueba-%'`).catch(() => undefined);
     await sql.end();
     await browser.close();
   }

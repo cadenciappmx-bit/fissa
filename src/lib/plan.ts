@@ -9,6 +9,8 @@ export const PLAN = {
   profesionalAdicional: 99,
   usoJusto: 300, // timbres al mes
   pruebaDias: 30,
+  limitePrueba: 30, // facturas timbradas en la prueba gratis (cada timbre cuesta); con un pago ya no hay tope
+  avisoPruebaFacturas: 5, // con 5 facturas de prueba o menos, el aviso también va en ámbar
   avisoPruebaDias: 7, // la última semana de la prueba el aviso va en ámbar y llega un correo
   graciaDias: 10, // días después de vencer un mes pagado en los que aún se puede facturar (la prueba no tiene)
   costoTimbre: 0.6, // estimado por timbre con FacturAPI (para el panel de administración)

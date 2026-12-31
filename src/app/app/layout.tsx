@@ -10,6 +10,7 @@ import { db } from "@/lib/db";
 import { fechaCorta } from "@/lib/fechas";
 import { NOMBRE_ROL, PERMISOS, puede, type Permiso } from "@/lib/permisos";
 import { PLAN, estadoCuenta, ultimoDia } from "@/lib/plan";
+import { usoDePrueba } from "@/lib/plan-datos";
 import { profesionPorClave } from "@/lib/profesiones";
 import { VERSION_LEGAL } from "@/lib/legal";
 import { aceptarLegal } from "./acciones-legal";
@@ -116,8 +117,9 @@ export default async function LayoutApp({ children }: LayoutProps<"/app">) {
 }
 
 /**
- * Aviso del plan arriba de cada pantalla. En la prueba, cuántos días quedan (discreto y, la última semana,
- * en ámbar); al terminar, que ya no puede hacer facturas nuevas pero su cuenta y sus datos se quedan.
+ * Aviso del plan arriba de cada pantalla. En la prueba, cuántos días y cuántas de sus 30 facturas le quedan
+ * (discreto y, la última semana o con 5 facturas o menos, en ámbar); al llegar a las 30 o al terminar, que ya no
+ * puede hacer facturas nuevas pero su cuenta y sus datos se quedan.
  */
 async function AvisoPlan({ profesionalId, esDueno, nombre }: { profesionalId: string; esDueno: boolean; nombre: string }) {
   const p = await db.profesional.findUnique({
@@ -126,6 +128,7 @@ async function AvisoPlan({ profesionalId, esDueno, nombre }: { profesionalId: st
   });
   if (!p) return null;
   const e = estadoCuenta({ creado: p.creado, pruebaHasta: p.pruebaHasta, pagos: p.suscripciones }, new Date());
+  const uso = await usoDePrueba(db, profesionalId, e, p.suscripciones.length > 0);
   const pagar = (
     <Link href="/app/configuracion#plan" className="font-semibold text-verde underline">
       Ver cómo pagar
@@ -145,6 +148,19 @@ async function AvisoPlan({ profesionalId, esDueno, nombre }: { profesionalId: st
       </Aviso>
     );
   }
+  if (uso && uso.quedan === 0 && e.estado === "PRUEBA") {
+    return (
+      <Aviso tipo="aviso" titulo={`Ya usaste las ${uso.limite} facturas de tu prueba gratis`}>
+        {esDueno ? (
+          <>
+            Para seguir facturando, paga tu primer mes de ${PLAN.precio} por transferencia; tus pacientes, tu catálogo y tus facturas se quedan. {pagar}
+          </>
+        ) : (
+          `Para hacer facturas nuevas, ${nombre} tiene que pagar su plan.`
+        )}
+      </Aviso>
+    );
+  }
   if (!esDueno) return null;
   if (e.estado === "POR_PAGAR") {
     return (
@@ -156,17 +172,24 @@ async function AvisoPlan({ profesionalId, esDueno, nombre }: { profesionalId: st
   if (e.estado === "PRUEBA") {
     const quedan = e.dias === 1 ? "Hoy es tu último día de prueba gratis" : `Te quedan ${e.dias} días de prueba gratis`;
     const hasta = `(hasta el ${fechaCorta(ultimoDia(e.hasta))})`;
-    if (e.dias <= PLAN.avisoPruebaDias) {
+    const facturas = uso ? `Llevas ${uso.usadas} de ${uso.limite} facturas` : null;
+    const pocasFacturas = uso !== null && uso.quedan <= PLAN.avisoPruebaFacturas;
+    if (e.dias <= PLAN.avisoPruebaDias || pocasFacturas) {
+      const titulo = pocasFacturas && uso ? `Te ${uso.quedan === 1 ? "queda 1 factura" : `quedan ${uso.quedan} facturas`} de tu prueba gratis` : quedan;
+      const fin = `${facturas ? `${facturas} y tu prueba` : "Tu prueba"} termina el ${fechaCorta(ultimoDia(e.hasta))}.`;
+      const precio = `Para seguir facturando después, paga tu primer mes de $${PLAN.precio} por transferencia.`;
       return (
-        <Aviso tipo="aviso" titulo={quedan}>
-          Tu prueba termina el {fechaCorta(ultimoDia(e.hasta))}. Para seguir facturando después, paga tu primer mes de ${PLAN.precio} por transferencia. {pagar}
+        <Aviso tipo="aviso" titulo={titulo}>
+          {fin} {precio} {pagar}
         </Aviso>
       );
     }
     return (
-      <p className="flex flex-wrap items-center gap-x-2 gap-y-1 rounded-xl bg-menta px-4 py-2.5 text-sm" role="status">
+      <p className="flex flex-wrap items-center gap-x-2 gap-y-1 rounded-xl bg-menta px-4 py-2.5 text-sm" role="note" aria-label="Tu prueba gratis">
         <span className="font-semibold">{quedan}</span>
-        <span className="text-gris">{hasta}, sin tarjeta.</span>
+        <span className="text-gris">
+          {hasta}, sin tarjeta.{facturas && ` ${facturas}.`}
+        </span>
         <Link href="/app/configuracion#plan" className="font-medium text-verde underline">
           Ver mi plan
         </Link>

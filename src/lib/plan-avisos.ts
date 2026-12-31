@@ -73,7 +73,7 @@ export function textoAviso(tipo: TipoAviso | "bienvenida", a: { nombre: string; 
       asunto: "Tu prueba gratis de fissa ya empezó",
       saludo,
       parrafos: [
-        `Ya tienes tu cuenta. Tu prueba gratis dura ${PLAN.pruebaDias} días, hasta el ${fecha}, y no te pedimos tarjeta.`,
+        `Ya tienes tu cuenta. Tu prueba gratis dura ${PLAN.pruebaDias} días, hasta el ${fecha}, incluye hasta ${PLAN.limitePrueba} facturas y no te pedimos tarjeta.`,
         "Para hacer tu primera factura termina tu alta: tu profesión y tus precios, tu consultorio y tus sellos digitales. Toma unos minutos.",
         `Cuando termine la prueba, el plan cuesta ${precio} al mes con facturas ilimitadas. Te avisamos antes.`,
       ],
