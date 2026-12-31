@@ -1,7 +1,7 @@
 // Panel de administración de fissa: clientes con su estado de pago y timbres, pagos registrados a mano
 // (al lanzar se cobra por transferencia), pruebas extendidas y respuestas a los mensajes de Ayuda.
 import type { PrismaClient } from "@/generated/prisma/client";
-import { estadoCuenta, finDePrueba, montoMensual, periodoDe, periodoValido, PLAN, type EstadoCuenta } from "@/lib/plan";
+import { estadoCuenta, finDePrueba, inicioDelDia, montoMensual, periodoDe, periodoValido, PLAN, type EstadoCuenta } from "@/lib/plan";
 import { timbresDelPeriodo } from "@/lib/plan-datos";
 
 export type Cliente = {
@@ -116,8 +116,9 @@ export async function extenderPrueba(db: PrismaClient, profesionalId: string, di
   if (!Number.isInteger(dias) || dias < 1 || dias > 90) throw new Error("Extiende entre 1 y 90 días.");
   const p = await db.profesional.findUniqueOrThrow({ where: { id: profesionalId }, select: { pruebaHasta: true, creado: true } });
   const fin = p.pruebaHasta ?? finDePrueba(p.creado);
-  const desde = fin > ahora ? fin : ahora;
-  const pruebaHasta = new Date(desde.getTime() + dias * 86_400_000);
+  // Desde hoy, el día de hoy cuenta completo: la prueba acaba a medianoche como siempre
+  const desde = fin > ahora ? fin : new Date(inicioDelDia(ahora).getTime() + 86_400_000);
+  const pruebaHasta = inicioDelDia(new Date(desde.getTime() + dias * 86_400_000));
   await db.profesional.update({ where: { id: profesionalId }, data: { pruebaHasta } });
   return pruebaHasta;
 }

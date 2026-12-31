@@ -4,7 +4,7 @@ import { Aviso, Etiqueta, Tarjeta } from "@/components/ui";
 import { cifrasAdmin, listaClientes } from "@/lib/admin/clientes";
 import { pesos } from "@/lib/dinero";
 import { fechaCorta } from "@/lib/fechas";
-import { ETIQUETA_ESTADO, PLAN, nombrePeriodo } from "@/lib/plan";
+import { PLAN, etiquetaEstado, fechaDelPlan, nombreCiclo, nombrePeriodo } from "@/lib/plan";
 import { requerirUsuario } from "@/lib/auth";
 import { edicionVigente } from "@/lib/catalogo/base";
 import { metricas } from "@/lib/compras/servicio";
@@ -109,7 +109,7 @@ export default async function AdminInicio({ searchParams }: PageProps<"/admin">)
               </tr>
             )}
             {lista.map((p) => {
-              const e = ETIQUETA_ESTADO[p.estado.estado];
+              const e = etiquetaEstado(p.estado);
               return (
                 <tr key={p.id}>
                   <td className="px-4 py-3">
@@ -123,11 +123,11 @@ export default async function AdminInicio({ searchParams }: PageProps<"/admin">)
                   <td className="px-4 py-3">
                     <Etiqueta tono={e.tono}>{e.texto}</Etiqueta>
                     <span className="block text-xs text-gris">
-                      {p.estado.estado === "PRUEBA" || p.estado.estado === "ACTIVA" ? `hasta el ${fechaCorta(new Date(p.estado.hasta.getTime() - 1))}` : `desde el ${fechaCorta(p.estado.vencio)}`}
+                      {p.estado.estado === "VENCIDA" && p.estado.finDePrueba ? "terminó el" : "hasta el"} {fechaCorta(fechaDelPlan(p.estado).fecha)}
                     </span>
                   </td>
                   <td className="px-4 py-3 text-right">{pesos(p.monto)}</td>
-                  <td className="px-4 py-3">{p.ultimoPago ? nombrePeriodo(p.ultimoPago) : "—"}</td>
+                  <td className="px-4 py-3">{p.ultimoPago ? nombreCiclo(p.ultimoPago, p.estado.ancla, true) : "—"}</td>
                   <td className={`px-4 py-3 text-right ${p.timbres > PLAN.usoJusto ? "font-semibold text-error" : ""}`}>{p.timbres}</td>
                   <td className="px-4 py-3 text-right">{p.usuarios}</td>
                 </tr>

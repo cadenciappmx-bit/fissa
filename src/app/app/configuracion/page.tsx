@@ -10,7 +10,7 @@ import { urlBase } from "@/lib/pacientes/links";
 import { descifrar } from "@/lib/cifrado";
 import { URL_CARTA_MANIFIESTO, modoFacturapi } from "@/lib/facturacion/facturapi";
 import { proveedorFacturacion, revisarConexionFacturapi, usaOrganizacionUnica, type EstadoOrganizacion } from "@/lib/facturacion/proveedor";
-import { ETIQUETA_ESTADO, PLAN, nombrePeriodo, periodoPorPagar, periodoSiguiente } from "@/lib/plan";
+import { PLAN, etiquetaEstado, fechaDelPlan, nombreCiclo, periodoPorPagar, periodoSiguiente } from "@/lib/plan";
 import { cuentaDe, datosTransferencia } from "@/lib/plan-datos";
 import { NOMBRE_ROL, puede } from "@/lib/permisos";
 import { CopiarLink } from "../pacientes/formularios";
@@ -90,9 +90,11 @@ async function Plan({ profesionalId, ahora }: { profesionalId: string; ahora: Da
     db.mensajeAyuda.findMany({ where: { profesionalId, tema: "pago", estado: "ABIERTO" }, orderBy: { creado: "desc" }, select: { id: true, asunto: true, creado: true } }),
   ]);
   const e = c.estado;
-  const etiqueta = ETIQUETA_ESTADO[e.estado];
+  const etiqueta = etiquetaEstado(e);
+  const cubierto = fechaDelPlan(e);
   const porPagar = periodoPorPagar(e, ahora);
   const siguiente = periodoSiguiente(porPagar);
+  const mes = (p: string, mayuscula = false) => nombreCiclo(p, e.ancla, mayuscula);
   const transferencia = datosTransferencia();
 
   return (
@@ -118,8 +120,8 @@ async function Plan({ profesionalId, ahora }: { profesionalId: string; ahora: Da
           </p>
         </div>
         <div className="rounded-xl bg-hueso p-3">
-          <p className="text-sm text-gris">{e.estado === "PRUEBA" ? "Prueba gratis hasta" : e.estado === "ACTIVA" ? "Pagado hasta" : "Venció el"}</p>
-          <p className="font-marca text-2xl font-semibold">{fechaCorta(e.estado === "PRUEBA" || e.estado === "ACTIVA" ? new Date(e.hasta.getTime() - 1) : e.vencio)}</p>
+          <p className="text-sm text-gris">{cubierto.texto}</p>
+          <p className="font-marca text-2xl font-semibold">{fechaCorta(cubierto.fecha)}</p>
         </div>
         <div className="rounded-xl bg-hueso p-3">
           <p className="text-sm text-gris">Facturas este mes</p>
@@ -129,17 +131,18 @@ async function Plan({ profesionalId, ahora }: { profesionalId: string; ahora: Da
 
       {e.estado === "PRUEBA" && (
         <p className="text-sm">
-          Te {e.dias === 1 ? "queda 1 día" : `quedan ${e.dias} días`} de prueba, sin tarjeta. Para seguir después, paga {nombrePeriodo(porPagar)} por transferencia.
+          Te {e.dias === 1 ? "queda 1 día" : `quedan ${e.dias} días`} de prueba gratis, sin tarjeta. Para seguir facturando después, paga tu primer mes ({mes(porPagar)}) por transferencia.
         </p>
       )}
       {e.estado === "POR_PAGAR" && (
         <Aviso tipo="aviso" titulo="Tu mes está por pagar">
-          Paga {nombrePeriodo(porPagar)} antes del {fechaCorta(e.limite)} para seguir haciendo facturas nuevas.
+          Paga {mes(porPagar)} antes del {fechaCorta(e.limite)} para seguir haciendo facturas nuevas.
         </Aviso>
       )}
       {e.estado === "VENCIDA" && (
-        <Aviso tipo="error" titulo="Tu plan venció">
-          Ya no puedes hacer facturas nuevas. Puedes seguir descargando, registrando pagos de tus pacientes y cancelando. Paga {nombrePeriodo(porPagar)} para volver a facturar.
+        <Aviso tipo="error" titulo={e.finDePrueba ? "Tu prueba gratis terminó" : "Tu plan venció"}>
+          Ya no puedes hacer facturas nuevas. Tu cuenta y tus datos se quedan: puedes seguir entrando, descargando, registrando pagos de tus pacientes y cancelando. Paga{" "}
+          {e.finDePrueba ? "tu primer mes" : "tu mes"} ({mes(porPagar)}) y vuelves a facturar en cuanto lo confirmemos.
         </Aviso>
       )}
       {c.timbres > PLAN.usoJusto && (
@@ -179,7 +182,7 @@ async function Plan({ profesionalId, ahora }: { profesionalId: string; ahora: Da
           </ul>
         )}
         <FormularioAvisoPago
-          periodos={[porPagar, siguiente].map((p) => ({ valor: p, texto: nombrePeriodo(p) }))}
+          periodos={[porPagar, siguiente].map((p) => ({ valor: p, texto: mes(p, true) }))}
           monto={c.monto.toFixed(2)}
         />
       </div>
@@ -187,10 +190,10 @@ async function Plan({ profesionalId, ahora }: { profesionalId: string; ahora: Da
       {c.pagos.length > 0 && (
         <div className="space-y-2 border-t border-linea pt-4">
           <h3 className="font-semibold">Pagos registrados</h3>
-          <ul className="divide-y divide-linea-suave text-sm">
+          <ul className="divide-y divide-linea-suave text-sm" aria-label="Pagos registrados">
             {c.pagos.slice(0, 12).map((p) => (
               <li key={p.periodo} className="flex justify-between gap-3 py-2">
-                <span className="capitalize">{nombrePeriodo(p.periodo)}</span>
+                <span>{mes(p.periodo, true)}</span>
                 <span className="text-gris">
                   {p.monto === 0 ? "Cortesía" : pesos(p.monto)}
                   {p.fechaPago && ` · ${fechaConAnio(p.fechaPago)}`}

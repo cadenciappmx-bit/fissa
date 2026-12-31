@@ -91,6 +91,8 @@ const correos = async () => (await (await fetch(`${MAILPIT}/api/v1/messages?limi
     await pregunta.locator('summary').click();
     ok(await pregunta.evaluate((d) => d.open), 'las preguntas se abren');
     ok(!(await texto(p, '.micro')).includes('IVA') && !(await texto(p, '.plan')).includes('IVA'), 'el precio va solo con su costo, sin mencionar el IVA');
+    ok((await texto(p, '.micro')).includes('30 días gratis, sin tarjeta') && (await texto(p, '.plan')).includes('30 días gratis, sin tarjeta'), 'dice que hay 30 días gratis sin tarjeta');
+    ok((await pregunta.innerText()).includes('¿Hay prueba gratis?'), 'y la primera pregunta explica la prueba gratis');
     ok((await texto(p, '#total')) === '$199 MXN' && (await p.locator('#minus').isDisabled()), 'calculadora: 1 profesional, $199');
     await p.locator('#plus').click();
     ok((await texto(p, '#total')) === '$298 MXN', '2 profesionales, $298');

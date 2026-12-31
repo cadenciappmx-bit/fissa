@@ -214,7 +214,26 @@ Ir a: /recuperar
 #### ¿Cuánto cuesta Fissa?
 Otras formas: precio; costo; cuánto pago; mensualidad; plan; prueba gratis
 $199 al mes, con facturas ilimitadas (uso justo de 300 al mes). Cada profesional adicional que factura en tu
-cuenta suma $99 al mes; recepción va incluida. Empiezas con 30 días de prueba sin tarjeta.
+cuenta suma $99 al mes; recepción va incluida. Empiezas con 30 días de prueba gratis: te registras tú solo, sin
+tarjeta y sin pagar nada.
+Ir a: /app/configuracion#plan
+
+#### ¿Cuánto dura la prueba gratis y qué pasa cuando termina?
+Otras formas: prueba gratis; cuántos días me quedan; se acabó mi prueba; terminó la prueba; se borra mi cuenta; días de prueba
+Dura 30 días contando el día en que te registras: hasta las 11:59 de la noche del día 30, hora del centro de México.
+Arriba de cada pantalla ves cuántos días te quedan y hasta qué fecha; la última semana el aviso se pone en amarillo.
+También te llega un correo al registrarte, cuando te quedan 7 días, el último día y cuando termina.
+
+Al terminar no se borra nada: puedes entrar, ver y descargar tus facturas, registrar pagos de tus pacientes y
+cancelar. Lo único que ya no puedes es hacer facturas nuevas hasta que pagues tu primer mes; en cuanto Fissa
+confirma tu pago, sigues donde te quedaste. La prueba no tiene días extra.
+Ir a: /app/configuracion#plan
+
+#### ¿Desde qué día cuenta mi mes pagado?
+Otras formas: cuándo empieza mi mes; fecha de corte; día de pago; periodo pagado; mes de servicio
+Tu primer mes empieza el día en que terminó tu prueba y cada mes va hasta el día anterior del mes siguiente. Por
+ejemplo, si tu prueba terminó el 16 de enero, tu mes va del 16 de enero al 15 de febrero. En Configuración → Plan
+ves hasta qué día está pagado y tus pagos con sus fechas.
 Ir a: /app/configuracion#plan
 
 #### ¿Cómo pago mi plan y qué pasa si no pago?
@@ -222,9 +241,9 @@ Otras formas: cómo pago; transferencia; se venció mi plan; no puedo facturar; 
 Se paga por transferencia: en Configuración ves los datos (banco, CLABE y a nombre de quién) y registras tu pago
 con el mes, el monto y la referencia o rastreo. Fissa lo confirma en un día hábil.
 
-Si se pasa la fecha, tienes unos días de gracia. Después ya no se pueden hacer facturas nuevas hasta pagar, pero
-siempre puedes descargar tus facturas, registrar pagos de tus pacientes y cancelar. En esta versión de prueba no
-se cobra.
+Si ya pagaste algún mes y se te pasa la fecha, tienes 10 días de gracia para seguir facturando. Después (o al
+terminar la prueba gratis sin pagar) ya no se pueden hacer facturas nuevas hasta pagar, pero tu cuenta y tus datos
+se quedan: siempre puedes entrar, descargar tus facturas, registrar pagos de tus pacientes y cancelar.
 Ir a: /app/configuracion#plan
 
 ---
@@ -236,7 +255,8 @@ Para qué sirve: Abrir tu cuenta, entrar a ella o recuperar el acceso.
 
 ### Qué hay en la pantalla
 - **Crea tu cuenta:** eliges a qué te dedicas, tu nombre, tu correo y una contraseña de al menos 8 caracteres, y
-  aceptas el aviso de privacidad y los términos de uso. Con tu profesión te proponemos tus servicios.
+  aceptas el aviso de privacidad y los términos de uso. Con tu profesión te proponemos tus servicios. No pide
+  tarjeta: empiezas tu prueba gratis de 30 días y te llega un correo de bienvenida con la fecha en que termina.
 - **Entra a tu cuenta:** correo y contraseña. Abajo están «¿Olvidaste tu contraseña?» y «Crea una».
 - **Recuperar:** escribes tu correo y te llega un link para poner una contraseña nueva.
 - **Invitación:** si alguien te invitó a su cuenta, el link del correo te deja crear tu contraseña.
@@ -282,6 +302,9 @@ Para qué sirve: Moverte entre las secciones de Fissa.
 - **En el celular:** una barra abajo con Inicio, Facturar, Facturas, Issa y Más. «Más» abre el resto del menú.
 - **Issa:** tu asistente. En computadora es la burbuja de abajo a la derecha; en el celular, el botón «Issa» de la
   barra. Contesta dudas de Fissa y te dice cuánto llevas facturado, sin salir de la pantalla en la que estás.
+- **Aviso de tu plan, arriba de cada pantalla:** en la prueba gratis, cuántos días te quedan y hasta qué fecha
+  («Ver mi plan»); la última semana en amarillo con «Ver cómo pagar». Si la prueba terminó o tu mes venció, te dice
+  que ya no puedes hacer facturas nuevas y que tu cuenta y tus datos se quedan.
 
 ### Preguntas
 
@@ -1034,8 +1057,9 @@ Para qué sirve: Tu perfil, tu plan, tu equipo, tu logo y la conexión para timb
   tus iniciales).
 - **Tus datos para facturar:** enlaces a Profesión y cédula, Datos fiscales y sellos, y Consultorios.
 - **Tu contraseña:** la actual, la nueva (al menos 8 caracteres) y repetirla.
-- **Plan:** cuánto pagas al mes, cuántas facturas llevas este mes, cómo pagar y tus pagos registrados (por
-  confirmar o confirmados).
+- **Plan:** hasta qué día va tu prueba gratis o tu mes pagado, cuánto pagas al mes, cuántas facturas llevas este
+  mes, cómo pagar («Ya transferí» con el mes, el monto y la referencia) y tus pagos registrados (por confirmar o
+  confirmados). Si tu prueba terminó el 16, cada mes se nombra con sus fechas (por ejemplo «16 ene – 15 feb 2027»).
 - **Quién usa tu cuenta:** las personas de tu equipo (activar o desactivar), las invitaciones pendientes e
   «Invitar a alguien» con nombre, correo y qué va a hacer.
 - **Conexión para timbrar:** el estado de tu conexión con el proveedor autorizado por el SAT (FacturAPI), lo que

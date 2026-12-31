@@ -21,7 +21,7 @@ import { db } from "@/lib/db";
 import { pesos } from "@/lib/dinero";
 import { fechaConAnio, fechaCorta } from "@/lib/fechas";
 import { NOMBRE_ROL } from "@/lib/permisos";
-import { ETIQUETA_ESTADO, PLAN, nombrePeriodo, periodoDe, periodoPorPagar, periodoSiguiente } from "@/lib/plan";
+import { PLAN, etiquetaEstado, fechaDelPlan, nombreCiclo, nombrePeriodo, periodoDe, periodoPorPagar, periodoSiguiente } from "@/lib/plan";
 import { cuentaDe, timbresDelPeriodo } from "@/lib/plan-datos";
 import { profesionPorClave } from "@/lib/profesiones";
 import { BotonQuitarPago, FormularioNota, FormularioPago, FormularioPrueba } from "../../clientes-formularios";
@@ -55,11 +55,12 @@ export default async function Cliente({ params }: PageProps<"/admin/clientes/[id
   const meses = mesesAtras(actual, 6);
   const timbres = await Promise.all(meses.map(async (m) => ({ m, n: (await timbresDelPeriodo(db, m, id)).get(id) ?? 0 })));
   const e = cuenta.estado;
-  const etiqueta = ETIQUETA_ESTADO[e.estado];
+  const etiqueta = etiquetaEstado(e);
+  const cubierto = fechaDelPlan(e);
   const porPagar = periodoPorPagar(e, ahora);
   const avisos = p.mensajes;
   const avisados = avisos.map((a) => (a.datos as { periodo?: string } | null)?.periodo).filter((x): x is string => !!x);
-  const periodos = Array.from(new Set([porPagar, periodoSiguiente(porPagar), actual, ...avisados, ...mesesAtras(actual, 4).slice(1)])).map((v) => ({ valor: v, texto: nombrePeriodo(v) }));
+  const periodos = Array.from(new Set([porPagar, periodoSiguiente(porPagar), actual, ...avisados, ...mesesAtras(actual, 4).slice(1)])).map((v) => ({ valor: v, texto: nombreCiclo(v, e.ancla, true) }));
   const hoy = new Date(ahora.getTime() - 6 * 3_600_000).toISOString().slice(0, 10);
 
   return (
@@ -87,8 +88,8 @@ export default async function Cliente({ params }: PageProps<"/admin/clientes/[id
           <p className="text-xs text-gris">{cuenta.adicionales} profesionales adicionales</p>
         </Tarjeta>
         <Tarjeta>
-          <p className="text-sm text-gris">{e.estado === "PRUEBA" ? "Prueba hasta" : e.estado === "ACTIVA" ? "Pagado hasta" : "Venció el"}</p>
-          <p className="font-marca text-2xl font-semibold">{fechaCorta(e.estado === "PRUEBA" || e.estado === "ACTIVA" ? new Date(e.hasta.getTime() - 1) : e.vencio)}</p>
+          <p className="text-sm text-gris">{cubierto.texto}</p>
+          <p className="font-marca text-2xl font-semibold">{fechaCorta(cubierto.fecha)}</p>
           {e.estado === "POR_PAGAR" && <p className="text-xs text-gris">Factura hasta el {fechaCorta(e.limite)}</p>}
         </Tarjeta>
         <Tarjeta>
@@ -125,7 +126,7 @@ export default async function Cliente({ params }: PageProps<"/admin/clientes/[id
             {p.suscripciones.map((s) => (
               <li key={s.id} className="flex flex-wrap items-center justify-between gap-2 py-2">
                 <span>
-                  <span className="font-medium capitalize">{nombrePeriodo(s.periodo)}</span>{" "}
+                  <span className="font-medium">{nombreCiclo(s.periodo, e.ancla, true)}</span>{" "}
                   <span className="text-gris">
                     · {Number(s.monto) === 0 ? "cortesía" : pesos(Number(s.monto))}
                     {s.fechaPago && ` · ${fechaCorta(s.fechaPago)}`}
@@ -133,7 +134,7 @@ export default async function Cliente({ params }: PageProps<"/admin/clientes/[id
                     {s.registradoPor && ` · ${s.registradoPor}`}
                   </span>
                 </span>
-                <BotonQuitarPago profesionalId={p.id} periodo={s.periodo} texto={nombrePeriodo(s.periodo)} />
+                <BotonQuitarPago profesionalId={p.id} periodo={s.periodo} texto={nombreCiclo(s.periodo, e.ancla)} />
               </li>
             ))}
           </ul>

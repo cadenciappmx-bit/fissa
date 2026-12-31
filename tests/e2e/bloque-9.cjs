@@ -57,7 +57,8 @@ const esperarCorreo = async (para, asunto) => {
     await d.goto(B + '/app/configuracion');
     ok(await d.getByText('En prueba').isVisible(), 'el plan dice que está en prueba');
     ok((await monto(d)) === '$199.00', 'paga $199 al mes');
-    ok(await d.getByText(/quedan \d+ días de prueba/).isVisible(), 'cuántos días de prueba quedan');
+    ok(await d.getByText(/quedan \d+ días de prueba gratis, sin tarjeta/).isVisible(), 'cuántos días de prueba quedan');
+    ok(await d.getByRole('status').filter({ hasText: /^Te quedan \d+ días de prueba gratis/ }).isVisible(), 'y el aviso de arriba también lo dice');
     ok(await d.getByText(/Los datos para transferir aparecen aquí/).isVisible(), 'sin CLABE configurada no inventa datos de pago');
 
     // ── 2. Invitar a recepción y a un profesional adicional ──
@@ -218,9 +219,9 @@ const esperarCorreo = async (para, asunto) => {
     await sql.query(`UPDATE "Profesional" SET "pruebaHasta" = now() - interval '40 days' WHERE id = $1`, [demoId]);
     await sql.query(`DELETE FROM "Suscripcion" WHERE "profesionalId" = $1`, [demoId]);
     await d.goto(B + '/app');
-    ok(await d.getByText('El plan venció').isVisible(), 'Inicio avisa que el plan venció');
+    ok(await d.getByText('Tu prueba gratis terminó').isVisible(), 'Inicio avisa que la prueba terminó');
     await d.goto(B + '/app/facturar');
-    ok(await d.getByText(/^Tu plan venció: para hacer facturas nuevas/).isVisible() && (await d.getByRole('link', { name: 'Ver cómo pagar' }).count()) > 0 && (await d.getByRole('complementary', { name: 'Vista previa' }).count()) === 0, 'Facturar no deja hacer facturas nuevas y dice cómo pagar');
+    ok(await d.getByText(/^Para hacer facturas nuevas necesitas un plan vigente/).isVisible() && (await d.getByRole('link', { name: 'Ver cómo pagar' }).count()) > 0 && (await d.getByRole('complementary', { name: 'Vista previa' }).count()) === 0, 'Facturar no deja hacer facturas nuevas y dice cómo pagar');
     await d.screenshot({ path: out + 'vencido.png' });
     await r.goto(B + '/app/facturar');
     ok(await r.getByText('Avísale al dueño de la cuenta.').isVisible(), 'recepción ve que le toca al dueño');
@@ -228,11 +229,11 @@ const esperarCorreo = async (para, asunto) => {
     ok(await d.getByRole('heading', { name: 'Mis facturas' }).isVisible(), 'sus facturas siguen a la mano');
 
     await a.reload();
-    ok(await a.getByText('Vencida').first().isVisible(), 'administración la ve vencida');
+    ok(await a.getByText('Prueba terminada').first().isVisible(), 'administración ve que la prueba terminó');
     await a.getByRole('button', { name: 'Registrar pago' }).click();
     await a.getByText(/registrado\.$/).waitFor();
     await d.goto(B + '/app/facturar');
-    ok((await d.getByText(/^Tu plan venció/).count()) === 0 && (await d.getByRole('complementary', { name: 'Vista previa' }).count()) === 1, 'con el pago registrado vuelve a facturar');
+    ok((await d.getByText(/necesitas un plan vigente/).count()) === 0 && (await d.getByRole('complementary', { name: 'Vista previa' }).count()) === 1, 'con el pago registrado vuelve a facturar');
 
     // ── 9. Celular ──
     const m = await nueva({ ...devices['iPhone 13'] });

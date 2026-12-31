@@ -1,6 +1,7 @@
 "use server";
 
 import { redirect } from "next/navigation";
+import { after } from "next/server";
 import { z } from "zod";
 import { cerrarSesion, cifrarContrasena, compararContrasena, iniciarSesion, marcarBienvenida, ipDeLaPeticion } from "@/lib/auth";
 import {
@@ -19,6 +20,7 @@ import { agregarServiciosDePlantilla } from "@/lib/catalogo/cuenta";
 import { indiceVigenteONulo } from "@/lib/catalogo/servidor";
 import { VERSION_LEGAL } from "@/lib/legal";
 import { finDePrueba } from "@/lib/plan";
+import { enviarBienvenida } from "@/lib/plan-correos";
 import { profesionPorClave } from "@/lib/profesiones";
 
 export type EstadoFormulario = {
@@ -55,6 +57,7 @@ export async function registrar(_: EstadoFormulario, form: FormData): Promise<Es
   }
 
   const passwordHash = await cifrarContrasena(contrasena);
+  const pruebaHasta = finDePrueba(new Date());
   const usuario = await db.usuario.create({
     data: {
       email,
@@ -63,7 +66,7 @@ export async function registrar(_: EstadoFormulario, form: FormData): Promise<Es
       rol: "DUENO",
       versionLegal: VERSION_LEGAL,
       aceptoLegal: new Date(),
-      profesional: { create: { nombre, profesion, pruebaHasta: finDePrueba(new Date()) } },
+      profesional: { create: { nombre, profesion, pruebaHasta } },
     },
     select: { id: true, rol: true, profesionalId: true },
   });
@@ -72,6 +75,9 @@ export async function registrar(_: EstadoFormulario, form: FormData): Promise<Es
   if (indice) await agregarServiciosDePlantilla(db, usuario.profesionalId!, profesion, indice);
   await iniciarSesion({ uid: usuario.id, rol: usuario.rol, pid: usuario.profesionalId });
   await marcarBienvenida();
+  // El correo de bienvenida sale después de responder: si el correo falla, el registro ya quedó
+  const base = await urlBase().catch(() => null);
+  if (base) after(() => enviarBienvenida({ para: email, nombre, hasta: pruebaHasta }, base));
   redirect("/app/alta/profesion");
 }
 

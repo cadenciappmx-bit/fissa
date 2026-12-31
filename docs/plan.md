@@ -755,3 +755,22 @@ Sección nueva en Finanzas (`/app/gastos`) para subir los gastos del consultorio
 - **Por revisar con contador:** toma técnica de imagen al 16% frente al diagnóstico exento, consulta en línea al
   16%, la atención de podología y optometría sin exención, libros al 16% y el criterio de «comida preparada».
 
+
+## Prueba gratis autónoma y correos del plan
+
+- **Registro sin tarjeta y 30 días exactos:** la prueba acaba a la medianoche (centro de México) del día 30 contando
+  el del registro (`finDePrueba` en `src/lib/plan.ts`); antes se redondeaba al fin de mes (31 a 61 días).
+- **Sin días extra al terminar la prueba:** los 10 días de gracia solo aplican a quien ya pagó algún mes. Al terminar
+  sin pagar la cuenta no se borra: entra, descarga, cancela y registra pagos, pero no hace facturas nuevas
+  («Prueba terminada» en administración, `finDePrueba: true` en `EstadoCuenta`).
+- **Meses anclados:** cada mes pagado empieza el día en que terminó la prueba (`anclaDe`, `limitesCiclo`,
+  `nombreCiclo`: «16 ene – 15 feb 2027»). Con ancla 1 son los meses del calendario, así que las cuentas anteriores
+  quedan igual. El uso de timbres y «Cobrado en» siguen por mes del calendario.
+- **Aviso en todo el panel:** franja menta con los días que quedan y la fecha; la última semana, aviso ámbar con
+  «Ver cómo pagar»; al terminar, aviso de error «Tu prueba gratis terminó».
+- **Correos** (`src/lib/plan-avisos.ts` decide, `src/lib/plan-correos.ts` envía): bienvenida al registrarse (con
+  `after()`, nunca frena el registro) y la tarea diaria `/api/cron/prueba` (9:10 del centro) a 7 días, el último
+  día y al terminar (solo los primeros 3 días). Cada uno se manda una vez por fecha de fin
+  (`Profesional.avisosPrueba`); si administración extiende la prueba, vuelven a tocar. Solo el costo ($199), sin IVA.
+- **Probar el correo** en `/admin/cuenta`: manda un correo de prueba y dice si el SMTP real está configurado.
+- **Pruebas:** `tests/plan.test.ts`, `tests/plan-db.test.ts` y `tests/e2e/prueba-gratis.cjs` (33 pasos, con Mailpit).

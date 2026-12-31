@@ -8,7 +8,8 @@ import { correoSencillo, enviarCorreo } from "@/lib/correo";
 import { db } from "@/lib/db";
 import { fechaConAnio } from "@/lib/fechas";
 import { urlBase } from "@/lib/pacientes/links";
-import { nombrePeriodo, periodoValido } from "@/lib/plan";
+import { nombreCiclo, periodoValido } from "@/lib/plan";
+import { anclaDeCuenta } from "@/lib/plan-datos";
 
 export type EstadoCliente = { ok?: string; error?: string };
 
@@ -30,27 +31,30 @@ export async function guardarPago(_: EstadoCliente, form: FormData): Promise<Est
   const admin = await requerirUsuario("administracion");
   const d = esquemaPago.safeParse(Object.fromEntries(form));
   if (!d.success) return { error: d.error.issues[0]?.message };
+  let nombre = d.data.periodo;
   try {
     const fechaPago = new Date(`${d.data.fecha}T18:00:00Z`); // mediodía en el centro de México
     const dueno = await registrarPago(db, { ...d.data, fechaPago, registradoPor: admin.email, avisoId: d.data.avisoId || null });
+    const mes = nombreCiclo(d.data.periodo, await anclaDeCuenta(db, d.data.profesionalId));
+    nombre = mes;
     if (dueno) {
       const correo = correoSencillo({
         saludo: `Hola ${dueno.nombre},`,
         parrafos: [
           d.data.monto === 0
-            ? `Te dimos ${nombrePeriodo(d.data.periodo)} de cortesía en fissa.`
-            : `Confirmamos tu pago de $${d.data.monto.toFixed(2)} por ${nombrePeriodo(d.data.periodo)}, recibido el ${fechaConAnio(fechaPago)}.`,
+            ? `Te dimos ${mes} de cortesía en fissa.`
+            : `Confirmamos tu pago de $${d.data.monto.toFixed(2)} por ${mes}, recibido el ${fechaConAnio(fechaPago)}.`,
           "Gracias por usar fissa.",
         ],
         boton: { texto: "Ver mi plan", url: `${await urlBase()}/app/configuracion` },
       });
-      await enviarCorreo({ para: dueno.email, asunto: `Tu pago de ${nombrePeriodo(d.data.periodo)} quedó registrado`, ...correo }).catch(() => undefined);
+      await enviarCorreo({ para: dueno.email, asunto: `Tu pago de ${mes} quedó registrado`, ...correo }).catch(() => undefined);
     }
   } catch (e) {
     return { error: e instanceof Error ? e.message : "No se pudo guardar el pago." };
   }
   refresh();
-  return { ok: `Pago de ${nombrePeriodo(d.data.periodo)} registrado.` };
+  return { ok: `Pago de ${nombre} registrado.` };
 }
 
 export async function borrarPago(_: EstadoCliente, form: FormData): Promise<EstadoCliente> {

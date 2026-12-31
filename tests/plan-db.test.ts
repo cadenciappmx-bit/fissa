@@ -1,5 +1,7 @@
 import { afterAll, beforeEach, describe, expect, it } from "vitest";
 import { cifrasAdmin, extenderPrueba, listaClientes, quitarPago, registrarPago, responderMensaje } from "@/lib/admin/clientes";
+import { finDePrueba } from "@/lib/plan";
+import { avisosPendientes, marcarAviso, textoAviso } from "@/lib/plan-avisos";
 import { cuentaDe, puedeFacturarNuevas, timbresDelPeriodo } from "@/lib/plan-datos";
 import { aceptarInvitacion, buscarInvitacion, cambiarUsuario, cancelarInvitacion, invitarUsuario } from "@/lib/usuarios";
 import { clientePruebas, crearProfesional, hayDb, vaciar } from "./ayuda/db";
@@ -84,11 +86,48 @@ describe.skipIf(!hayDb)("plan, usuarios y administración en PostgreSQL", () => 
     expect(await puedeFacturarNuevas(db, pro.id, dia("2026-11-20"))).toBe(false);
   });
 
+  it("correos de la prueba: 7 días antes, el último día y al terminar, una vez cada uno", async () => {
+    await db.profesional.update({ where: { id: pro.id }, data: { pruebaHasta: finDePrueba(dia("2026-10-01")) } });
+    const tipos = async (iso: string) => (await avisosPendientes(db, dia(iso))).map((a) => `${a.tipo}/${a.dias}/${a.para}`);
+    expect(await tipos("2026-10-20")).toEqual([]);
+    expect(await tipos("2026-10-24")).toEqual(["7/7/duena@prueba.test"]);
+    const [siete] = await avisosPendientes(db, dia("2026-10-24"));
+    await marcarAviso(db, pro.id, siete.clave);
+    expect(await tipos("2026-10-25")).toEqual([]); // ya se mandó el de la semana
+    expect(await tipos("2026-10-30")).toEqual(["1/1/duena@prueba.test"]);
+    expect(await tipos("2026-10-31")).toEqual(["fin/0/duena@prueba.test"]);
+    expect(await tipos("2026-11-05")).toEqual([]); // no llega semanas después
+
+    // Si administración le extiende la prueba, vuelven a tocar con la nueva fecha
+    const hasta = await extenderPrueba(db, pro.id, 15, dia("2026-10-25"));
+    expect((await avisosPendientes(db, new Date(hasta.getTime() - 3 * 86_400_000))).map((a) => a.tipo)).toEqual(["7"]);
+
+    // A quien ya pagó no le llegan
+    await registrarPago(db, { profesionalId: pro.id, periodo: "2026-11", monto: 199, fechaPago: dia("2026-10-26"), registradoPor: "admin@fissa.local" });
+    expect(await avisosPendientes(db, new Date(hasta.getTime() - 3 * 86_400_000))).toEqual([]);
+  });
+
+  it("los correos de la prueba dicen la fecha y solo el costo, sin IVA", () => {
+    const hasta = finDePrueba(dia("2026-10-01"));
+    for (const tipo of ["bienvenida", "7", "1", "fin"] as const) {
+      const t = textoAviso(tipo, { nombre: "Ana López", dias: 7, hasta });
+      const todo = [t.asunto, t.saludo, ...t.parrafos, t.nota ?? ""].join(" ");
+      expect(t.saludo).toBe("Hola Ana,");
+      expect(todo).not.toMatch(/IVA/);
+      expect(todo).toMatch(/contador/);
+      if (tipo !== "1") expect(todo).toMatch(/30 de octubre/);
+      if (tipo !== "bienvenida") expect(todo).toMatch(/\$199/);
+    }
+    expect(textoAviso("fin", { nombre: "Ana", dias: 0, hasta }).parrafos[0]).toMatch(/no borramos nada/);
+  });
+
   it("extender la prueba suma desde su fin o desde hoy", async () => {
+    // Desde su fin: 15 días más, siempre hasta una medianoche del centro
     const hasta = await extenderPrueba(db, pro.id, 15, dia("2026-10-20"));
-    expect(hasta.toISOString()).toBe(dia("2026-11-15").toISOString());
+    expect(hasta.toISOString()).toBe("2026-11-15T06:00:00.000Z");
+    // Ya terminada: hoy cuenta completo y luego 7 días más (hasta el 8 de diciembre incluido)
     const despues = await extenderPrueba(db, pro.id, 7, dia("2026-12-01"));
-    expect(despues.toISOString()).toBe(dia("2026-12-08").toISOString());
+    expect(despues.toISOString()).toBe("2026-12-09T06:00:00.000Z");
     await expect(extenderPrueba(db, pro.id, 0)).rejects.toThrow();
   });
 

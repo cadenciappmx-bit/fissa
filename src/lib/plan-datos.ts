@@ -1,6 +1,6 @@
 // Datos del plan leídos de la base: estado de la cuenta, profesionales adicionales y timbres usados.
 import type { PrismaClient } from "@/generated/prisma/client";
-import { estadoCuenta, limitesPeriodo, montoMensual, periodoDe, type EstadoCuenta } from "./plan";
+import { anclaDe, estadoCuenta, finDePrueba, limitesPeriodo, montoMensual, periodoDe, type EstadoCuenta } from "./plan";
 
 /** Timbres por profesional en un mes: facturas (aunque después se cancelen), globales y complementos de pago. */
 export async function timbresDelPeriodo(db: PrismaClient, periodo: string, profesionalId?: string): Promise<Map<string, number>> {
@@ -58,7 +58,13 @@ export async function puedeFacturarNuevas(db: PrismaClient, profesionalId: strin
   return estadoCuenta({ creado: p.creado, pruebaHasta: p.pruebaHasta, pagos: p.suscripciones }, ahora).puedeFacturar;
 }
 
-export const MENSAJE_VENCIDA = "Tu plan venció: para hacer facturas nuevas, paga tu mes (en Configuración ves cómo). Puedes seguir descargando, registrando pagos de tus pacientes y cancelando.";
+export const MENSAJE_VENCIDA = "Para hacer facturas nuevas necesitas un plan vigente: paga tu mes (en Configuración ves cómo). Tu cuenta y tus datos se quedan: puedes seguir descargando, registrando pagos de tus pacientes y cancelando.";
+
+/** Día del mes en que empiezan los meses pagados de una cuenta (el día en que terminó su prueba). */
+export async function anclaDeCuenta(db: PrismaClient, profesionalId: string): Promise<number> {
+  const p = await db.profesional.findUniqueOrThrow({ where: { id: profesionalId }, select: { creado: true, pruebaHasta: true } });
+  return anclaDe(p.pruebaHasta ?? finDePrueba(p.creado));
+}
 
 /** Datos para transferir el pago del plan. Se ponen al publicar (PAGO_BANCO, PAGO_CLABE, PAGO_BENEFICIARIO). */
 export function datosTransferencia(): { banco: string; clabe: string; beneficiario: string } | null {

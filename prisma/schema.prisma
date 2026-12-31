@@ -429,7 +429,8 @@ model Profesional {
   titulo                   TituloProfesional? // lo declara el profesional; la profesión no lo implica
   cedula                   String? // cédula profesional
   vendeProductos           Boolean? // null: aún no lo dice
-  pruebaHasta              DateTime? // fin de la prueba gratis (30 días desde el registro)
+  pruebaHasta              DateTime? // fin de la prueba gratis: medianoche del centro al terminar el día 30
+  avisosPrueba             String[]           @default([]) // correos de la prueba ya enviados («7:2027-01-31», «1:…», «fin:…»)
   notaAdmin                String? // nota interna de administración de Fissa
   creado                   DateTime           @default(now())
 

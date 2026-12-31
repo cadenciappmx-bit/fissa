@@ -10,7 +10,8 @@ import { fechaCorta } from "@/lib/fechas";
 import { revisarConexionFacturapi } from "@/lib/facturacion/proveedor";
 import { revisarLogo } from "@/lib/logo";
 import { urlBase } from "@/lib/pacientes/links";
-import { PLAN, periodoValido, nombrePeriodo } from "@/lib/plan";
+import { PLAN, periodoValido, nombreCiclo } from "@/lib/plan";
+import { anclaDeCuenta } from "@/lib/plan-datos";
 import { NOMBRE_ROL } from "@/lib/permisos";
 import { cambiarUsuario, cancelarInvitacion, invitarUsuario, ROLES_INVITABLES, VIGENCIA_INVITACION_DIAS, type RolInvitable } from "@/lib/usuarios";
 
@@ -127,14 +128,15 @@ export async function avisarPago(_: EstadoConfig, form: FormData): Promise<Estad
   if (!d.success) return { error: primerError(d.error) };
   const ya = await db.mensajeAyuda.count({ where: { profesionalId: profesional.id, tema: "pago", estado: "ABIERTO" } });
   if (ya >= 3) return { error: "Ya tenemos tus avisos de pago: en cuanto los confirmemos los verás aquí." };
+  const mes = nombreCiclo(d.data.periodo, await anclaDeCuenta(db, profesional.id));
   await db.mensajeAyuda.create({
     data: {
       profesionalId: profesional.id,
       usuarioId: usuario.id,
       usuarioEmail: usuario.email,
       tema: "pago",
-      asunto: `Aviso de pago de ${nombrePeriodo(d.data.periodo)}`,
-      mensaje: `Transferí $${d.data.monto.toFixed(2)} por ${PLAN.nombre} de ${nombrePeriodo(d.data.periodo)}. Referencia: ${d.data.referencia}`,
+      asunto: `Aviso de pago de ${mes}`,
+      mensaje: `Transferí $${d.data.monto.toFixed(2)} por ${PLAN.nombre} de ${mes}. Referencia: ${d.data.referencia}`,
       pagina: "/app/configuracion",
       datos: { periodo: d.data.periodo, monto: d.data.monto, referencia: d.data.referencia },
     },

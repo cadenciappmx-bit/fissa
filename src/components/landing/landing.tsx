@@ -9,6 +9,7 @@ import { BloqueFiscal, BotonAbrir, Calculadora, Demo, Pestanas, ProveedorLanding
 import { interLanding, logo, soraLanding } from "./recursos";
 
 const PREGUNTAS = [
+  ["¿Hay prueba gratis?", "Sí: 30 días gratis desde que creas tu cuenta, sin tarjeta y sin pagar nada. Te avisamos cuántos días te quedan; al terminar, tu cuenta y tus facturas se quedan y para seguir facturando pagas $199 al mes por transferencia."],
   ["¿Qué necesito para empezar a facturar?", "Para la demo basta con elegir tu profesión. Para emitir facturas reales necesitas configurar tus datos fiscales, tu consultorio y tus sellos digitales."],
   ["¿Puedo facturar servicios y productos juntos?", "Sí. Agrega cada servicio y producto por separado y revisa el IVA sugerido en cada renglón antes de emitir la factura."],
   ["¿Cómo me comparte sus datos el paciente?", "Le envías un enlace para que capture sus datos fiscales o cargue su constancia. Para su próxima visita puedes elegirlo desde tu directorio."],
@@ -65,7 +66,7 @@ export function Landing({ inicial, personalizado }: { inicial: Slug; personaliza
                 </a>
               </div>
               <div className="micro">
-                <I.CirculoPalomita /> Demo sin registro <i></i> $199 MXN al mes
+                <I.CirculoPalomita /> Demo sin registro <i></i> 30 días gratis, sin tarjeta <i></i> $199 MXN al mes
               </div>
             </div>
             <VisualHero />
@@ -117,7 +118,7 @@ export function Landing({ inicial, personalizado }: { inicial: Slug; personaliza
               <BotonAbrir tipo="signup" className="btn">
                 Crear mi cuenta <I.FlechaDerecha />
               </BotonAbrir>
-              <small>Uso justo de 300 facturas al mes por profesional.</small>
+              <small>30 días gratis, sin tarjeta. Uso justo de 300 facturas al mes por profesional.</small>
             </div>
           </section>
 

@@ -9,7 +9,7 @@ import { COOKIE_BIENVENIDA, requerirProfesional } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { fechaCorta } from "@/lib/fechas";
 import { NOMBRE_ROL, PERMISOS, puede, type Permiso } from "@/lib/permisos";
-import { estadoCuenta } from "@/lib/plan";
+import { PLAN, estadoCuenta, ultimoDia } from "@/lib/plan";
 import { profesionPorClave } from "@/lib/profesiones";
 import { VERSION_LEGAL } from "@/lib/legal";
 import { aceptarLegal } from "./acciones-legal";
@@ -115,7 +115,10 @@ export default async function LayoutApp({ children }: LayoutProps<"/app">) {
   );
 }
 
-/** Aviso del plan arriba de cada pantalla: al final de la prueba, por pagar o vencido. */
+/**
+ * Aviso del plan arriba de cada pantalla. En la prueba, cuántos días quedan (discreto y, la última semana,
+ * en ámbar); al terminar, que ya no puede hacer facturas nuevas pero su cuenta y sus datos se quedan.
+ */
 async function AvisoPlan({ profesionalId, esDueno, nombre }: { profesionalId: string; esDueno: boolean; nombre: string }) {
   const p = await db.profesional.findUnique({
     where: { id: profesionalId },
@@ -124,14 +127,21 @@ async function AvisoPlan({ profesionalId, esDueno, nombre }: { profesionalId: st
   if (!p) return null;
   const e = estadoCuenta({ creado: p.creado, pruebaHasta: p.pruebaHasta, pagos: p.suscripciones }, new Date());
   const pagar = (
-    <Link href="/app/configuracion" className="font-semibold text-verde underline">
+    <Link href="/app/configuracion#plan" className="font-semibold text-verde underline">
       Ver cómo pagar
     </Link>
   );
   if (e.estado === "VENCIDA") {
     return (
-      <Aviso tipo="error" titulo="El plan venció">
-        {esDueno ? <>Para hacer facturas nuevas, paga tu mes. {pagar}</> : `Para hacer facturas nuevas, ${nombre} tiene que pagar su plan.`}
+      <Aviso tipo="error" titulo={e.finDePrueba ? "Tu prueba gratis terminó" : "El plan venció"}>
+        {esDueno ? (
+          <>
+            Ya no puedes hacer facturas nuevas, pero tu cuenta y tus datos se quedan: puedes entrar, descargar y cancelar. Para volver a facturar, paga{" "}
+            {e.finDePrueba ? "tu primer mes" : "tu mes"}. {pagar}
+          </>
+        ) : (
+          `Para hacer facturas nuevas, ${nombre} tiene que pagar su plan.`
+        )}
       </Aviso>
     );
   }
@@ -143,11 +153,24 @@ async function AvisoPlan({ profesionalId, esDueno, nombre }: { profesionalId: st
       </Aviso>
     );
   }
-  if (e.estado === "PRUEBA" && e.dias <= 5) {
+  if (e.estado === "PRUEBA") {
+    const quedan = e.dias === 1 ? "Hoy es tu último día de prueba gratis" : `Te quedan ${e.dias} días de prueba gratis`;
+    const hasta = `(hasta el ${fechaCorta(ultimoDia(e.hasta))})`;
+    if (e.dias <= PLAN.avisoPruebaDias) {
+      return (
+        <Aviso tipo="aviso" titulo={quedan}>
+          Tu prueba termina el {fechaCorta(ultimoDia(e.hasta))}. Para seguir facturando después, paga tu primer mes de ${PLAN.precio} por transferencia. {pagar}
+        </Aviso>
+      );
+    }
     return (
-      <Aviso tipo="info">
-        Te {e.dias === 1 ? "queda 1 día" : `quedan ${e.dias} días`} de prueba gratis. {pagar}
-      </Aviso>
+      <p className="flex flex-wrap items-center gap-x-2 gap-y-1 rounded-xl bg-menta px-4 py-2.5 text-sm" role="status">
+        <span className="font-semibold">{quedan}</span>
+        <span className="text-gris">{hasta}, sin tarjeta.</span>
+        <Link href="/app/configuracion#plan" className="font-medium text-verde underline">
+          Ver mi plan
+        </Link>
+      </p>
     );
   }
   return null;

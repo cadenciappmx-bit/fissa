@@ -292,7 +292,7 @@ describe("catálogo completo: medicinas por principio activo y la ley por tipo d
       }
     }
     expect(vistos.size, [...vistos].join(" ")).toBeGreaterThanOrEqual(18);
-  });
+  }, 30_000); // recorre los productos de las 18 profesiones contra todo el catálogo del SAT
 });
 
 describe("reutilización", () => {
