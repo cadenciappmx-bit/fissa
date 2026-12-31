@@ -773,6 +773,11 @@ Sección nueva en Finanzas (`/app/gastos`) para subir los gastos del consultorio
   día y al terminar (solo los primeros 3 días). Cada uno se manda una vez por fecha de fin
   (`Profesional.avisosPrueba`); si administración extiende la prueba, vuelven a tocar. Solo el costo ($199), sin IVA.
 - **Probar el correo** en `/admin/cuenta`: manda un correo de prueba y dice si el SMTP real está configurado.
+- **Una prueba por persona:** al registrarse, un correo que ya tiene cuenta en otra forma (Gmail con puntos,
+  cualquier dominio con «+algo», mayúsculas) no abre otra (`correoYaRegistrado`, `src/lib/correo-clave.ts`). Y si
+  una cuenta da de alta un RFC (comprobado con su sello) que ya tiene otra cuenta más antigua, esa cuenta nueva no
+  tiene prueba: `permisoParaFacturar` responde `RFC_CON_PRUEBA` hasta que pague (`cuentaAnteriorConRfc` en
+  `src/lib/plan-datos.ts`). El RFC de pruebas del SAT queda fuera de esta regla.
 - **Tope de 30 facturas en la prueba** (`PLAN.limitePrueba`, `permisoParaFacturar` en `src/lib/plan-datos.ts`):
   cuentan las facturas y globales timbradas, aunque se cancelen. Solo aplica en la prueba y sin ningún pago; un pago
   o una cortesía lo quita. Se revisa al abrir Nueva factura, al guardar y también al timbrar (`timbrarBorrador`), así

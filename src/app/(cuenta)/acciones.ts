@@ -1,5 +1,6 @@
 "use server";
 
+import { correoYaRegistrado } from "@/lib/correo-clave";
 import { redirect } from "next/navigation";
 import { after } from "next/server";
 import { z } from "zod";
@@ -52,7 +53,8 @@ export async function registrar(_: EstadoFormulario, form: FormData): Promise<Es
   if (!r.success) return { campos: erroresDeCampos(r.error), valores };
 
   const { nombre, email, contrasena, profesion } = r.data;
-  if (await db.usuario.findUnique({ where: { email }, select: { id: true } })) {
+  // Con puntos o «+algo» en Gmail sigue siendo el mismo buzón: cuenta como el mismo correo
+  if (await correoYaRegistrado(db, email)) {
     return { campos: { email: "Ya hay una cuenta con este correo. ¿Quieres entrar?" }, valores };
   }
 

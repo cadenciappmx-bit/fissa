@@ -129,7 +129,13 @@ async function Plan({ profesionalId, ahora }: { profesionalId: string; ahora: Da
         </div>
       </div>
 
-      {e.estado === "PRUEBA" && (
+      {e.estado === "PRUEBA" && c.usoPrueba?.rfcConPrueba && (
+        <Aviso tipo="aviso" titulo="Tu RFC ya usó su prueba gratis">
+          La prueba gratis es una por persona y tu RFC ya la tuvo en otra cuenta de fissa. Para facturar desde esta, paga tu primer mes ({mes(porPagar)}) por
+          transferencia. Si crees que es un error, escríbenos a ayuda@fissa.mx.
+        </Aviso>
+      )}
+      {e.estado === "PRUEBA" && !c.usoPrueba?.rfcConPrueba && (
         <p className="text-sm">
           Te {e.dias === 1 ? "queda 1 día" : `quedan ${e.dias} días`} de prueba gratis, sin tarjeta
           {c.usoPrueba && `, con hasta ${c.usoPrueba.limite} facturas (llevas ${c.usoPrueba.usadas})`}. Para seguir facturando después

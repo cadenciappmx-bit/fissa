@@ -119,7 +119,8 @@ export default async function LayoutApp({ children }: LayoutProps<"/app">) {
 /**
  * Aviso del plan arriba de cada pantalla. En la prueba, cuántos días y cuántas de sus 30 facturas le quedan
  * (discreto y, la última semana o con 5 facturas o menos, en ámbar); al llegar a las 30 o al terminar, que ya no
- * puede hacer facturas nuevas pero su cuenta y sus datos se quedan.
+ * puede hacer facturas nuevas pero su cuenta y sus datos se quedan. Si su RFC ya tuvo prueba en otra cuenta, que
+ * pague para facturar.
  */
 async function AvisoPlan({ profesionalId, esDueno, nombre }: { profesionalId: string; esDueno: boolean; nombre: string }) {
   const p = await db.profesional.findUnique({
@@ -141,6 +142,20 @@ async function AvisoPlan({ profesionalId, esDueno, nombre }: { profesionalId: st
           <>
             Ya no puedes hacer facturas nuevas, pero tu cuenta y tus datos se quedan: puedes entrar, descargar y cancelar. Para volver a facturar, paga{" "}
             {e.finDePrueba ? "tu primer mes" : "tu mes"}. {pagar}
+          </>
+        ) : (
+          `Para hacer facturas nuevas, ${nombre} tiene que pagar su plan.`
+        )}
+      </Aviso>
+    );
+  }
+  if (uso?.rfcConPrueba && e.estado === "PRUEBA") {
+    return (
+      <Aviso tipo="aviso" titulo="Tu RFC ya usó su prueba gratis">
+        {esDueno ? (
+          <>
+            La prueba gratis es una por persona y tu RFC ya la tuvo en otra cuenta de fissa. Para facturar desde esta, paga tu primer mes de $
+            {PLAN.precio} por transferencia; si crees que es un error, escríbenos a ayuda@fissa.mx. {pagar}
           </>
         ) : (
           `Para hacer facturas nuevas, ${nombre} tiene que pagar su plan.`

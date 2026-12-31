@@ -165,6 +165,40 @@ const cron = (secreto = process.env.CRON_SECRET) => fetch(B + '/api/cron/prueba'
     await m.screenshot({ path: out + 'prueba-movil.png' });
     ok(/Llevas 0 de 30 facturas/.test(await m.getByRole('note', { name: 'Tu prueba gratis' }).innerText()), 'el aviso dice cuántas de sus 30 facturas lleva');
 
+    // ── 7 bis. Una prueba por persona: el mismo buzón con «+algo» no se registra otra vez, y un RFC que ya tuvo
+    //    prueba en otra cuenta (más antigua) tiene que pagar para facturar ──
+    const r2 = await nueva();
+    await r2.goto(B + '/registro?profesion=nutricion');
+    await r2.fill('input[name=nombre]', NOMBRE + ' otra vez');
+    await r2.fill('input[name=email]', CORREO.replace('@', '+segunda@').toUpperCase());
+    await r2.fill('input[name=contrasena]', 'contrasena-segura');
+    await r2.check('input[name=acepto]');
+    await r2.click('button[type=submit]');
+    await r2.getByText('Ya hay una cuenta con este correo. ¿Quieres entrar?').waitFor();
+    ok(r2.url().includes('/registro'), 'el mismo correo con «+algo» o en mayúsculas no abre otra prueba');
+    await r2.close();
+
+    const RFC_REPETIDO = 'GODE561231GR8';
+    const rfcDemo = (await sql.query(`SELECT p.rfc FROM "Profesional" p JOIN "Usuario" u ON u."profesionalId" = p.id WHERE u.email = 'demo@fissa.local'`)).rows[0].rfc;
+    await sql.query(`UPDATE "Profesional" SET rfc = $1 WHERE id = (SELECT "profesionalId" FROM "Usuario" WHERE email = 'demo@fissa.local')`, [RFC_REPETIDO]);
+    await sql.query(`UPDATE "Profesional" SET rfc = $1 WHERE nombre = $2`, [RFC_REPETIDO, NOMBRE]);
+    try {
+      await m.goto(B + '/app');
+      ok(await m.getByText('Tu RFC ya usó su prueba gratis').isVisible(), 'con un RFC que ya tuvo prueba en otra cuenta, el aviso lo dice');
+      ok((await m.getByRole('note', { name: 'Tu prueba gratis' }).count()) === 0, 'y ya no cuenta días de prueba');
+      await m.screenshot({ path: out + 'prueba-rfc-repetido.png' });
+      await m.goto(B + '/app/configuracion');
+      ok(await m.locator('#plan').getByText(/La prueba gratis es una por persona y tu RFC ya la tuvo en otra cuenta/).isVisible(), 'Configuración explica que la prueba es una por persona');
+      await a.goto(B + '/admin');
+      await a.getByRole('link', { name: NOMBRE, exact: true }).click();
+      await a.waitForURL(/\/admin\/clientes\//);
+      await a.getByText(/Sin prueba: su RFC ya la tuvo en/).waitFor({ timeout: 5000 }).catch(() => undefined);
+      ok(await a.getByText(/Sin prueba: su RFC ya la tuvo en/).isVisible() && (await a.getByRole('link', { name: 'Ana Demo' }).count()) > 0, 'administración ve con qué cuenta comparte el RFC');
+    } finally {
+      await sql.query(`UPDATE "Profesional" SET rfc = $1 WHERE id = (SELECT "profesionalId" FROM "Usuario" WHERE email = 'demo@fissa.local')`, [rfcDemo]);
+      await sql.query(`UPDATE "Profesional" SET rfc = NULL WHERE nombre = $1`, [NOMBRE]);
+    }
+
     // ── 8. Tope de 30 facturas en la prueba (con la cuenta demo, que ya puede timbrar) ──
     // 29 facturas ya timbradas (directo en la base) y la 30 desde la pantalla
     await sql.query(`

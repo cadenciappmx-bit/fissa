@@ -219,7 +219,7 @@ registras tú solo, sin tarjeta y sin pagar nada.
 Ir a: /app/configuracion#plan
 
 #### ¿Cuánto dura la prueba gratis y qué pasa cuando termina?
-Otras formas: prueba gratis; cuántos días me quedan; se acabó mi prueba; terminó la prueba; se borra mi cuenta; días de prueba; cuántas facturas puedo hacer gratis; ya usé mis facturas de prueba; límite de facturas
+Otras formas: prueba gratis; cuántos días me quedan; se acabó mi prueba; terminó la prueba; se borra mi cuenta; días de prueba; cuántas facturas puedo hacer gratis; ya usé mis facturas de prueba; límite de facturas; otra cuenta; mi RFC ya usó la prueba; registrarme otra vez
 Dura 30 días contando el día en que te registras (hasta las 11:59 de la noche del día 30, hora del centro de México)
 e incluye hasta 30 facturas; cuentan las timbradas, aunque después las canceles. Arriba de cada pantalla ves cuántos
 días te quedan, hasta qué fecha y cuántas facturas llevas; la última semana, o cuando te quedan 5 facturas o menos,
@@ -228,6 +228,10 @@ cuando termina.
 
 Si usas las 30 facturas antes de que acabe la prueba, ya no puedes hacer facturas nuevas hasta pagar tu primer mes,
 pero todo lo demás sigue abierto. En cuanto Fissa confirma tu pago, se quita el límite.
+
+La prueba es una por persona. Un correo solo abre una cuenta (en Gmail, «juan.perez@gmail.com» y
+«juanperez+algo@gmail.com» son el mismo correo), y si das de alta un RFC que ya tuvo su prueba en otra cuenta, para
+facturar en la nueva tienes que pagar tu plan. Si crees que es un error, escríbenos a ayuda@fissa.mx.
 
 Al terminar no se borra nada: puedes entrar, ver y descargar tus facturas, registrar pagos de tus pacientes y
 cancelar. Lo único que ya no puedes es hacer facturas nuevas hasta que pagues tu primer mes; en cuanto Fissa

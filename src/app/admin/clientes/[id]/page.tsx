@@ -97,6 +97,15 @@ export default async function Cliente({ params }: PageProps<"/admin/clientes/[id
               {cuenta.usoPrueba.quedan === 0 && " · tope alcanzado (un pago o una cortesía lo quita)"}
             </p>
           )}
+          {cuenta.usoPrueba?.rfcConPrueba && (
+            <p className="text-xs text-error">
+              Sin prueba: su RFC ya la tuvo en{" "}
+              <Link href={`/admin/clientes/${cuenta.usoPrueba.rfcConPrueba.id}`} className="underline">
+                {cuenta.usoPrueba.rfcConPrueba.nombre}
+              </Link>{" "}
+              (un pago o una cortesía lo quita)
+            </p>
+          )}
         </Tarjeta>
         <Tarjeta>
           <p className="text-sm text-gris">Timbres este mes</p>

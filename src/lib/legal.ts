@@ -196,7 +196,7 @@ export const TERMINOS: DocumentoLegal = {
       bloques: [
         {
           lista: [
-            "Las cuentas nuevas tienen una prueba gratis de 30 días, con hasta 30 facturas y sin tarjeta.",
+            "Las cuentas nuevas tienen una prueba gratis de 30 días, con hasta 30 facturas y sin tarjeta. Es una por persona: si tu RFC ya la tuvo en otra cuenta, para facturar en la nueva necesitas pagar tu plan.",
             "Después, el Plan Fissa cuesta $199 al mes, con facturas ilimitadas dentro de un uso justo de 300 timbres al mes. Cada profesional adicional en la misma cuenta cuesta $99 al mes; recepción va incluida.",
             "Se paga por adelantado, por transferencia, y nos avisas en Configuración. Si un mes no se paga, tienes 10 días más para facturar. Después ya no puedes hacer facturas nuevas, pero sí entrar, descargar las que tienes, cancelar y registrar pagos de lo que ya facturaste.",
             "Si cambiamos el precio te avisaremos con al menos 30 días de anticipación.",

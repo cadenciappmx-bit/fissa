@@ -2,6 +2,7 @@ import { afterAll, beforeEach, describe, expect, it } from "vitest";
 import { cifrasAdmin, extenderPrueba, listaClientes, quitarPago, registrarPago, responderMensaje } from "@/lib/admin/clientes";
 import { finDePrueba } from "@/lib/plan";
 import { avisosPendientes, marcarAviso, textoAviso } from "@/lib/plan-avisos";
+import { correoYaRegistrado } from "@/lib/correo-clave";
 import { cuentaDe, facturasTimbradas, permisoParaFacturar, puedeFacturarNuevas, timbresDelPeriodo } from "@/lib/plan-datos";
 import { aceptarInvitacion, buscarInvitacion, cambiarUsuario, cancelarInvitacion, invitarUsuario } from "@/lib/usuarios";
 import { clientePruebas, crearProfesional, hayDb, vaciar } from "./ayuda/db";
@@ -164,7 +165,7 @@ describe.skipIf(!hayDb)("plan, usuarios y administración en PostgreSQL", () => 
     await db.factura.create({ data: { ...base, folio: 30, estado: "BORRADOR" } });
     expect(await facturasTimbradas(db, pro.id)).toBe(29);
     expect(await permisoParaFacturar(db, pro.id, ahora)).toEqual({ ok: true });
-    expect((await cuentaDe(db, pro.id, ahora)).usoPrueba).toEqual({ usadas: 29, limite: 30, quedan: 1 });
+    expect((await cuentaDe(db, pro.id, ahora)).usoPrueba).toEqual({ usadas: 29, limite: 30, quedan: 1, rfcConPrueba: null });
 
     // Una global timbrada también es factura: llega a 30 y ya no deja hacer nuevas
     await db.facturaGlobal.create({ data: { profesionalId: pro.id, consultorioId: consultorio.id, periodicidad: "MENSUAL", inicio: dia("2026-09-01"), fin: dia("2026-10-01"), meses: "09", anio: 2026, subtotal: 100, ivaTrasladado: 0, total: 100, estado: "TIMBRADA", timbrada: dia("2026-10-07") } });
@@ -177,6 +178,36 @@ describe.skipIf(!hayDb)("plan, usuarios y administración en PostgreSQL", () => 
     await registrarPago(db, { profesionalId: pro.id, periodo: "2026-10", monto: 0, fechaPago: ahora, registradoPor: "admin@fissa.local" });
     expect(await permisoParaFacturar(db, pro.id, ahora)).toEqual({ ok: true });
     expect((await cuentaDe(db, pro.id, ahora)).usoPrueba).toBeNull();
+  });
+
+  it("una prueba gratis por RFC: la cuenta nueva con un RFC que ya tuvo prueba debe pagar", async () => {
+    const ahora = dia("2026-10-10");
+    const rfc = "GODE561231GR8";
+    await db.profesional.update({ where: { id: pro.id }, data: { rfc } });
+    const nueva = await db.profesional.create({ data: { nombre: "Otra cuenta", rfc, profesion: "POD", regimenFiscal: "612", creado: dia("2026-10-05"), pruebaHasta: finDePrueba(dia("2026-10-05")) } });
+
+    expect(await permisoParaFacturar(db, pro.id, ahora)).toEqual({ ok: true }); // la primera conserva su prueba
+    const r = await permisoParaFacturar(db, nueva.id, ahora);
+    expect(r).toMatchObject({ ok: false, motivo: "RFC_CON_PRUEBA" });
+    if (!r.ok) expect(r.mensaje).toMatch(/Tu RFC ya tuvo su prueba gratis en otra cuenta.*\$199/);
+    expect((await cuentaDe(db, nueva.id, ahora)).usoPrueba?.rfcConPrueba).toMatchObject({ id: pro.id });
+
+    // El RFC de pruebas del SAT lo comparten todas las cuentas de prueba: ahí no aplica
+    await db.profesional.updateMany({ where: { id: { in: [pro.id, nueva.id] } }, data: { rfc: "CACX7605101P8" } });
+    expect(await permisoParaFacturar(db, nueva.id, ahora)).toEqual({ ok: true });
+
+    // Con un pago, la cuenta nueva factura
+    await db.profesional.update({ where: { id: nueva.id }, data: { rfc } });
+    await registrarPago(db, { profesionalId: nueva.id, periodo: "2026-10", monto: 199, fechaPago: ahora, registradoPor: "admin@fissa.local" });
+    expect(await permisoParaFacturar(db, nueva.id, ahora)).toEqual({ ok: true });
+  });
+
+  it("un correo de Gmail con puntos o «+algo» ya cuenta como registrado", async () => {
+    await db.usuario.create({ data: { email: "juanperez@gmail.com", nombre: "Juan", passwordHash: "x", rol: "DUENO", profesionalId: pro.id } });
+    expect(await correoYaRegistrado(db, "Juan.Perez+prueba@gmail.com")).toBe(true);
+    expect(await correoYaRegistrado(db, "juan.perez@googlemail.com")).toBe(true);
+    expect(await correoYaRegistrado(db, "duena+x@prueba.test")).toBe(true);
+    expect(await correoYaRegistrado(db, "juan.perez2@gmail.com")).toBe(false);
   });
 
   it("responder un mensaje de ayuda", async () => {

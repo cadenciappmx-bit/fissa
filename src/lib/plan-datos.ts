@@ -31,13 +31,33 @@ export async function facturasTimbradas(db: PrismaClient, profesionalId: string)
   return facturas + globales;
 }
 
-/** Cuántas facturas de la prueba lleva. Solo hay tope en la prueba y mientras no haya pagado nada. */
-export type UsoPrueba = { usadas: number; limite: number; quedan: number };
+/** RFC de pruebas que publica el SAT: lo comparten todas las cuentas de prueba, así que no cuenta como la misma persona. */
+const RFC_DE_PRUEBA_SAT = new Set(["CACX7605101P8"]);
+
+/**
+ * La prueba gratis es una por persona: si una cuenta más antigua tiene el mismo RFC (que se comprueba con el sello
+ * digital al darlo de alta), esta ya no tiene prueba. Devuelve esa otra cuenta.
+ */
+export async function cuentaAnteriorConRfc(db: PrismaClient, profesionalId: string): Promise<{ id: string; nombre: string } | null> {
+  const p = await db.profesional.findUnique({ where: { id: profesionalId }, select: { rfc: true, creado: true } });
+  if (!p?.rfc || RFC_DE_PRUEBA_SAT.has(p.rfc)) return null;
+  return db.profesional.findFirst({
+    where: { rfc: p.rfc, id: { not: profesionalId }, creado: { lt: p.creado } },
+    orderBy: { creado: "asc" },
+    select: { id: true, nombre: true },
+  });
+}
+
+/**
+ * Cuántas facturas de la prueba lleva y si su RFC ya tuvo prueba en otra cuenta. Solo aplica en la prueba y
+ * mientras no haya pagado nada.
+ */
+export type UsoPrueba = { usadas: number; limite: number; quedan: number; rfcConPrueba: { id: string; nombre: string } | null };
 
 export async function usoDePrueba(db: PrismaClient, profesionalId: string, e: EstadoCuenta, haPagado: boolean): Promise<UsoPrueba | null> {
   if (e.estado !== "PRUEBA" || haPagado) return null;
-  const usadas = await facturasTimbradas(db, profesionalId);
-  return { usadas, limite: PLAN.limitePrueba, quedan: Math.max(0, PLAN.limitePrueba - usadas) };
+  const [usadas, rfcConPrueba] = await Promise.all([facturasTimbradas(db, profesionalId), cuentaAnteriorConRfc(db, profesionalId)]);
+  return { usadas, limite: PLAN.limitePrueba, quedan: Math.max(0, PLAN.limitePrueba - usadas), rfcConPrueba };
 }
 
 export type Cuenta = {
@@ -70,11 +90,12 @@ export async function cuentaDe(db: PrismaClient, profesionalId: string, ahora = 
   };
 }
 
-export type PermisoFacturar = { ok: true } | { ok: false; motivo: "SIN_PLAN" | "TOPE_PRUEBA"; mensaje: string };
+export type PermisoFacturar = { ok: true } | { ok: false; motivo: "SIN_PLAN" | "RFC_CON_PRUEBA" | "TOPE_PRUEBA"; mensaje: string };
 
 /**
  * ¿Puede hacer facturas nuevas? Se frena cuando no hay plan vigente (venció y pasó la gracia, o terminó la prueba)
- * y, en la prueba gratis, al llegar a las 30 facturas. Rehacer una factura ya timbrada no pasa por aquí.
+ * y, en la prueba gratis, si su RFC ya tuvo prueba en otra cuenta o al llegar a las 30 facturas. Rehacer una
+ * factura ya timbrada no pasa por aquí.
  */
 export async function permisoParaFacturar(db: PrismaClient, profesionalId: string, ahora = new Date()): Promise<PermisoFacturar> {
   const p = await db.profesional.findUniqueOrThrow({
@@ -84,6 +105,7 @@ export async function permisoParaFacturar(db: PrismaClient, profesionalId: strin
   const e = estadoCuenta({ creado: p.creado, pruebaHasta: p.pruebaHasta, pagos: p.suscripciones }, ahora);
   if (!e.puedeFacturar) return { ok: false, motivo: "SIN_PLAN", mensaje: MENSAJE_VENCIDA };
   const uso = await usoDePrueba(db, profesionalId, e, p.suscripciones.length > 0);
+  if (uso?.rfcConPrueba) return { ok: false, motivo: "RFC_CON_PRUEBA", mensaje: MENSAJE_RFC_CON_PRUEBA };
   if (uso && uso.quedan === 0) return { ok: false, motivo: "TOPE_PRUEBA", mensaje: MENSAJE_TOPE_PRUEBA };
   return { ok: true };
 }
@@ -93,6 +115,8 @@ export async function puedeFacturarNuevas(db: PrismaClient, profesionalId: strin
 }
 
 export const MENSAJE_VENCIDA = "Para hacer facturas nuevas necesitas un plan vigente: paga tu mes (en Configuración ves cómo). Tu cuenta y tus datos se quedan: puedes seguir descargando, registrando pagos de tus pacientes y cancelando.";
+
+export const MENSAJE_RFC_CON_PRUEBA = `Tu RFC ya tuvo su prueba gratis en otra cuenta de fissa: la prueba es una por persona. Para facturar desde esta cuenta, paga tu primer mes de $${PLAN.precio} (en Configuración ves cómo). Si crees que es un error, escríbenos a ayuda@fissa.mx.`;
 
 export const MENSAJE_TOPE_PRUEBA = `Ya usaste las ${PLAN.limitePrueba} facturas de tu prueba gratis. Para seguir facturando, paga tu primer mes de $${PLAN.precio} (en Configuración ves cómo). Tus pacientes, tu catálogo y tus facturas se quedan.`;
 
