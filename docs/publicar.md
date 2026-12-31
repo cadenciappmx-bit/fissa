@@ -15,6 +15,9 @@ apagado (`FACTURAPI_MODO` en «pruebas»).
    - **Transaction pooler** (puerto **6543**) → será `DATABASE_URL` (la usa la app).
    - **Session pooler** (puerto **5432**) → será `DIRECT_URL` (la usan las migraciones al publicar).
    No uses la «Direct connection»: solo funciona por IPv6 y Vercel no siempre la alcanza.
+   Si tu contraseña tiene símbolos (`@ : / ? # %`), la dirección se rompe: usa una de solo letras y números
+   (Settings → Database → Reset database password) para no tener que codificarla.
+   La conexión va cifrada: `src/lib/db-conexion.ts` acepta el certificado propio de Supabase, que Node no trae.
 
 ## 2. Vercel: proyecto `fissa`
 
