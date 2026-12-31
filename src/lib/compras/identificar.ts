@@ -5,8 +5,10 @@
 //   3. proveedor + SKU + presentación aún sin resolver (se agrupa con el mismo artículo)
 //   4. evidencia del XML (clave del proveedor: válida para reventa sin transformación)
 //   5. sugerencias del catálogo (términos de Flujos_Fissa.json)
-// Ninguna similitud habilita el timbrado: lo que no sale de 1–4 termina en una pregunta concreta.
-// Resolver la clave no resuelve el IVA: eso lo hace el motor al facturar, con las reglas del catálogo.
+// Ninguna similitud habilita el timbrado: lo que no sale de 1–4 termina en una pregunta concreta, y si
+// ninguna familia lo describe, el profesional elige su clave en el catálogo del SAT (nunca en un expediente).
+// Resolver la clave no resuelve el IVA: eso lo hace el motor al facturar, con las reglas del catálogo; la
+// clave solo elige el concepto (conceptoDeClave) según lo que dice la ley para ese tipo de bien.
 import type { IndiceCatalogo } from "../catalogo/indice";
 import { UNIDADES_PRODUCTO } from "../catalogo/esquema";
 import { FLUJOS, familia, familiasDeTexto, plano, respuestaDeTexto, type Familia, type Flujos } from "./flujos";
@@ -35,6 +37,8 @@ export type Contexto = {
   descripcionClave(clave: string): string | null;
   porProveedor(llave: string): Conocido | undefined;
   porGtin(gtin: string): Conocido | undefined;
+  /** Claves del SAT parecidas a un texto (ordenadas); `ambito` limita a un segmento, p. ej. «51». */
+  sugerirClaves?(texto: string, ambito?: string): { clave: string; descripcion: string; completa?: boolean; fuerte?: boolean }[];
 };
 
 export type Entrada = {
@@ -53,12 +57,14 @@ export type Opcion = {
   clave?: string | null;
 };
 export type Pregunta = {
-  tipo: "FAMILIA" | "RESPUESTA" | "CONFIRMACION" | "UNIDAD" | "NOMBRE" | "CONFLICTO" | "REVENTA";
+  tipo: "FAMILIA" | "RESPUESTA" | "CONFIRMACION" | "UNIDAD" | "NOMBRE" | "CONFLICTO" | "REVENTA" | "BUSCAR";
   conceptoId?: string;
   texto: string;
   ayuda?: string; // qué revisar en el empaque
   opciones: Opcion[];
   sugerida?: string; // valor preseleccionado cuando la descripción lo dice textual
+  ambito?: string; // BUSCAR: segmento del SAT al que se limita la búsqueda («51» = medicamentos)
+  consulta?: string; // BUSCAR: el texto con el que se hicieron las sugerencias
 };
 
 export type Ruta =
@@ -104,28 +110,53 @@ export function esServicio(clave: string | null | undefined, unidad: string | nu
   return unidad === "E48" || unidad === "ACT" || Boolean(clave && /^(7|8|9)\d{7}$/.test(clave));
 }
 
-/** Confirmaciones de etiqueta que algunas familias necesitan además de la clave. */
-export const CONFIRMACIONES: Record<string, { texto: string; ayuda: string; si: string; no: string; motivoNo: string }> = {
+/** Producto sin tasa 0% en el art. 2-A de la LIVA: va a la tasa general (16%) con la clave que elija el profesional. */
+export const CONCEPTO_GENERAL = "C043";
+const MEDICINA = "C007";
+const SUPLEMENTO = "C015";
+const ALIMENTO = "C016";
+const BEBIDA = "C054";
+/** Familias cuya clave se busca en un segmento del catálogo del SAT en lugar de una lista fija. */
+const AMBITOS: Record<string, string> = { [MEDICINA]: "51" };
+/** Clases de medicamentos veterinarios: no son medicina de patente para personas. */
+const VETERINARIOS = ["511025", "511026", "511427", "512119"];
+/** Café y té sin preparar (grano, molido, soluble, hoja o bolsitas): son alimento, no bebida. */
+const CAFE_TE_SIN_PREPARAR = new Set(["50201700", "50201706", "50201707", "50201709", "50201710", "50201711", "50201713", "50201714", "50201715"]);
+
+/**
+ * Confirmaciones de etiqueta que algunas familias necesitan además de la clave. Si la respuesta es «no»,
+ * el artículo pasa a la tasa general (16%): nunca se aplica una tasa 0% sin el dato que la sostiene.
+ * `porRespuesta`: elegir la respuesta de la familia ya es la confirmación (no se pregunta dos veces).
+ */
+export const CONFIRMACIONES: Record<string, { texto: string; ayuda: string; si: string; no: string; motivoNo: string; porRespuesta?: boolean }> = {
   C007: {
     texto: "¿El empaque trae número de registro sanitario (por ejemplo «Reg. No. … SSA»)?",
     ayuda: "Suele estar en un costado de la caja, cerca del lote y la caducidad.",
     si: "Sí lo trae",
     no: "No lo trae",
-    motivoNo: "Sin registro sanitario puede no ser medicina de patente: lo revisa Fissa.",
+    motivoNo: "Sin registro sanitario no se trata como medicina de patente: va a la tasa general (16%).",
   },
   C016: {
-    texto: "¿Lo vendes sin preparar (entero, sin cocinar ni procesar)?",
-    ayuda: "Picado, cocinado o listo para comer cambia el trato.",
-    si: "Sí, sin preparar",
-    no: "Está preparado o procesado",
-    motivoNo: "Un alimento preparado o procesado no entra en esta familia: lo revisa Fissa.",
+    texto: "¿Es un alimento de despensa (fresco o empacado) y no comida preparada para comerse ya?",
+    ayuda: "Fruta, verdura, semillas, cereales, lácteos o barras empacadas van al 0%. Platillos, ensaladas o sándwiches que preparas, aunque sean para llevar, van al 16%.",
+    si: "Sí, es de despensa",
+    no: "Es comida preparada",
+    motivoNo: "La comida preparada para consumirse ya va a la tasa general (16%).",
   },
   C035: {
     texto: "¿Los lentes llevan graduación con receta?",
     ayuda: "Lentes de sol o de lectura sin receta son otro producto.",
     si: "Sí, graduados",
     no: "No llevan graduación",
-    motivoNo: "Lentes sin graduación no son lentes graduados: lo revisa Fissa.",
+    motivoNo: "Sin graduación no son lentes graduados: van como producto con tasa general (16%).",
+  },
+  C053: {
+    texto: "¿Es toalla sanitaria, tampón o copa para la gestión menstrual?",
+    ayuda: "Solo esos tres van al 0%. Pantiprotectores, jabón íntimo o toallitas van al 16%.",
+    si: "Sí, es uno de esos",
+    no: "Es otro producto íntimo",
+    motivoNo: "Solo toallas sanitarias, tampones y copas menstruales van al 0%: este va a la tasa general (16%).",
+    porRespuesta: true,
   },
 };
 
@@ -138,7 +169,77 @@ function esClase(clave: string): boolean {
   return clave.endsWith("00");
 }
 
+/**
+ * Concepto del catálogo para una clave del SAT elegida por el profesional o recibida de un proveedor.
+ * Primero, la familia que el catálogo liga a esa clave. Si no hay, lo que dice la ley para ese tipo de
+ * bien (LIVA art. 2-A): medicamentos (segmento 51) al 0% con registro sanitario, alimentos (segmento 50)
+ * al 0% si no son comida preparada, bebidas distintas de la leche al 16% y todo lo demás a la tasa
+ * general (art. 1). Nunca abre un expediente.
+ */
+export function conceptoDeClave(ctx: Contexto, clave: string): { conceptoId: string; porque: string } {
+  const ligadas = ctx.indice.familiasDeClave(clave).filter((f) => f.uso !== "RECLASIFICAR");
+  const propia = ligadas.find((f) => f.uso !== "CLASE") ?? ligadas[0];
+  if (propia) return { conceptoId: propia.conceptoId, porque: `La clave ${clave} es de «${nombreFamilia(ctx, propia.conceptoId)}».` };
+  const general = (porque: string) => ({ conceptoId: CONCEPTO_GENERAL, porque });
+  if (clave.startsWith("51")) {
+    if (clave.startsWith("511919")) return { conceptoId: SUPLEMENTO, porque: "La clave es de suplementos alimenticios: van al 16%." };
+    if (VETERINARIOS.some((v) => clave.startsWith(v))) return general("Es un medicamento veterinario: va a la tasa general (16%).");
+    return { conceptoId: MEDICINA, porque: "La clave es de medicamentos (segmento 51 del SAT)." };
+  }
+  if (clave.startsWith("50")) {
+    if (clave.startsWith("502022") || clave.startsWith("5021") || clave === "50161815") return general("Bebidas alcohólicas, tabaco y chicles van a la tasa general (16%).");
+    if (clave.startsWith("5020") && !CAFE_TE_SIN_PREPARAR.has(clave) && clave !== "50202302") return { conceptoId: BEBIDA, porque: "Las bebidas distintas de la leche van al 16%." };
+    return { conceptoId: ALIMENTO, porque: "La clave es de alimentos (segmento 50 del SAT)." };
+  }
+  return general("El art. 2-A de la LIVA no da tasa 0% a este bien: va a la tasa general (16%).");
+}
+
+/** El nombre coincide con un principio activo del catálogo del SAT (p. ej. «Sertralina 50 mg»). */
+function pareceMedicina(ctx: Contexto, texto: string): boolean {
+  const s = ctx.sugerirClaves?.(texto, "51")[0];
+  return Boolean(s?.fuerte && !s.clave.startsWith("511919") && !VETERINARIOS.some((v) => s.clave.startsWith(v)));
+}
+
+/**
+ * Elegir la clave en el catálogo del SAT: sugerencias a partir del nombre y una búsqueda libre en la
+ * pantalla. Es la salida cuando ninguna familia describe el artículo (en lugar de un expediente).
+ */
+export function preguntaBuscar(
+  ctx: Contexto,
+  texto: string,
+  o: { ambito?: string; conceptoId?: string; respaldo?: { nombre: string; clave_candidata: string | null }[]; texto?: string; ayuda?: string } = {},
+): Pregunta {
+  const sugerencias = texto.trim() ? (ctx.sugerirClaves?.(texto, o.ambito) ?? []).slice(0, 6) : [];
+  const opciones: Opcion[] = sugerencias.map((s) => ({ etiqueta: s.descripcion, valor: `clave:${s.clave}`, clave: s.clave }));
+  if (!opciones.length && o.respaldo) {
+    for (const r of o.respaldo) if (r.clave_candidata) opciones.push({ etiqueta: r.nombre, valor: `clave:${r.clave_candidata}`, clave: r.clave_candidata });
+  }
+  const medicina = o.ambito === "51";
+  const primera = sugerencias[0];
+  return {
+    tipo: "BUSCAR",
+    conceptoId: o.conceptoId,
+    ambito: o.ambito,
+    consulta: texto.trim().slice(0, 120),
+    texto: o.texto ?? (medicina ? "¿Cuál es el principio activo?" : "¿Cómo lo llama el catálogo del SAT?"),
+    ayuda:
+      o.ayuda ??
+      (medicina
+        ? "Busca la sustancia que dice el empaque (por ejemplo «mupirocina» o «ibuprofeno») y elige la que coincide."
+        : "Elige la descripción que corresponde a lo que vendes, o búscala con otras palabras. Fissa aplica el IVA que marca la ley para esa clave."),
+    opciones: [
+      ...opciones,
+      ...(medicina ? [{ etiqueta: "No es un medicamento", valor: "buscar-todo" }] : []),
+      { etiqueta: "Solo lo uso en consulta", valor: "uso-interno" },
+      { etiqueta: "Ignorarlo: no es para vender", valor: "descartar" },
+    ],
+    sugerida: primera?.completa && primera.fuerte ? `clave:${primera.clave}` : undefined, // la descripción lo dice textual
+  };
+}
+
 export function preguntaDeFamilia(ctx: Contexto, f: Familia, texto?: string): Pregunta {
+  const ambito = AMBITOS[f.concepto_id];
+  if (ambito) return preguntaBuscar(ctx, texto ?? "", { ambito, conceptoId: f.concepto_id, respaldo: f.respuestas });
   const sugerida = texto ? respuestaDeTexto(texto, f) : undefined;
   return {
     tipo: "RESPUESTA",
@@ -164,17 +265,20 @@ function preguntaFamilias(ctx: Contexto, ids: string[], texto: string): Pregunta
 
 /**
  * Ya se sabe cómo se llama pero el catálogo no lo reconoce: en lugar de volver a pedir el nombre, se elige
- * el tipo de producto más parecido. «Otra cosa» abre un expediente y Fissa lo clasifica.
+ * el tipo de producto más parecido. «Otra cosa» lleva a buscarlo en el catálogo del SAT.
  */
 export function preguntaTipoProducto(ctx: Contexto, nombre: string): Pregunta {
   const flujos = ctx.flujos ?? FLUJOS;
+  const familias = [...flujos.familias].sort((a, b) =>
+    a.concepto_id === MEDICINA ? -1 : b.concepto_id === MEDICINA ? 1 : nombreFamilia(ctx, a.concepto_id).localeCompare(nombreFamilia(ctx, b.concepto_id), "es"),
+  );
   return {
     tipo: "FAMILIA",
     texto: `¿Qué tipo de producto es «${nombre}»?`,
-    ayuda: "Elige el más parecido. Si no está en la lista, Fissa lo clasifica y te avisa.",
+    ayuda: "Elige el más parecido. Si no está en la lista, búscalo por su nombre en el catálogo del SAT.",
     opciones: [
-      ...flujos.familias.map((f) => ({ etiqueta: nombreFamilia(ctx, f.concepto_id), valor: `familia:${f.concepto_id}`, conceptoId: f.concepto_id })),
-      { etiqueta: "Otra cosa: que lo clasifique Fissa", valor: "otro" },
+      ...familias.map((f) => ({ etiqueta: nombreFamilia(ctx, f.concepto_id), valor: `familia:${f.concepto_id}`, conceptoId: f.concepto_id })),
+      { etiqueta: "Otra cosa: buscarlo en el catálogo del SAT", valor: "otro" },
     ],
   };
 }
@@ -267,21 +371,23 @@ export function identificar(ctx: Contexto, e: Entrada): Propuesta {
       const familias = ctx.indice.familiasDeClave(clave);
       const reclasificar = familias.find((f) => f.uso === "RECLASIFICAR");
       if (reclasificar) {
-        return {
-          ruta: "REVISION",
-          fuente: "XML",
-          conceptoId: reclasificar.conceptoId,
-          claveSat: clave,
-          unidadVenta: null,
-          revision: { tipo: "RECLASIFICAR", motivo: `«${desc}» es una parte de «${nombreFamilia(ctx, reclasificar.conceptoId)}»: cambia el concepto.` },
-          motivo: "Es una parte de un producto (por ejemplo micas o montura solas): Fissa lo clasifica y te avisa.",
-          porque,
-        };
+        // Una parte suelta (micas o montura solas…) no es la familia completa: va con su propia clave
+        const destino = conceptoDeClave(ctx, clave);
+        porque.push(`«${desc}» es una parte de «${nombreFamilia(ctx, reclasificar.conceptoId)}», no el producto completo. ${destino.porque}`);
+        return { ruta: "CONFIRMAR_REVENTA", fuente: "XML", conceptoId: destino.conceptoId, claveSat: clave, unidadVenta: unidadDirecta(e.unidadCompra), motivo: `Va como «${nombreFamilia(ctx, destino.conceptoId)}». Falta que confirmes que lo vendes tal como lo compras.`, porque };
       }
       let ids = familias.map((f) => f.conceptoId);
       if (!ids.length) {
         ids = ctx.indice.familiasDeClase(clave);
         if (ids.length) porque.push(`La clave es de la misma clase que «${ids.map((i) => nombreFamilia(ctx, i)).join("», «")}».`);
+      }
+      if (!ids.length) {
+        // Sin familia ligada: la ley por tipo de bien (medicamentos, alimentos, bebidas) da el concepto
+        const destino = conceptoDeClave(ctx, clave);
+        if (destino.conceptoId !== CONCEPTO_GENERAL) {
+          ids = [destino.conceptoId];
+          porque.push(destino.porque);
+        }
       }
       const coinciden = ids.filter((id) => delTexto.includes(id));
       const otras = delTexto.filter((id) => !ids.includes(id));
@@ -306,6 +412,12 @@ export function identificar(ctx: Contexto, e: Entrada): Propuesta {
       if (elegidas.length > 1) {
         return { ruta: "PREGUNTA", fuente: "XML", conceptoId: null, claveSat: null, unidadVenta: null, pregunta: preguntaFamilias(ctx, elegidas, texto), motivo: "La clave puede ser de más de una familia.", porque };
       }
+      if (!delTexto.length) {
+        // Ninguna familia del catálogo: decide la ley para ese tipo de bien, con la clave del proveedor
+        const destino = conceptoDeClave(ctx, clave);
+        porque.push(destino.porque, "Si lo revendes sin transformarlo, el SAT permite usar la clave con la que te lo vendieron.");
+        return { ruta: "CONFIRMAR_REVENTA", fuente: "XML", conceptoId: destino.conceptoId, claveSat: clave, unidadVenta: unidadDirecta(e.unidadCompra), motivo: `Va como «${nombreFamilia(ctx, destino.conceptoId)}». Falta que confirmes que lo vendes tal como lo compras.`, porque };
+      }
       porque.push("Esa clave no corresponde a ningún producto del catálogo de Fissa.");
     }
   }
@@ -318,6 +430,11 @@ export function identificar(ctx: Contexto, e: Entrada): Propuesta {
   }
   if (delTexto.length > 1) {
     return { ruta: "PREGUNTA", fuente: "CATALOGO", conceptoId: null, claveSat: null, unidadVenta: null, pregunta: preguntaFamilias(ctx, delTexto, texto), motivo: "La descripción puede ser más de una cosa.", porque };
+  }
+  if (pareceMedicina(ctx, texto)) {
+    const f = familia(MEDICINA, flujos)!;
+    porque.push("El nombre coincide con un principio activo del catálogo del SAT.");
+    return { ruta: "PREGUNTA", fuente: "CATALOGO", conceptoId: MEDICINA, claveSat: null, unidadVenta: null, pregunta: preguntaDeFamilia(ctx, f, texto), motivo: `Parece «${nombreFamilia(ctx, MEDICINA)}». Falta el principio activo.`, porque };
   }
   porque.push("La descripción no permite reconocer el artículo.");
   return { ruta: "PREGUNTA", fuente: "NINGUNA", conceptoId: null, claveSat: null, unidadVenta: null, pregunta: preguntaNombre(), motivo: "Falta saber qué es.", porque };
@@ -352,8 +469,8 @@ export type EstadoActual = {
 
 /**
  * Siguiente paso de un artículo: qué falta (familia, tipo exacto, confirmación de etiqueta, unidad de
- * venta) o, si ya no falta nada, IDENTIFICADO. Una clave de respuesta distinta a la del proveedor
- * abre un expediente: dos fuentes que no coinciden no se resuelven solas.
+ * venta) o, si ya no falta nada, IDENTIFICADO. Si la clave de la respuesta y la del proveedor no
+ * coinciden, el profesional elige cuál describe lo que vende: dos fuentes distintas no se resuelven solas.
  */
 export function siguientePaso(ctx: Contexto, a: Omit<EstadoActual, "pregunta">): Avance {
   const flujos = ctx.flujos ?? FLUJOS;
@@ -362,6 +479,9 @@ export function siguientePaso(ctx: Contexto, a: Omit<EstadoActual, "pregunta">):
     const f = familiasDeTexto(a.nombre, flujos).map((h) => h.familia.concepto_id);
     if (f.length === 1) return { ...base, estado: "PREGUNTA", pregunta: preguntaDeFamilia(ctx, familia(f[0], flujos)!, a.nombre), motivo: "Falta un dato del empaque." };
     if (f.length > 1) return { ...base, estado: "PREGUNTA", pregunta: preguntaFamilias(ctx, f, a.nombre), motivo: "Falta saber qué es." };
+    if (a.nombre && pareceMedicina(ctx, a.nombre)) {
+      return { ...base, conceptoId: MEDICINA, estado: "PREGUNTA", pregunta: preguntaDeFamilia(ctx, familia(MEDICINA, flujos)!, a.nombre), motivo: "Falta el principio activo." };
+    }
     if (a.respuestas.nombre) {
       // Ya dijo cómo se llama y el catálogo no lo reconoce: no se le vuelve a pedir el nombre, elige el tipo
       return { ...base, estado: "PREGUNTA", pregunta: preguntaTipoProducto(ctx, a.respuestas.nombre), motivo: "Falta saber qué tipo de producto es." };
@@ -373,10 +493,10 @@ export function siguientePaso(ctx: Contexto, a: Omit<EstadoActual, "pregunta">):
     const perfil = ctx.indice.perfilDe(a.conceptoId);
     if (f) return { ...base, estado: "PREGUNTA", pregunta: preguntaDeFamilia(ctx, f, a.nombre), motivo: "Falta el tipo exacto." };
     if (perfil?.clave_sat) return siguientePaso(ctx, { ...a, claveSat: perfil.clave_sat, fuenteClave: "PERFIL" });
-    return { ...base, estado: "REVISION", pregunta: null, motivo: "El catálogo no tiene una clave para esta familia: lo revisa Fissa.", revision: { tipo: "ARTICULO", motivo: "Familia sin clave ni preguntas en el catálogo." } };
+    return { ...base, estado: "PREGUNTA", pregunta: preguntaBuscar(ctx, a.nombre, { conceptoId: a.conceptoId }), motivo: "Falta la clave del SAT." };
   }
   const conf = CONFIRMACIONES[a.conceptoId];
-  if (conf && !a.respuestas[`confirmacion:${a.conceptoId}`]) {
+  if (conf && !a.respuestas[`confirmacion:${a.conceptoId}`] && !(conf.porRespuesta && a.respuestas[`respuesta:${a.conceptoId}`])) {
     return {
       ...base,
       estado: "PREGUNTA",
@@ -385,13 +505,19 @@ export function siguientePaso(ctx: Contexto, a: Omit<EstadoActual, "pregunta">):
     };
   }
   if (!a.unidadVenta) return { ...base, estado: "PREGUNTA", pregunta: preguntaUnidad(a.unidadCompra), motivo: "Falta cómo lo vendes." };
-  if (a.claveProveedor && ctx.claveVigente(a.claveProveedor) && a.fuenteClave === "RESPUESTA" && a.claveProveedor !== a.claveSat && !esClase(a.claveProveedor)) {
+  if (a.claveProveedor && ctx.claveVigente(a.claveProveedor) && a.fuenteClave === "RESPUESTA" && a.claveProveedor !== a.claveSat && !esClase(a.claveProveedor) && a.respuestas.clave !== a.claveSat) {
+    const opcion = (clave: string, quien: string): Opcion => ({ etiqueta: `${ctx.descripcionClave(clave) ?? clave} (${quien})`, valor: `clave:${clave}`, clave });
     return {
       ...base,
-      estado: "REVISION",
-      pregunta: null,
-      motivo: "Tu respuesta y la clave de tu proveedor no coinciden: Fissa lo revisa y te avisa. Mientras, puedes preparar borradores.",
-      revision: { tipo: "ARTICULO", motivo: `El proveedor usó ${a.claveProveedor} y la respuesta lleva a ${a.claveSat}.` },
+      estado: "PREGUNTA",
+      pregunta: {
+        tipo: "BUSCAR",
+        texto: "Tu respuesta y la clave de tu proveedor no dicen lo mismo. ¿Cuál describe lo que vendes?",
+        ayuda: "Elige la que corresponde al producto tal como se lo entregas a tu paciente.",
+        consulta: a.nombre,
+        opciones: [opcion(a.claveSat, "tu respuesta"), opcion(a.claveProveedor, "tu proveedor"), { etiqueta: "Solo lo uso en consulta", valor: "uso-interno" }],
+      },
+      motivo: "Falta elegir la clave.",
     };
   }
   return { ...base, estado: "IDENTIFICADO", pregunta: null, motivo: "Listo para facturar." };
@@ -415,21 +541,30 @@ export function responder(ctx: Contexto, a: EstadoActual, valor: string): Avance
   if (p.tipo === "CONFIRMACION") {
     const conf = CONFIRMACIONES[p.conceptoId!];
     respuestas[`confirmacion:${p.conceptoId}`] = valor;
-    if (valor !== "si") return { ...salida("REVISION", conf.motivoNo), revision: { tipo: "ARTICULO", motivo: conf.motivoNo } };
+    if (valor !== "si") {
+      // Sin el dato que sostiene la tasa 0%, el producto va a la tasa general con la misma clave
+      const av = siguientePaso(ctx, { ...a, conceptoId: CONCEPTO_GENERAL, respuestas });
+      return { ...av, motivo: av.estado === "IDENTIFICADO" ? `${conf.motivoNo} Listo para facturar.` : av.motivo };
+    }
     return siguientePaso(ctx, { ...a, respuestas });
   }
+  if (p.tipo === "BUSCAR") {
+    if (valor === "buscar-todo") return { ...salida("PREGUNTA", "Falta la clave del SAT."), conceptoId: null, claveSat: null, pregunta: preguntaBuscar(ctx, p.consulta ?? a.nombre) };
+    const m = /^clave:(\d{8})$/.exec(valor);
+    if (!m) throw new Error("Elige una opción de la lista.");
+    const clave = m[1];
+    if (!ctx.claveVigente(clave) || esServicio(clave, null)) throw new Error("Esa clave no es de un producto del catálogo del SAT vigente.");
+    if (p.ambito && !clave.startsWith(p.ambito)) throw new Error("Opción no válida.");
+    respuestas.clave = clave;
+    const { conceptoId } = conceptoDeClave(ctx, clave);
+    return siguientePaso(ctx, { ...a, conceptoId, claveSat: clave, fuenteClave: "RESPUESTA", respuestas });
+  }
   if (p.tipo === "FAMILIA" || p.tipo === "CONFLICTO") {
-    if (valor === "otro") {
-      const nombre = respuestas.nombre || a.nombre;
+    if (valor === "otro" || valor === "ninguna") {
+      // Ninguna familia lo describe: se elige su clave en el catálogo del SAT
       respuestas.familia = "otro";
-      return {
-        ...salida("REVISION", "Fissa lo clasifica y te avisa. Mientras, puedes preparar borradores."),
-        conceptoId: null,
-        claveSat: null,
-        revision: { tipo: "CONCEPTO_NUEVO", motivo: `«${nombre}» no está en el catálogo.` },
-      };
+      return { ...salida("PREGUNTA", "Falta la clave del SAT."), conceptoId: null, claveSat: null, pregunta: preguntaBuscar(ctx, respuestas.nombre || a.nombre) };
     }
-    if (valor === "ninguna") return { ...siguientePaso(ctx, { ...a, conceptoId: null, claveSat: null, nombre: "" }), respuestas };
     const id = valor.replace(/^familia:/, "");
     if (!ctx.indice.concepto(id)) throw new Error("Opción no válida.");
     respuestas.familia = id;
@@ -441,16 +576,16 @@ export function responder(ctx: Contexto, a: EstadoActual, valor: string): Avance
     const f = familia(p.conceptoId!, flujos);
     if (valor === "ninguna") {
       respuestas[`respuesta:${p.conceptoId}`] = "ninguna";
-      return { ...salida("REVISION", "No coincide con lo que conoce el catálogo: Fissa lo clasifica y te avisa."), conceptoId: p.conceptoId ?? null, revision: { tipo: "ARTICULO", motivo: `Ninguna respuesta de «${f?.nombre}» describe el artículo.` } };
+      return { ...salida("PREGUNTA", "Falta la clave del SAT."), conceptoId: null, claveSat: null, pregunta: preguntaBuscar(ctx, respuestas.nombre || a.nombre) };
     }
     if (valor.startsWith("otra:")) {
       // «Es un medicamento»: la familia cambia y se hace la pregunta de la nueva familia
       respuestas[`respuesta:${p.conceptoId}`] = valor;
       if (/medicamento/i.test(valor)) {
-        respuestas.familia = "C007";
-        return siguientePaso(ctx, { ...a, conceptoId: "C007", claveSat: null, fuenteClave: null, respuestas });
+        respuestas.familia = MEDICINA;
+        return siguientePaso(ctx, { ...a, conceptoId: MEDICINA, claveSat: null, fuenteClave: null, respuestas });
       }
-      return { ...salida("REVISION", "Fissa lo clasifica y te avisa."), revision: { tipo: "ARTICULO", motivo: valor.slice(5) } };
+      return { ...salida("PREGUNTA", "Falta la clave del SAT."), conceptoId: null, claveSat: null, pregunta: preguntaBuscar(ctx, respuestas.nombre || a.nombre) };
     }
     const opcion = f?.respuestas.find((r) => r.clave_candidata === valor);
     if (!opcion) throw new Error("Opción no válida.");
@@ -459,14 +594,9 @@ export function responder(ctx: Contexto, a: EstadoActual, valor: string): Avance
     const familias = ctx.indice.familiasDeClave(valor);
     const enFamilia = familias.find((x) => x.conceptoId === p.conceptoId);
     if (familias.some((x) => x.uso === "RECLASIFICAR") || (!enFamilia && !familias.length)) {
-      const destino = familias.find((x) => x.uso !== "RECLASIFICAR");
-      if (destino) return siguientePaso(ctx, { ...a, conceptoId: destino.conceptoId, claveSat: valor, fuenteClave: "RESPUESTA", respuestas });
-      return {
-        ...salida("REVISION", `«${opcion.nombre}» cambia el concepto: Fissa lo clasifica y te avisa.`),
-        conceptoId: p.conceptoId ?? null,
-        claveSat: valor,
-        revision: { tipo: "RECLASIFICAR", motivo: `«${opcion.nombre}» (${valor}) no es «${f?.nombre}».` },
-      };
+      // La respuesta es de otra familia o de ninguna (micas solas, procesador de implante…): decide su clave
+      const { conceptoId } = conceptoDeClave(ctx, valor);
+      return siguientePaso(ctx, { ...a, conceptoId, claveSat: valor, fuenteClave: "RESPUESTA", respuestas });
     }
     const conceptoId = enFamilia ? p.conceptoId! : familias[0].conceptoId;
     return siguientePaso(ctx, { ...a, conceptoId, claveSat: valor, fuenteClave: "RESPUESTA", respuestas });

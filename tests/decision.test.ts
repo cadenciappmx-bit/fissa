@@ -192,12 +192,12 @@ describe("bloqueos y avisos", () => {
   });
 });
 
-describe("las 14 marcas de revisión del catálogo", () => {
+describe("las 26 marcas de revisión del catálogo", () => {
   const marcados = archivo.datos.Maestro.filter((c) => c.revision !== "NINGUNA");
-  it("son 14: 5 excepciones SAT, 7 fichas y 2 de alcance", () => {
-    expect(marcados).toHaveLength(14);
+  it("son 26: 5 excepciones SAT, 19 fichas y 2 de alcance", () => {
+    expect(marcados).toHaveLength(26);
     expect(marcados.filter((c) => c.revision === "SAT_EXCEPCION").map((c) => c.concepto_id)).toEqual(["C002", "C003", "C004", "C005", "C034"]);
-    expect(marcados.filter((c) => c.revision === "FICHA").map((c) => c.concepto_id)).toEqual(["C007", "C008", "C009", "C010", "C015", "C016", "C041"]);
+    expect(marcados.filter((c) => c.revision === "FICHA").map((c) => c.concepto_id)).toEqual(["C007", "C008", "C009", "C010", "C015", "C016", "C041", "C043", "C044", "C045", "C046", "C047", "C048", "C049", "C050", "C051", "C052", "C053", "C054"]);
     expect(marcados.filter((c) => c.revision === "SAT_ALCANCE").map((c) => c.concepto_id)).toEqual(["C013", "C040"]);
   });
   it.each(marcados.map((c) => c.concepto_id))("%s no se emite sin resolver su marca, y tiene ruta", (id) => {

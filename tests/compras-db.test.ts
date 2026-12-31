@@ -1,6 +1,6 @@
 import { afterAll, beforeEach, describe, expect, it } from "vitest";
 import { verificadorNoDisponible, verificadorSimulado } from "@/lib/compras/cfdi-compra";
-import { decidirLote, importarCompras, metricas, nuevoArticulo, resolverExpediente, responderArticulo, vincularGtin, confirmarConEmpaque } from "@/lib/compras/servicio";
+import { decidirLote, importarCompras, metricas, nuevoArticulo, resolverExpediente, responderArticulo, retomarRevisiones, vincularGtin, confirmarConEmpaque } from "@/lib/compras/servicio";
 import { indice } from "./ayuda/catalogo";
 import { xmlCompra, type LineaFicticia } from "./ayuda/compra";
 import { clientePruebas, crearProfesional, hayDb, vaciar } from "./ayuda/db";
@@ -113,16 +113,37 @@ describe.skipIf(!hayDb)("importar compras en PostgreSQL", () => {
     expect(otra).toMatchObject({ articuloId: a.articuloId, nuevo: false });
   });
 
-  it("un expediente se resuelve una vez, se notifica y se reutiliza en la siguiente compra", async () => {
+  it("micas solas del proveedor ya no abren expediente: van con su clave a confirmar la reventa", async () => {
     const lineas = [{ desc: "Micas CR39 graduadas", clave: "42142902", unidad: "PR", sku: "MI-1" }];
     const r = await importar([archivo(UUID1, lineas)]);
-    expect(r.resumen.aRevision).toBe(1);
-    const s = await db.solicitudRevision.findFirstOrThrow({ where: { profesionalId: pro.id } });
-    expect(s).toMatchObject({ tipo: "RECLASIFICAR", estado: "ABIERTA", responsable: expect.stringMatching(/Fissa/) });
-    expect((s.evidencia as unknown[]).length).toBe(1);
+    expect(r.resumen).toMatchObject({ aRevision: 0, porLote: 1 });
+    expect(await db.solicitudRevision.count()).toBe(0);
+    expect(await db.articulo.findFirstOrThrow({ where: { profesionalId: pro.id } })).toMatchObject({ estado: "PREGUNTA", conceptoId: "C043", claveSat: "42142902" });
+  });
+
+  it("lo que quedó en revisión con la edición anterior vuelve a tener su pregunta y el expediente se cierra", async () => {
+    const a = await db.articulo.create({ data: { profesionalId: pro.id, nombre: "Mupirocina", estado: "REVISION", conceptoId: "C007", respuestas: { nombre: "Mupirocina", "respuesta:C007": "ninguna" }, motivo: "Lo revisa Fissa" } });
+    await db.solicitudRevision.create({ data: { profesionalId: pro.id, articuloId: a.id, conceptoId: "C007", tipo: "ARTICULO", descripcion: "Mupirocina", motivo: "Ninguna respuesta", responsable: "Fissa" } });
+    expect(await retomarRevisiones(db, pro.id, indice)).toBe(1);
+    const retomado = await db.articulo.findUniqueOrThrow({ where: { id: a.id } });
+    expect(retomado).toMatchObject({ estado: "PREGUNTA", conceptoId: null, pregunta: { tipo: "BUSCAR" } });
+    expect((retomado.pregunta as { opciones: { clave?: string }[] }).opciones.map((o) => o.clave)).toContain("51101597");
+    expect(await db.solicitudRevision.findFirstOrThrow({ where: { articuloId: a.id } })).toMatchObject({ estado: "RESUELTA" });
+    expect(await retomarRevisiones(db, pro.id, indice)).toBe(0);
+    const fin = await responderArticulo(db, { profesionalId: pro.id, articuloId: a.id, valor: "clave:51101597", indice, quien: "x" });
+    expect(fin).toMatchObject({ estado: "PREGUNTA", conceptoId: "C007", claveSat: "51101597" });
+  });
+
+  it("un expediente abierto se resuelve una vez y se reutiliza en la siguiente compra", async () => {
+    const lineas = [{ desc: "Micas CR39 graduadas", clave: "42142902", unidad: "PR", sku: "MI-1" }];
+    await importar([archivo(UUID1, lineas)]);
+    const art = await db.articulo.findFirstOrThrow({ where: { profesionalId: pro.id } });
+    await db.articulo.update({ where: { id: art.id }, data: { estado: "REVISION" } });
+    const s = await db.solicitudRevision.create({ data: { profesionalId: pro.id, articuloId: art.id, tipo: "RECLASIFICAR", descripcion: art.nombre, motivo: "Micas solas", responsable: "Revisión fiscal de Fissa" } });
     await expect(resolverExpediente(db, { solicitudId: s.id, responsable: "admin", conceptoId: "C035", claveSat: "01010101", unidadVenta: "PR", respuesta: "x", indice })).rejects.toThrow(/genérica/);
     await resolverExpediente(db, { solicitudId: s.id, responsable: "admin@fissa.local", conceptoId: "C035", claveSat: "42142902", unidadVenta: "PR", respuesta: "Micas graduadas: van con su clave de lentes para anteojos.", indice });
     expect(await db.articulo.findFirstOrThrow({ where: { profesionalId: pro.id } })).toMatchObject({ estado: "IDENTIFICADO", fuenteClave: "REVISION" });
+    await expect(resolverExpediente(db, { solicitudId: s.id, responsable: "admin", conceptoId: "C035", claveSat: "42142902", unidadVenta: "PR", respuesta: "x", indice })).rejects.toThrow(/cerrado/);
     const r2 = await importar([archivo(UUID2, lineas)]);
     expect(r2.resumen).toMatchObject({ reutilizados: 1, aRevision: 0 });
   });

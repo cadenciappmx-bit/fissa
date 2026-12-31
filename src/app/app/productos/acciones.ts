@@ -7,6 +7,7 @@ import { requerirProfesional } from "@/lib/auth";
 import { indiceVigente, SinCatalogo } from "@/lib/catalogo/servidor";
 import { verificadorConfigurado } from "@/lib/compras/cfdi-compra";
 import { LIMITE_BYTES } from "@/lib/compras/xml-seguro";
+import { sugerirClaves } from "@/lib/sat/claves";
 import {
   confirmarConEmpaque,
   decidirLote,
@@ -105,6 +106,15 @@ export async function responderAccion(_: EstadoProductos, form: FormData): Promi
   } catch (e) {
     return errorDe(e);
   }
+}
+
+/** Busca claves de producto en el catálogo del SAT por palabras (solo lectura). `ambito` limita a un segmento, p. ej. «51». */
+export async function buscarClavesSat(consulta: string, ambito?: string): Promise<{ clave: string; descripcion: string }[]> {
+  await requerirProfesional("catalogo");
+  const q = String(consulta ?? "").trim().slice(0, 80);
+  if (q.length < 3) return [];
+  const segmento = typeof ambito === "string" && /^\d{2}$/.test(ambito) ? ambito : undefined;
+  return sugerirClaves(q, { ambito: segmento, limite: 12 }).map(({ clave, descripcion }) => ({ clave, descripcion }));
 }
 
 export async function confirmarEmpaqueAccion(_: EstadoProductos, form: FormData): Promise<EstadoProductos> {

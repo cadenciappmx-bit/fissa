@@ -1,10 +1,10 @@
 {
-  "edicion_base": "2026.12-v1",
+  "edicion_base": "2026.12-v2",
   "modo": "SOLO_CANDIDATAS",
   "familias": [
     {
       "concepto_id": "C007",
-      "nombre": "Medicina de patente vendida aparte (ej. antimicótico)",
+      "nombre": "Medicina de patente vendida aparte",
       "terminos": [
         "medicina",
         "medicamento",
@@ -12,9 +12,25 @@
         "clotrimazol",
         "terbinafina",
         "miconazol",
-        "farmaco"
+        "farmaco",
+        "pomada",
+        "unguento",
+        "antibiotico",
+        "analgesico",
+        "antiinflamatorio",
+        "antiseptico",
+        "antihistaminico",
+        "antidepresivo",
+        "ansiolitico",
+        "antipsicotico",
+        "gotas oftalmicas",
+        "colirio",
+        "jarabe",
+        "tabletas",
+        "capsulas",
+        "inyectable"
       ],
-      "pregunta": "¿Qué indica la etiqueta como principio activo?",
+      "pregunta": "¿Cuál es el principio activo?",
       "respuestas": [
         {
           "nombre": "Clotrimazol",
@@ -29,21 +45,33 @@
           "clave_candidata": "51101834"
         }
       ],
-      "datos_requeridos": "Nombre, principio activo, presentación, clasificación sanitaria y registro cuando corresponda."
+      "datos_requeridos": "Principio activo (la sustancia que dice el empaque), presentación y registro sanitario."
     },
     {
       "concepto_id": "C008",
-      "nombre": "Crema hidratante o cosmética para pies",
+      "nombre": "Crema o loción cosmética (pies, cuerpo o piel)",
       "terminos": [
         "crema",
         "hidratante para pies",
-        "cosmetico para pies"
+        "cosmetico para pies",
+        "locion",
+        "crema corporal",
+        "crema facial",
+        "humectante"
       ],
       "pregunta": "¿Qué dice el envase?",
       "respuestas": [
         {
           "nombre": "Cuidado cosmético de los pies",
           "clave_candidata": "53131614"
+        },
+        {
+          "nombre": "Crema o loción corporal",
+          "clave_candidata": "53131607"
+        },
+        {
+          "nombre": "Crema facial o para la piel",
+          "clave_candidata": "53131613"
         },
         {
           "nombre": "Es un medicamento",
@@ -88,7 +116,12 @@
         "tela adhesiva",
         "esparadrapo",
         "micropore",
-        "aposito"
+        "aposito",
+        "kinesio",
+        "kinesiotape",
+        "cinta kinesiologica",
+        "vendaje neuromuscular",
+        "gasas"
       ],
       "pregunta": "¿Qué presentación describe el empaque?",
       "respuestas": [
@@ -107,6 +140,10 @@
         {
           "nombre": "Venda de compresión",
           "clave_candidata": "42311506"
+        },
+        {
+          "nombre": "Cinta adhesiva o kinesiológica",
+          "clave_candidata": "42311708"
         }
       ],
       "datos_requeridos": "Tipo de venda o gasa y presentación comercial."
@@ -117,7 +154,17 @@
       "terminos": [
         "suplemento",
         "aminoacidos",
-        "vitaminico"
+        "vitaminico",
+        "vitamina",
+        "multivitaminico",
+        "proteina",
+        "proteina en polvo",
+        "whey",
+        "colageno",
+        "omega",
+        "omega 3",
+        "probiotico",
+        "creatina"
       ],
       "pregunta": "¿Qué tipo de suplemento indica la etiqueta?",
       "respuestas": [
@@ -128,13 +175,21 @@
         {
           "nombre": "Vitamínico",
           "clave_candidata": "51191905"
+        },
+        {
+          "nombre": "Proteína, colágeno, omega 3 u otro",
+          "clave_candidata": "51191900"
+        },
+        {
+          "nombre": "Es un medicamento (trae registro sanitario)",
+          "clave_candidata": null
         }
       ],
       "datos_requeridos": "Etiqueta, composición y presentación."
     },
     {
       "concepto_id": "C016",
-      "nombre": "Alimentos no preparados (fruta, verdura, despensa)",
+      "nombre": "Alimentos de despensa (fruta, verdura, semillas, cereales)",
       "terminos": [
         "alimento",
         "manzana",
@@ -142,9 +197,39 @@
         "zanahoria",
         "frijol",
         "fruta",
-        "verdura"
+        "verdura",
+        "avena",
+        "granola",
+        "semilla",
+        "chia",
+        "linaza",
+        "almendra",
+        "nuez",
+        "nueces",
+        "cacahuate",
+        "frutos secos",
+        "cereal",
+        "quinoa",
+        "amaranto",
+        "arroz",
+        "lenteja",
+        "garbanzo",
+        "huevo",
+        "miel",
+        "harina",
+        "barra",
+        "barrita",
+        "galleta",
+        "botana",
+        "granos",
+        "leche",
+        "yogurt",
+        "queso",
+        "cafe",
+        "mantequilla de cacahuate",
+        "crema de cacahuate"
       ],
-      "pregunta": "¿Qué alimento se vende sin preparar?",
+      "pregunta": "¿Qué alimento es?",
       "respuestas": [
         {
           "nombre": "Manzanas",
@@ -161,9 +246,61 @@
         {
           "nombre": "Frijoles negros",
           "clave_candidata": "50401806"
+        },
+        {
+          "nombre": "Semillas o frutos secos (chía, almendras, nueces)",
+          "clave_candidata": "50101716"
+        },
+        {
+          "nombre": "Cereal o grano (avena, arroz, quinoa)",
+          "clave_candidata": "50221101"
+        },
+        {
+          "nombre": "Cereal o granola listos para comer",
+          "clave_candidata": "50221201"
+        },
+        {
+          "nombre": "Barras de cereal o de salud",
+          "clave_candidata": "50221202"
+        },
+        {
+          "nombre": "Harina",
+          "clave_candidata": "50221002"
+        },
+        {
+          "nombre": "Huevo",
+          "clave_candidata": "50131612"
+        },
+        {
+          "nombre": "Leche o lácteos frescos",
+          "clave_candidata": "50131701"
+        },
+        {
+          "nombre": "Leche o lácteos de anaquel",
+          "clave_candidata": "50131702"
+        },
+        {
+          "nombre": "Miel",
+          "clave_candidata": "50192403"
+        },
+        {
+          "nombre": "Galletas",
+          "clave_candidata": "50181905"
+        },
+        {
+          "nombre": "Café (grano, molido o soluble)",
+          "clave_candidata": "50201706"
+        },
+        {
+          "nombre": "Té en bolsitas",
+          "clave_candidata": "50201713"
+        },
+        {
+          "nombre": "Crema de cacahuate o de nueces",
+          "clave_candidata": "50192402"
         }
       ],
-      "datos_requeridos": "Especie, preparación, forma de entrega, empaque y unidad."
+      "datos_requeridos": "Tipo de alimento, si es de despensa o comida preparada, empaque y unidad."
     },
     {
       "concepto_id": "C036",
@@ -224,7 +361,11 @@
         "rodillera",
         "pedal",
         "pelota terapeutica",
-        "ortesis"
+        "ortesis",
+        "collarin",
+        "baston",
+        "muleta",
+        "andadera"
       ],
       "pregunta": "¿Qué dispositivo se entrega?",
       "respuestas": [
@@ -255,6 +396,14 @@
         {
           "nombre": "Órtesis de pie",
           "clave_candidata": "42241706"
+        },
+        {
+          "nombre": "Bastón",
+          "clave_candidata": "42211501"
+        },
+        {
+          "nombre": "Muletas",
+          "clave_candidata": "42211502"
         }
       ],
       "datos_requeridos": "Tipo, función, modelo, zona corporal y presentación."
@@ -280,6 +429,653 @@
         }
       ],
       "datos_requeridos": "Tipo de equipo, modelo y unidad."
+    },
+    {
+      "concepto_id": "C044",
+      "nombre": "Higiene bucal (cepillos, pasta e hilo dental)",
+      "terminos": [
+        "cepillo dental",
+        "cepillo de dientes",
+        "cepillo interdental",
+        "pasta dental",
+        "crema dental",
+        "dentifrico",
+        "hilo dental",
+        "seda dental",
+        "enjuague bucal",
+        "enjuague",
+        "colutorio",
+        "blanqueador dental",
+        "blanqueamiento",
+        "kit dental",
+        "kit de higiene bucal",
+        "tabletas limpiadoras",
+        "adhesivo para dentadura",
+        "adhesivo para protesis"
+      ],
+      "pregunta": "¿Qué producto de higiene bucal es?",
+      "respuestas": [
+        {
+          "nombre": "Cepillo de dientes",
+          "clave_candidata": "53131503"
+        },
+        {
+          "nombre": "Cepillo eléctrico",
+          "clave_candidata": "52141701"
+        },
+        {
+          "nombre": "Pasta dental",
+          "clave_candidata": "53131502"
+        },
+        {
+          "nombre": "Hilo dental",
+          "clave_candidata": "53131504"
+        },
+        {
+          "nombre": "Enjuague bucal",
+          "clave_candidata": "53131501"
+        },
+        {
+          "nombre": "Kit dental",
+          "clave_candidata": "53131506"
+        },
+        {
+          "nombre": "Blanqueador dental",
+          "clave_candidata": "42151506"
+        },
+        {
+          "nombre": "Tabletas para limpiar dentaduras",
+          "clave_candidata": "53131508"
+        },
+        {
+          "nombre": "Adhesivo para dentaduras",
+          "clave_candidata": "53131510"
+        },
+        {
+          "nombre": "Es un medicamento (trae registro sanitario)",
+          "clave_candidata": null
+        }
+      ],
+      "datos_requeridos": "Tipo de producto y presentación."
+    },
+    {
+      "concepto_id": "C045",
+      "nombre": "Material médico desechable (jeringas, guantes, cubrebocas)",
+      "terminos": [
+        "jeringa",
+        "aguja",
+        "guante",
+        "cubrebocas",
+        "cubreboca",
+        "mascarilla",
+        "lanceta",
+        "abatelenguas",
+        "torunda",
+        "algodon",
+        "hisopo",
+        "cotonete",
+        "bata desechable",
+        "bata",
+        "gorro",
+        "gorro desechable",
+        "sonda"
+      ],
+      "pregunta": "¿Qué material es?",
+      "respuestas": [
+        {
+          "nombre": "Jeringa con aguja",
+          "clave_candidata": "42142609"
+        },
+        {
+          "nombre": "Jeringa sin aguja",
+          "clave_candidata": "42142608"
+        },
+        {
+          "nombre": "Aguja hipodérmica",
+          "clave_candidata": "42142523"
+        },
+        {
+          "nombre": "Guantes de examen",
+          "clave_candidata": "42132203"
+        },
+        {
+          "nombre": "Cubrebocas",
+          "clave_candidata": "42131606"
+        },
+        {
+          "nombre": "Lancetas",
+          "clave_candidata": "41104102"
+        },
+        {
+          "nombre": "Abatelenguas",
+          "clave_candidata": "42181501"
+        },
+        {
+          "nombre": "Algodón o torundas",
+          "clave_candidata": "42141501"
+        },
+        {
+          "nombre": "Hisopos",
+          "clave_candidata": "42141502"
+        },
+        {
+          "nombre": "Bata para paciente",
+          "clave_candidata": "42131504"
+        },
+        {
+          "nombre": "Gorro desechable",
+          "clave_candidata": "42131604"
+        },
+        {
+          "nombre": "Sonda urinaria",
+          "clave_candidata": "42142702"
+        }
+      ],
+      "datos_requeridos": "Tipo de material, medida y presentación (pieza, caja o paquete)."
+    },
+    {
+      "concepto_id": "C046",
+      "nombre": "Equipo para medir y monitorear (glucómetro, baumanómetro, termómetro)",
+      "terminos": [
+        "glucometro",
+        "medidor de glucosa",
+        "tira reactiva",
+        "tiras reactivas",
+        "baumanometro",
+        "tensiometro",
+        "esfigmomanometro",
+        "medidor de presion",
+        "termometro",
+        "oximetro",
+        "bascula",
+        "cinta metrica",
+        "estetoscopio",
+        "prueba rapida",
+        "pruebas rapidas",
+        "prueba de embarazo",
+        "pruebas de embarazo"
+      ],
+      "pregunta": "¿Qué equipo es?",
+      "respuestas": [
+        {
+          "nombre": "Glucómetro",
+          "clave_candidata": "41116201"
+        },
+        {
+          "nombre": "Tiras reactivas",
+          "clave_candidata": "41116106"
+        },
+        {
+          "nombre": "Baumanómetro digital",
+          "clave_candidata": "42181602"
+        },
+        {
+          "nombre": "Baumanómetro de reloj (aneroide)",
+          "clave_candidata": "42181601"
+        },
+        {
+          "nombre": "Termómetro",
+          "clave_candidata": "42182201"
+        },
+        {
+          "nombre": "Oxímetro",
+          "clave_candidata": "42181801"
+        },
+        {
+          "nombre": "Báscula",
+          "clave_candidata": "41111508"
+        },
+        {
+          "nombre": "Cinta métrica",
+          "clave_candidata": "41114201"
+        },
+        {
+          "nombre": "Estetoscopio",
+          "clave_candidata": "42182103"
+        },
+        {
+          "nombre": "Prueba rápida (embarazo, glucosa, antígeno)",
+          "clave_candidata": "41116205"
+        }
+      ],
+      "datos_requeridos": "Tipo de equipo, modelo y presentación."
+    },
+    {
+      "concepto_id": "C047",
+      "nombre": "Ortopedia y soportes (fajas, medias de compresión, muñequeras)",
+      "terminos": [
+        "faja",
+        "medias de compresion",
+        "media de compresion",
+        "calcetas de compresion",
+        "calceta de compresion",
+        "munequera",
+        "tobillera",
+        "codera",
+        "soporte lumbar",
+        "soporte para espalda",
+        "cinturon lumbar",
+        "almohada cervical",
+        "ferula",
+        "soporte de hombro",
+        "cabestrillo",
+        "inmovilizador"
+      ],
+      "pregunta": "¿Qué soporte es?",
+      "respuestas": [
+        {
+          "nombre": "Faja o cinturón lumbar",
+          "clave_candidata": "46182201"
+        },
+        {
+          "nombre": "Faja para hernia",
+          "clave_candidata": "42241811"
+        },
+        {
+          "nombre": "Medias o calcetas de compresión",
+          "clave_candidata": "42142802"
+        },
+        {
+          "nombre": "Muñequera o férula de muñeca",
+          "clave_candidata": "46182204"
+        },
+        {
+          "nombre": "Tobillera",
+          "clave_candidata": "42241701"
+        },
+        {
+          "nombre": "Codera",
+          "clave_candidata": "46182202"
+        },
+        {
+          "nombre": "Soporte de hombro o cabestrillo",
+          "clave_candidata": "46182212"
+        },
+        {
+          "nombre": "Almohada cervical",
+          "clave_candidata": "46182213"
+        },
+        {
+          "nombre": "Inmovilizador de rodilla",
+          "clave_candidata": "42241704"
+        }
+      ],
+      "datos_requeridos": "Tipo de soporte, zona del cuerpo, talla y venta por pieza o por par."
+    },
+    {
+      "concepto_id": "C048",
+      "nombre": "Insumos de terapia física (electrodos, gel, compresas)",
+      "terminos": [
+        "electrodo",
+        "gel conductor",
+        "gel para ultrasonido",
+        "gel de ultrasonido",
+        "compresa",
+        "compresa fria",
+        "compresa caliente",
+        "bolsa de hielo",
+        "parafina",
+        "banda elastica",
+        "bandas elasticas",
+        "liga de resistencia",
+        "ligas de resistencia",
+        "theraband",
+        "masilla terapeutica"
+      ],
+      "pregunta": "¿Qué insumo es?",
+      "respuestas": [
+        {
+          "nombre": "Electrodos",
+          "clave_candidata": "42141802"
+        },
+        {
+          "nombre": "Gel para ultrasonido",
+          "clave_candidata": "42201708"
+        },
+        {
+          "nombre": "Compresa fría o caliente",
+          "clave_candidata": "42142108"
+        },
+        {
+          "nombre": "Bolsa de hielo",
+          "clave_candidata": "42142111"
+        },
+        {
+          "nombre": "Parafina",
+          "clave_candidata": "42142112"
+        },
+        {
+          "nombre": "Bandas, ligas o masilla de ejercicio",
+          "clave_candidata": "42251608"
+        }
+      ],
+      "datos_requeridos": "Tipo de insumo y presentación."
+    },
+    {
+      "concepto_id": "C049",
+      "nombre": "Material terapéutico y didáctico",
+      "terminos": [
+        "material didactico",
+        "material terapeutico",
+        "rompecabezas",
+        "juego didactico",
+        "juegos didacticos",
+        "juguete",
+        "juego de mesa",
+        "juegos de mesa",
+        "tarjetas didacticas",
+        "espejo logopedico",
+        "espejo para terapia",
+        "estimulacion temprana",
+        "kit de estimulacion",
+        "test psicologico",
+        "tests psicologicos",
+        "prueba psicologica",
+        "pruebas psicologicas",
+        "cuaderno de trabajo",
+        "cuadernillo"
+      ],
+      "pregunta": "¿Qué material es?",
+      "respuestas": [
+        {
+          "nombre": "Rompecabezas o juego terapéutico",
+          "clave_candidata": "42251505"
+        },
+        {
+          "nombre": "Juguete cognitivo o sensorial",
+          "clave_candidata": "60124515"
+        },
+        {
+          "nombre": "Juego de mesa",
+          "clave_candidata": "60141102"
+        },
+        {
+          "nombre": "Espejo para terapia de lenguaje",
+          "clave_candidata": "60102001"
+        },
+        {
+          "nombre": "Material para terapia de lenguaje",
+          "clave_candidata": "60102100"
+        },
+        {
+          "nombre": "Material de pruebas de aptitud",
+          "clave_candidata": "60106600"
+        },
+        {
+          "nombre": "Cuaderno de trabajo",
+          "clave_candidata": "14111514"
+        }
+      ],
+      "datos_requeridos": "Tipo de material y presentación."
+    },
+    {
+      "concepto_id": "C050",
+      "nombre": "Accesorios ópticos (estuches, soluciones, lentes de sol)",
+      "terminos": [
+        "estuche para lentes",
+        "estuche de lentes",
+        "estuche para anteojos",
+        "estuche para lentes de contacto",
+        "solucion para lentes",
+        "solucion para lentes de contacto",
+        "solucion multiproposito",
+        "solucion limpiadora",
+        "liquido para lentes",
+        "lentes de sol",
+        "gafas de sol",
+        "anteojos de sol",
+        "lentes solares",
+        "pano para lentes",
+        "microfibra",
+        "cordon para lentes",
+        "cadena para lentes",
+        "lagrimas artificiales",
+        "gotas lubricantes"
+      ],
+      "pregunta": "¿Qué accesorio es?",
+      "respuestas": [
+        {
+          "nombre": "Estuche para anteojos",
+          "clave_candidata": "42142906"
+        },
+        {
+          "nombre": "Estuche para lentes de contacto",
+          "clave_candidata": "42142910"
+        },
+        {
+          "nombre": "Solución para lentes de contacto",
+          "clave_candidata": "42142914"
+        },
+        {
+          "nombre": "Lentes de sol sin graduación",
+          "clave_candidata": "42142905"
+        },
+        {
+          "nombre": "Paño para limpiar lentes",
+          "clave_candidata": "42142907"
+        },
+        {
+          "nombre": "Cordón, cadena o refacciones",
+          "clave_candidata": "42142904"
+        },
+        {
+          "nombre": "Gotas o lágrimas artificiales (medicamento)",
+          "clave_candidata": null
+        }
+      ],
+      "datos_requeridos": "Tipo de accesorio y presentación."
+    },
+    {
+      "concepto_id": "C051",
+      "nombre": "Accesorios para aparatos auditivos (pilas, moldes)",
+      "terminos": [
+        "pila",
+        "pila auditiva",
+        "pilas para aparato auditivo",
+        "bateria auditiva",
+        "molde auditivo",
+        "tapon auditivo",
+        "tapones para oidos",
+        "tapon para oidos",
+        "protector auditivo",
+        "kit de limpieza auditivo",
+        "estuche para aparato auditivo",
+        "deshumidificador"
+      ],
+      "pregunta": "¿Qué accesorio es?",
+      "respuestas": [
+        {
+          "nombre": "Pilas para aparato auditivo",
+          "clave_candidata": "26111714"
+        },
+        {
+          "nombre": "Molde auditivo",
+          "clave_candidata": "42143504"
+        },
+        {
+          "nombre": "Limpieza de moldes",
+          "clave_candidata": "42143501"
+        },
+        {
+          "nombre": "Tapones para oídos",
+          "clave_candidata": "46181901"
+        },
+        {
+          "nombre": "Estuche para aparato auditivo",
+          "clave_candidata": "42211712"
+        }
+      ],
+      "datos_requeridos": "Tipo de accesorio, modelo y presentación."
+    },
+    {
+      "concepto_id": "C052",
+      "nombre": "Higiene y cuidado personal (jabón, protector solar, pañales)",
+      "terminos": [
+        "jabon",
+        "shampoo",
+        "champu",
+        "gel antibacterial",
+        "antibacterial",
+        "desinfectante de manos",
+        "sanitizante",
+        "desodorante",
+        "protector solar",
+        "bloqueador solar",
+        "bloqueador",
+        "toallitas humedas",
+        "toallitas",
+        "cortaunas",
+        "corta unas",
+        "lima para unas",
+        "lima de unas",
+        "piedra pomez",
+        "panal",
+        "panal para adulto",
+        "protector para incontinencia",
+        "toalla para incontinencia"
+      ],
+      "pregunta": "¿Qué producto es?",
+      "respuestas": [
+        {
+          "nombre": "Jabón",
+          "clave_candidata": "53131608"
+        },
+        {
+          "nombre": "Champú",
+          "clave_candidata": "53131628"
+        },
+        {
+          "nombre": "Gel antibacterial",
+          "clave_candidata": "53131626"
+        },
+        {
+          "nombre": "Desodorante",
+          "clave_candidata": "53131606"
+        },
+        {
+          "nombre": "Protector solar",
+          "clave_candidata": "53131609"
+        },
+        {
+          "nombre": "Toallitas húmedas",
+          "clave_candidata": "53131624"
+        },
+        {
+          "nombre": "Cortaúñas",
+          "clave_candidata": "53131621"
+        },
+        {
+          "nombre": "Limas o piedra pómez",
+          "clave_candidata": "53131618"
+        },
+        {
+          "nombre": "Pañales para adulto",
+          "clave_candidata": "53102306"
+        },
+        {
+          "nombre": "Protectores para incontinencia",
+          "clave_candidata": "53131639"
+        },
+        {
+          "nombre": "Es un medicamento (trae registro sanitario)",
+          "clave_candidata": null
+        }
+      ],
+      "datos_requeridos": "Tipo de producto y presentación."
+    },
+    {
+      "concepto_id": "C053",
+      "nombre": "Toallas sanitarias, tampones y copas menstruales",
+      "terminos": [
+        "toalla sanitaria",
+        "toallas sanitarias",
+        "toalla femenina",
+        "toallas femeninas",
+        "tampon",
+        "copa menstrual",
+        "copas menstruales",
+        "gestion menstrual"
+      ],
+      "pregunta": "¿Qué producto es?",
+      "respuestas": [
+        {
+          "nombre": "Toallas sanitarias, tampones o copa menstrual",
+          "clave_candidata": "53131615"
+        }
+      ],
+      "datos_requeridos": "Tipo de producto y presentación."
+    },
+    {
+      "concepto_id": "C054",
+      "nombre": "Bebidas (jugos, aguas, bebidas vegetales)",
+      "terminos": [
+        "bebida",
+        "jugo",
+        "agua natural",
+        "agua purificada",
+        "agua mineral",
+        "agua alcalina",
+        "agua embotellada",
+        "agua de coco",
+        "refresco",
+        "kombucha",
+        "leche de almendra",
+        "leche de soya",
+        "leche de avena",
+        "leche de coco",
+        "leche vegetal",
+        "bebida vegetal",
+        "smoothie",
+        "licuado",
+        "electrolitos",
+        "bebida isotonica",
+        "bebida deportiva",
+        "te helado"
+      ],
+      "pregunta": "¿Qué bebida es?",
+      "respuestas": [
+        {
+          "nombre": "Agua embotellada",
+          "clave_candidata": "50202301"
+        },
+        {
+          "nombre": "Agua mineral",
+          "clave_candidata": "50202310"
+        },
+        {
+          "nombre": "Jugo envasado",
+          "clave_candidata": "50202304"
+        },
+        {
+          "nombre": "Jugo natural",
+          "clave_candidata": "50202305"
+        },
+        {
+          "nombre": "Bebida de soya",
+          "clave_candidata": "50151515"
+        },
+        {
+          "nombre": "Otra bebida vegetal (almendra, avena, coco)",
+          "clave_candidata": "50202300"
+        },
+        {
+          "nombre": "Refresco",
+          "clave_candidata": "50202306"
+        },
+        {
+          "nombre": "Bebida deportiva o con electrolitos",
+          "clave_candidata": "50202309"
+        },
+        {
+          "nombre": "Kombucha o té listo para beber",
+          "clave_candidata": "50201712"
+        },
+        {
+          "nombre": "Licuado o mezcla de bebidas",
+          "clave_candidata": "50202308"
+        }
+      ],
+      "datos_requeridos": "Tipo de bebida, envase y contenido."
     }
   ],
   "servicios": [

@@ -1,10 +1,12 @@
 "use client";
 
-import { useActionState, useEffect, useRef, useState } from "react";
-import { Aviso, Boton } from "@/components/ui";
+import { useActionState, useEffect, useRef, useState, useTransition } from "react";
+import { Aviso, Boton, Etiqueta, estiloLista, estiloRenglon } from "@/components/ui";
+import { Icono } from "@/components/sistema/iconos";
 import type { Pregunta } from "@/lib/compras/identificar";
 import {
   buscarArticulo,
+  buscarClavesSat,
   confirmarEmpaqueAccion,
   decidirLoteAccion,
   guardarPrecioArticulo,
@@ -47,7 +49,6 @@ export function ImportarCompras() {
             {r.reutilizados > 0 && <li>{r.reutilizados === 1 ? "1 ya lo tenías resuelto" : `${r.reutilizados} ya los tenías resueltos`}: no te preguntamos nada.</li>}
             {r.porLote > 0 && <li>{r.porLote === 1 ? "1 solo necesita que confirmes que lo vendes igual." : `${r.porLote} solo necesitan que confirmes que los vendes igual.`}</li>}
             {r.conPregunta > 0 && <li>{r.conPregunta === 1 ? "1 necesita un dato del empaque." : `${r.conPregunta} necesitan un dato del empaque.`}</li>}
-            {r.aRevision > 0 && <li>{r.aRevision === 1 ? "1 lo revisa Fissa" : `${r.aRevision} los revisa Fissa`} y te avisa.</li>}
             {r.serviciosGasto > 0 && <li>{r.serviciosGasto === 1 ? "1 era un servicio o gasto de la compra (envío, etc.): no se agrega." : `${r.serviciosGasto} eran servicios o gastos de la compra (envío, etc.): no se agregan.`}</li>}
           </ul>
         </div>
@@ -278,8 +279,9 @@ export function PreguntaArticulo({ articuloId, pregunta, conPrecio = false }: { 
           </span>
         </label>
       )}
+      {pregunta.tipo === "BUSCAR" && <ElegirClave pregunta={pregunta} pendiente={pendiente} />}
       <div className="flex flex-wrap gap-2">
-        {pregunta.opciones.map((o) => (
+        {pregunta.opciones.filter((o) => pregunta.tipo !== "BUSCAR" || !o.valor.startsWith("clave:")).map((o) => (
           <Boton
             key={o.valor}
             type="submit"
@@ -295,6 +297,78 @@ export function PreguntaArticulo({ articuloId, pregunta, conPrecio = false }: { 
       </div>
       <Mensaje estado={estado} />
     </form>
+  );
+}
+
+/**
+ * Elegir la clave en el catálogo del SAT: las sugerencias que salen del nombre y un buscador por palabras.
+ * Cada renglón envía «clave:XXXXXXXX»; el servidor valida la clave y aplica el IVA que marca la ley para ella.
+ */
+function ElegirClave({ pregunta, pendiente }: { pregunta: Pregunta; pendiente: boolean }) {
+  const iniciales = pregunta.opciones.filter((o) => o.valor.startsWith("clave:"));
+  const [consulta, setConsulta] = useState("");
+  const [resultados, setResultados] = useState<{ clave: string; descripcion: string }[] | null>(null);
+  const [buscando, iniciar] = useTransition();
+  const buscar = () => {
+    const q = consulta.trim();
+    if (q.length < 3) return;
+    iniciar(async () => setResultados(await buscarClavesSat(q, pregunta.ambito)));
+  };
+  const lista = resultados ? resultados.map((r) => ({ etiqueta: r.descripcion, valor: `clave:${r.clave}`, clave: r.clave })) : iniciales;
+  const medicina = pregunta.ambito === "51";
+  return (
+    <div className="space-y-3">
+      {lista.length > 0 ? (
+        <ul className={estiloLista} aria-label="Claves del catálogo del SAT">
+          {lista.map((o) => (
+            <li key={o.valor}>
+              <button type="submit" name="valor" value={o.valor} disabled={pendiente} className={`${estiloRenglon} w-full text-left disabled:cursor-not-allowed disabled:opacity-55`}>
+                <span className="min-w-0 flex-1">
+                  <span className="block font-medium text-tinta">{o.etiqueta}</span>
+                  <span className="mt-0.5 flex flex-wrap items-center gap-2 text-xs text-gris">
+                    Clave {o.clave}
+                    {!resultados && pregunta.sugerida === o.valor && <Etiqueta tono="verde">Coincide con el nombre</Etiqueta>}
+                  </span>
+                </span>
+                <Icono nombre="ChevronRight" className="size-4 shrink-0 text-gris" />
+              </button>
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <p className="text-sm text-gris">
+          {resultados
+            ? "No encontramos claves con esas palabras. Prueba con el nombre genérico, sin marca ni medida."
+            : medicina
+              ? "Escribe el principio activo que dice el empaque para buscarlo."
+              : "Escribe cómo se llama para buscarlo."}
+        </p>
+      )}
+      <div className="flex flex-col gap-2 sm:flex-row">
+        <input
+          value={consulta}
+          onChange={(e) => setConsulta(e.target.value)}
+          onKeyDown={(e) => {
+            if (e.key === "Enter") {
+              e.preventDefault();
+              buscar();
+            }
+          }}
+          placeholder={medicina ? "Ej. mupirocina" : "Ej. venda elástica"}
+          className={entrada}
+          aria-label="Buscar en el catálogo del SAT"
+          maxLength={80}
+        />
+        <Boton type="button" variante="secundario" icono="Search" onClick={buscar} disabled={buscando || consulta.trim().length < 3}>
+          {buscando ? "Buscando…" : "Buscar"}
+        </Boton>
+      </div>
+      {resultados && iniciales.length > 0 && (
+        <button type="button" className="text-sm text-verde underline-offset-2 hover:underline" onClick={() => setResultados(null)}>
+          Ver las sugerencias otra vez
+        </button>
+      )}
+    </div>
   );
 }
 

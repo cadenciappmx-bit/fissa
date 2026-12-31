@@ -64,7 +64,9 @@ el profesional puede cambiar su respuesta («Me equivoqué»).
 | Falta título o cédula para exentar | Enlace a su perfil | Registrándolos |
 | Producto sin identificar | La pregunta del empaque en Productos o en el renglón | Contestándola |
 | Compra sin verificar | «Solo borradores» | «Lo confirmo con el empaque» |
-| Respuesta que contradice al proveedor, partes o concepto desconocido | «Lo revisa Fissa» | Admin en `/admin/revisiones`: familia, clave y unidad |
+| Producto que ninguna familia describe («Otra cosa», «Ninguna de estas», partes sueltas) | «¿Cómo lo llama el catálogo del SAT?»: sugerencias y buscador | Eligiendo la clave; `conceptoDeClave` decide el concepto y el IVA por la ley |
+| Respuesta que contradice la clave del proveedor | Las dos claves para elegir | Eligiendo la que describe lo que vende |
+| Dato de la etiqueta que no sostiene el 0% (sin registro sanitario, comida preparada) | Nada más que preguntar | Pasa a C043 (tasa general) con la misma clave |
 | Exención pedida, servicio no ordinario, extranjero, otro prestador | «Expediente abierto» | Admin: «No procede» (se vuelve a preguntar con la explicación) |
 | Medición autónoma (C013) o estudio de imagen (C040) | «Expediente abierto» | Admin: resolución documentada (clave, IVA, fundamento, documento), para la cuenta o para todas |
 | Concepto que no está en el catálogo | «Pedirlo a Fissa» | Admin responde; si hace falta, entra en una edición nueva |

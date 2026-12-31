@@ -5,13 +5,14 @@ import { categoriaDeConceptos } from "../gastos/reglas";
 import { createHash } from "node:crypto";
 import { Prisma, type PrismaClient } from "@/generated/prisma/client";
 import type { IndiceCatalogo } from "../catalogo/indice";
-import { buscarClave, CATALOGO_SAT, claveVigente } from "../sat/claves";
+import { buscarClave, CATALOGO_SAT, claveVigente, sugerirClaves } from "../sat/claves";
 import { ErrorCompra, leerCompra, type Compra, type Verificador } from "./cfdi-compra";
 import { validarGtin } from "./gtin";
 import {
   confirmarReventa,
   identificar,
   llaveProveedor,
+  preguntaBuscar,
   preguntaTipoProducto,
   responder,
   siguientePaso,
@@ -75,6 +76,7 @@ export async function contextoDeCuenta(db: Db | Tx, profesionalId: string, indic
     indice,
     claveVigente,
     descripcionClave: (c) => buscarClave(c)?.descripcion ?? null,
+    sugerirClaves: (texto, ambito) => sugerirClaves(texto, { ambito, limite: 8 }),
     porProveedor: (l) => porProveedor.get(l),
     porGtin: (g) => porGtin.get(g),
     recordar: (l, c) => void porProveedor.set(l, c),
@@ -410,6 +412,47 @@ export async function responderArticulo(db: Db, args: { profesionalId: string; a
   if (!actual.pregunta) throw new Error("Este artículo no tiene una pregunta pendiente.");
   const av = responder(ctx, actual, args.valor.trim().slice(0, 200));
   return db.$transaction((tx) => guardarAvance(tx, a, av, args.indice, args.quien, { precio: args.precio }));
+}
+
+export const RESPUESTA_RETOMADA = "Ya está en el catálogo: contesta su pregunta en «Por contestar» y queda listo.";
+
+/**
+ * Artículos que quedaron «en revisión» con una edición anterior del catálogo: ahora el catálogo cubre todos los
+ * productos, así que vuelven a tener su pregunta (casi siempre elegir la clave en el catálogo del SAT) y su
+ * expediente se cierra. Es idempotente: sin artículos en revisión no hace nada.
+ */
+export async function retomarRevisiones(db: Db, profesionalId: string, indice: IndiceCatalogo) {
+  const articulos = await db.articulo.findMany({ where: { profesionalId, estado: "REVISION" } });
+  if (!articulos.length) return 0;
+  const ctx = await contextoDeCuenta(db, profesionalId, indice);
+  for (const a of articulos) {
+    const prov = await proveedorDe(db, a);
+    const previas = (a.respuestas as Record<string, string>) ?? {};
+    const yaDijoQueNo = previas.familia === "otro" || Object.values(previas).some((v) => v === "ninguna" || v.startsWith("otra:"));
+    const av: Avance = yaDijoQueNo
+      ? { estado: "PREGUNTA", conceptoId: null, claveSat: null, fuenteClave: null, unidadVenta: a.unidadVenta, respuestas: { nombre: a.nombre }, pregunta: preguntaBuscar(ctx, a.nombre), motivo: "Falta la clave del SAT." }
+      : siguientePaso(ctx, { ...estadoActual(a, prov), conceptoId: null, claveSat: null, fuenteClave: null, respuestas: { nombre: a.nombre } });
+    await db.$transaction(async (tx) => {
+      await tx.articulo.update({
+        where: { id: a.id },
+        data: {
+          estado: "PREGUNTA",
+          conceptoId: av.conceptoId,
+          claveSat: av.claveSat,
+          fuenteClave: av.fuenteClave,
+          pregunta: av.pregunta ? (av.pregunta as unknown as Prisma.InputJsonValue) : Prisma.DbNull,
+          respuestas: av.respuestas as Prisma.InputJsonValue,
+          motivo: av.motivo,
+          edicion: indice.edicion,
+        },
+      });
+      await tx.solicitudRevision.updateMany({
+        where: { profesionalId, articuloId: a.id, estado: "ABIERTA" },
+        data: { estado: "RESUELTA", respuesta: RESPUESTA_RETOMADA, resueltaPor: RESPONSABLE_REVISION, resueltaEn: new Date() },
+      });
+    });
+  }
+  return articulos.length;
 }
 
 /** Confirmar el artículo con el empaque: para un borrador sin compra verificada, se hace la pregunta de su familia. */

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { FLUJOS } from "@/lib/compras/flujos";
-import { confirmarReventa, identificar, llaveProveedor, responder, siguientePaso, type Conocido, type EstadoActual } from "@/lib/compras/identificar";
+import { CONCEPTO_GENERAL, conceptoDeClave, confirmarReventa, identificar, llaveProveedor, responder, siguientePaso, type Avance, type Conocido, type EstadoActual, type Propuesta } from "@/lib/compras/identificar";
 import { contexto, indice } from "./ayuda/catalogo";
 
 const ctx = contexto();
@@ -88,19 +88,24 @@ describe("presentación e identidad", () => {
     expect(r.porque[0]).toMatch(/cambió la clave/);
   });
 
-  it("respuesta distinta a la clave del proveedor: expediente, no se elige sola ninguna", () => {
+  it("respuesta distinta a la clave del proveedor: el profesional elige cuál, no se elige sola ninguna", () => {
     const p = identificar(ctx, { descripcion: "Venda" });
-    const r = responder(ctx, { ...estado("Venda"), claveProveedor: "42311505", unidadVenta: "H87", pregunta: p.pregunta! }, "42311506");
-    expect(r.estado).toBe("REVISION");
-    expect(r.revision?.motivo).toMatch(/42311505/);
+    const base = { ...estado("Venda"), claveProveedor: "42311505", unidadVenta: "H87" };
+    const r = responder(ctx, { ...base, pregunta: p.pregunta! }, "42311506");
+    expect(r).toMatchObject({ estado: "PREGUNTA", pregunta: { tipo: "BUSCAR" } });
+    expect(r.pregunta!.opciones.filter((o) => o.clave).map((o) => o.clave)).toEqual(["42311506", "42311505"]);
+    const deProveedor = responder(ctx, { ...base, ...r, pregunta: r.pregunta }, "clave:42311505");
+    expect(deProveedor).toMatchObject({ estado: "IDENTIFICADO", conceptoId: "C010", claveSat: "42311505" });
+    const suya = responder(ctx, { ...base, ...r, pregunta: r.pregunta }, "clave:42311506");
+    expect(suya).toMatchObject({ estado: "IDENTIFICADO", claveSat: "42311506" });
   });
 });
 
 describe("clasificación de productos", () => {
   it("uso interno: no se vende y no se pregunta más", () => {
-    const p = identificar(ctx, { descripcion: "Guantes de nitrilo", claveProveedor: "01010101", unidadCompra: "XBX" });
+    const p = identificar(ctx, { descripcion: "Kit X-200", claveProveedor: "01010101", unidadCompra: "XBX" });
     expect(p.pregunta?.tipo).toBe("NOMBRE");
-    expect(responder(ctx, { ...estado("Guantes"), pregunta: p.pregunta! }, "uso-interno").estado).toBe("USO_INTERNO");
+    expect(responder(ctx, { ...estado("Kit X-200"), pregunta: p.pregunta! }, "uso-interno").estado).toBe("USO_INTERNO");
   });
 
   it("servicio o gasto dentro de la compra: no es mercancía", () => {
@@ -115,9 +120,9 @@ describe("clasificación de productos", () => {
     expect(medicina.ruta).toBe("PREGUNTA");
     expect(medicina.motivo).toMatch(/no dicen lo mismo/);
     const r1 = responder(ctx, { ...estado("Crema clotrimazol 1% 20 g"), claveProveedor: "53131614", pregunta: medicina.pregunta! }, "otra:Es un medicamento");
-    expect(r1).toMatchObject({ estado: "PREGUNTA", conceptoId: "C007" });
-    expect(r1.pregunta?.sugerida).toBe("51101805");
-    const r2 = responder(ctx, { ...estado("Crema clotrimazol 1% 20 g"), ...r1, pregunta: r1.pregunta }, "51101805");
+    expect(r1).toMatchObject({ estado: "PREGUNTA", conceptoId: "C007", pregunta: { tipo: "BUSCAR", ambito: "51" } });
+    expect(r1.pregunta?.sugerida).toBe("clave:51101805");
+    const r2 = responder(ctx, { ...estado("Crema clotrimazol 1% 20 g"), ...r1, pregunta: r1.pregunta }, "clave:51101805");
     expect(r2.pregunta?.tipo).toBe("CONFIRMACION");
     const r3 = responder(ctx, { ...estado("Crema clotrimazol 1% 20 g"), ...r2, pregunta: r2.pregunta }, "si");
     expect(r3.pregunta?.tipo).toBe("UNIDAD");
@@ -125,18 +130,18 @@ describe("clasificación de productos", () => {
     expect(r4).toMatchObject({ estado: "IDENTIFICADO", conceptoId: "C007", claveSat: "51101805" });
   });
 
-  it("lentes: solo micas o solo montura cambian de concepto; de contacto pasan a C036", () => {
+  it("lentes: solo micas o solo montura van con su clave a la tasa general; de contacto pasan a C036", () => {
     const p = identificar(ctx, { descripcion: "Lentes graduados" });
     expect(p.conceptoId).toBe("C035");
     const micas = responder(ctx, { ...estado("Lentes"), pregunta: p.pregunta! }, "42142902");
-    expect(micas).toMatchObject({ estado: "REVISION", revision: { tipo: "RECLASIFICAR" } });
+    expect(micas).toMatchObject({ estado: "PREGUNTA", conceptoId: CONCEPTO_GENERAL, claveSat: "42142902", pregunta: { tipo: "UNIDAD" } });
     const contacto = responder(ctx, { ...estado("Lentes"), unidadVenta: "XBX", pregunta: p.pregunta! }, "42183065");
     expect(contacto).toMatchObject({ estado: "IDENTIFICADO", conceptoId: "C036" });
     expect(identificar(ctx, { descripcion: "Lentes de contacto mensuales" }).conceptoId).toBe("C036");
   });
 
-  it("micas facturadas por el proveedor como micas: expediente para reclasificar", () => {
-    expect(identificar(ctx, { descripcion: "Mica CR39", claveProveedor: "42142902", unidadCompra: "PR" })).toMatchObject({ ruta: "REVISION", revision: { tipo: "RECLASIFICAR" } });
+  it("micas facturadas por el proveedor como micas: van con su clave, sin expediente", () => {
+    expect(identificar(ctx, { descripcion: "Mica CR39", claveProveedor: "42142902", unidadCompra: "PR" })).toMatchObject({ ruta: "CONFIRMAR_REVENTA", conceptoId: CONCEPTO_GENERAL, claveSat: "42142902" });
   });
 
   it("órtesis de pie elegida en rehabilitación pasa a la familia de órtesis de pie", () => {
@@ -145,19 +150,22 @@ describe("clasificación de productos", () => {
     expect(r.conceptoId).toBe("C009");
   });
 
-  it("procesador para implante auditivo: expediente para reclasificar", () => {
+  it("procesador para implante auditivo: va con su clave a la tasa general", () => {
     const p = identificar(ctx, { descripcion: "Auxiliar auditivo" });
-    expect(responder(ctx, { ...estado("Auxiliar auditivo"), pregunta: p.pregunta! }, "42144001").revision?.tipo).toBe("RECLASIFICAR");
+    expect(responder(ctx, { ...estado("Auxiliar auditivo"), pregunta: p.pregunta! }, "42144001")).toMatchObject({ conceptoId: CONCEPTO_GENERAL, claveSat: "42144001" });
   });
 
-  it("nombre que el catálogo no conoce: no vuelve a pedir el nombre, pregunta el tipo y «otra cosa» abre expediente", () => {
+  it("nombre que el catálogo no conoce: no vuelve a pedir el nombre, pregunta el tipo y «otra cosa» lo busca en el catálogo del SAT", () => {
     const p = identificar(ctx, { descripcion: "Kit X-200" });
     const r = responder(ctx, { ...estado("Kit X-200"), pregunta: p.pregunta! }, "Estuche de manicure");
     expect(r).toMatchObject({ estado: "PREGUNTA", pregunta: { tipo: "FAMILIA" } });
     expect(r.pregunta!.texto).toContain("Estuche de manicure");
     expect(r.pregunta!.opciones.map((o) => o.valor)).toContain("familia:C010");
-    const fin = responder(ctx, { ...estado("Kit X-200"), respuestas: r.respuestas, pregunta: r.pregunta }, "otro");
-    expect(fin).toMatchObject({ estado: "REVISION", revision: { tipo: "CONCEPTO_NUEVO", motivo: "«Estuche de manicure» no está en el catálogo." } });
+    const buscar = responder(ctx, { ...estado("Kit X-200"), respuestas: r.respuestas, pregunta: r.pregunta }, "otro");
+    expect(buscar).toMatchObject({ estado: "PREGUNTA", pregunta: { tipo: "BUSCAR", consulta: "Estuche de manicure" } });
+    expect(buscar.pregunta!.opciones.map((o) => o.clave)).toContain("53131617");
+    const fin = responder(ctx, { ...estado("Kit X-200"), unidadVenta: "H87", respuestas: buscar.respuestas, pregunta: buscar.pregunta }, "clave:53131617");
+    expect(fin).toMatchObject({ estado: "IDENTIFICADO", conceptoId: CONCEPTO_GENERAL, claveSat: "53131617", fuenteClave: "RESPUESTA" });
   });
 
   it("elegir el tipo de producto sigue con la pregunta de esa familia", () => {
@@ -172,10 +180,118 @@ describe("clasificación de productos", () => {
     expect(p.pregunta!.opciones.map((o) => o.etiqueta)).toContain("Venda de uso general");
   });
 
-  it("alimento preparado no se da por alimento sin preparar", () => {
+  it("alimento preparado no se da por alimento sin preparar: va a la tasa general", () => {
     const p = siguientePaso(ctx, { nombre: "Manzana", conceptoId: "C016", claveSat: "50301500", fuenteClave: "RESPUESTA", unidadVenta: "KGM", respuestas: {} });
     expect(p.pregunta?.tipo).toBe("CONFIRMACION");
-    expect(responder(ctx, { ...estado("Manzana"), ...p, pregunta: p.pregunta }, "no").estado).toBe("REVISION");
+    const r = responder(ctx, { ...estado("Manzana"), ...p, pregunta: p.pregunta }, "no");
+    expect(r).toMatchObject({ estado: "IDENTIFICADO", conceptoId: CONCEPTO_GENERAL, claveSat: "50301500" });
+    expect(r.motivo).toMatch(/16%/);
+  });
+});
+
+describe("catálogo completo: medicinas por principio activo y la ley por tipo de bien", () => {
+  /** Sigue un flujo contestando con lo que se indica (o la primera opción) hasta que ya no haya pregunta. */
+  function recorrer(nombre: string, p: Propuesta, elegir: (pregunta: NonNullable<Propuesta["pregunta"]>) => string = primera): Avance {
+    let a: Avance = { estado: p.ruta === "PREGUNTA" ? "PREGUNTA" : "BORRADOR", conceptoId: p.conceptoId, claveSat: p.claveSat, fuenteClave: null, unidadVenta: p.unidadVenta, pregunta: p.pregunta ?? null, motivo: p.motivo, respuestas: {} };
+    if (p.ruta === "CONFIRMAR_REVENTA") a = confirmarReventa(ctx, { ...estado(nombre), ...a });
+    for (let i = 0; i < 8 && a.pregunta; i++) a = responder(ctx, { ...estado(nombre), ...a, pregunta: a.pregunta }, elegir(a.pregunta));
+    return a;
+  }
+  function primera(q: NonNullable<Propuesta["pregunta"]>): string {
+    if (q.tipo === "UNIDAD") return "H87";
+    if (q.tipo === "CONFIRMACION") return "si";
+    if (q.tipo === "NOMBRE") return "Producto de prueba";
+    return q.sugerida ?? q.opciones.find((o) => !["uso-interno", "descartar", "ninguna", "otro", "buscar-todo"].includes(o.valor))!.valor;
+  }
+
+  it("un principio activo sin término del catálogo se reconoce como medicina y se busca en el segmento 51", () => {
+    const p = identificar(ctx, { descripcion: "Sertralina 50 mg" });
+    expect(p).toMatchObject({ ruta: "PREGUNTA", conceptoId: "C007", pregunta: { tipo: "BUSCAR", ambito: "51", sugerida: "clave:51141619" } });
+    expect(recorrer("Sertralina 50 mg", p)).toMatchObject({ estado: "IDENTIFICADO", conceptoId: "C007", claveSat: "51141619" });
+  });
+
+  it("mupirocina tiene su propia clave del SAT", () => {
+    const p = identificar(ctx, { descripcion: "Mupirocina pomada 2% 15 g" });
+    expect(p.pregunta).toMatchObject({ tipo: "BUSCAR", sugerida: "clave:51101597" });
+    expect(recorrer("Mupirocina pomada 2% 15 g", p)).toMatchObject({ estado: "IDENTIFICADO", conceptoId: "C007", claveSat: "51101597" });
+  });
+
+  it("medicina sin registro sanitario va a la tasa general con la misma clave", () => {
+    const p = identificar(ctx, { descripcion: "Árnica en gel" });
+    const r = recorrer("Árnica en gel", p, (q) => (q.tipo === "CONFIRMACION" ? "no" : primera(q)));
+    expect(r).toMatchObject({ estado: "IDENTIFICADO", conceptoId: CONCEPTO_GENERAL, claveSat: "51212024" });
+  });
+
+  it("en la búsqueda de medicinas se puede salir a todo el catálogo", () => {
+    const p = identificar(ctx, { descripcion: "Mupirocina pomada" });
+    const r = responder(ctx, { ...estado("Mupirocina pomada"), pregunta: p.pregunta! }, "buscar-todo");
+    expect(r).toMatchObject({ estado: "PREGUNTA", conceptoId: null, pregunta: { tipo: "BUSCAR" } });
+    expect(r.pregunta!.ambito).toBeUndefined();
+  });
+
+  it("la clave decide el concepto según la ley del IVA", () => {
+    const de = (clave: string) => conceptoDeClave(ctx, clave).conceptoId;
+    expect(de("51141619")).toBe("C007"); // sertralina: medicamento
+    expect(de("51191905")).toBe("C015"); // suplemento vitamínico: 16%
+    expect(de("51102600")).toBe(CONCEPTO_GENERAL); // antibiótico veterinario
+    expect(de("50202304")).toBe("C054"); // jugo: bebida al 16%
+    expect(de("50151515")).toBe("C054"); // bebida de soya
+    expect(de("50202201")).toBe(CONCEPTO_GENERAL); // cerveza
+    expect(de("50161815")).toBe(CONCEPTO_GENERAL); // chicle
+    expect(de("50201710")).toBe("C016"); // té de hoja: alimento
+    expect(de("50131705")).toBe("C015"); // proteína de suero: suplemento
+    expect(de("50404500")).toBe("C016"); // lentejas
+    expect(de("53131615")).toBe("C053"); // higiene femenina: se confirma
+    expect(de("60105608")).toBe(CONCEPTO_GENERAL); // libro de cocina
+    expect(de("42142902")).toBe(CONCEPTO_GENERAL); // micas solas (la opción es para reclasificar)
+  });
+
+  it("una compra con clave sin familia queda lista con la ley para ese bien, sin expediente", () => {
+    expect(identificar(ctx, { descripcion: "Recetario saludable", claveProveedor: "60105608", unidadCompra: "H87" })).toMatchObject({ ruta: "CONFIRMAR_REVENTA", conceptoId: CONCEPTO_GENERAL, claveSat: "60105608" });
+    const ibu = identificar(ctx, { descripcion: "Ibuprofeno 400 mg 10 tabletas", claveProveedor: "51142106", unidadCompra: "XBX" });
+    expect(ibu).toMatchObject({ ruta: "CONFIRMAR_REVENTA", conceptoId: "C007" });
+    expect(identificar(ctx, { descripcion: "Jugo de naranja 1 L", claveProveedor: "50202304", unidadCompra: "H87" })).toMatchObject({ ruta: "CONFIRMAR_REVENTA", conceptoId: "C054" });
+  });
+
+  it("toallas sanitarias al 0%; otro producto íntimo con la misma clave va al 16%", () => {
+    const p = identificar(ctx, { descripcion: "Toallas sanitarias nocturnas" });
+    expect(p.conceptoId).toBe("C053");
+    expect(recorrer("Toallas sanitarias nocturnas", p)).toMatchObject({ estado: "IDENTIFICADO", conceptoId: "C053" });
+    const xml = identificar(ctx, { descripcion: "Pantiprotector diario", claveProveedor: "53131615", unidadCompra: "XPK" });
+    expect(xml).toMatchObject({ ruta: "CONFIRMAR_REVENTA", conceptoId: "C053" });
+    const r = recorrer("Pantiprotector diario", xml, (q) => (q.tipo === "CONFIRMACION" ? "no" : primera(q)));
+    expect(r).toMatchObject({ estado: "IDENTIFICADO", conceptoId: CONCEPTO_GENERAL, claveSat: "53131615" });
+  });
+
+  it("los productos de todas las profesiones terminan identificados y ninguno en revisión", () => {
+    const nombres = [
+      "Cinta Coban", "Cepillo dental suave", "Pasta dental con flúor", "Guantes de nitrilo", "Cubrebocas tricapa", "Tiras reactivas", "Baumanómetro digital",
+      "Termómetro digital", "Faja lumbar", "Medias de compresión", "Gel para ultrasonido", "Electrodos TENS", "Rompecabezas", "Espejo para terapia",
+      "Lentes de sol", "Solución para lentes de contacto", "Pilas para aparato auditivo", "Protector solar", "Pañales para adulto", "Jugo verde",
+      "Leche de almendra", "Avena", "Proteína whey", "Vitamina D", "Bastón", "Prueba de embarazo", "Lágrimas artificiales", "Crema humectante",
+      "Plantillas", "Lentes graduados", "Aparato auditivo", "Suplemento de magnesio", "Agua oxigenada", "Libro de recetas", "Kit X-200", "Paracetamol 500 mg",
+    ];
+    const vistos = new Set<string>();
+    for (const n of nombres) {
+      const directo = recorrer(n, identificar(ctx, { descripcion: n }));
+      expect(directo.estado, n).toBe("IDENTIFICADO");
+      expect(directo.conceptoId, n).toBeTruthy();
+      vistos.add(directo.conceptoId!);
+      // «Ninguna de estas» u «Otra cosa» en la primera pregunta: se busca en el catálogo del SAT, nunca un expediente
+      const p = identificar(ctx, { descripcion: n });
+      if (p.pregunta?.opciones.some((o) => o.valor === "ninguna" || o.valor === "otro")) {
+        let primeraVez = true;
+        const r = recorrer(n, p, (q) => {
+          if (primeraVez && q.opciones.some((o) => o.valor === "ninguna" || o.valor === "otro")) {
+            primeraVez = false;
+            return q.opciones.find((o) => o.valor === "ninguna" || o.valor === "otro")!.valor;
+          }
+          return primera(q);
+        });
+        expect(r.estado, `${n} · ninguna`).toBe("IDENTIFICADO");
+      }
+    }
+    expect(vistos.size, [...vistos].join(" ")).toBeGreaterThanOrEqual(18);
   });
 });
 

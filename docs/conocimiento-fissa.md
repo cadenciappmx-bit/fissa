@@ -761,10 +761,15 @@ Para qué sirve: Registrar los productos que vendes sin buscar claves del SAT.
   a «Solo lo uso en consulta», otra presentación, transformación o «Ignorarlo: no es para vender» (algo de la
   compra que no es producto, como papelería).
 - **Si escribes un nombre que el catálogo no reconoce:** no te lo vuelve a pedir; eliges qué tipo de producto es
-  (venda, crema, plantilla…). Si no está en la lista, «Otra cosa» lo manda a revisión de Fissa.
+  (medicina, higiene bucal, material desechable, equipo para medir, ortopedia, insumos de terapia, accesorios
+  ópticos o auditivos, bebidas…). Si no está en la lista, «Otra cosa: buscarlo en el catálogo del SAT».
+- **¿Cómo lo llama el catálogo del SAT?:** sugerencias que salen del nombre del producto y un buscador por
+  palabras («Buscar»). Toca la descripción que corresponde a lo que vendes; «Coincide con el nombre» marca la que
+  dice lo mismo que tu producto. Si ninguna, busca con el nombre genérico, sin marca ni medida.
+- **¿Cuál es el principio activo?:** para medicinas, busca la sustancia que dice el empaque (mupirocina,
+  ibuprofeno, sertralina…). «No es un medicamento» busca en todo el catálogo.
 - **Precio de venta (opcional).**
 - **Por contestar:** preguntas concretas del empaque (presentación, principio activo, unidad de venta…).
-- **Los revisa Fissa:** lo que no se puede decidir solo; te avisamos al resolverlo.
 - **Listos para facturar.**
 - En cada producto: «Por qué se clasificó así», «Cómo te lo vende tu proveedor», la evidencia y «Vincular» un
   código de barras.
@@ -776,6 +781,13 @@ vende aparte, va en el precio del servicio. La foto de la etiqueta solo se ve en
 guarda. Si la compra no se pudo verificar con el SAT, el producto sirve para borradores hasta que lo confirmes con
 el empaque. Un producto ya resuelto no vuelve a preguntar nada.
 
+Ningún producto se queda esperando a que alguien lo revise: el catálogo cubre los productos de las 17 profesiones y,
+si algo no está, lo eliges en el catálogo del SAT. La clave que elijas decide el IVA según la ley: las medicinas de
+patente (con registro sanitario) y los alimentos de despensa van al 0%, y también las toallas sanitarias, tampones y
+copas menstruales; bebidas distintas de la leche, suplementos, cosméticos, material, equipo y todo lo demás van al
+16%. Si un dato de la etiqueta no sostiene el 0% (no trae registro sanitario, es comida preparada), el producto va al
+16% con la misma clave: así nunca se cobra de menos.
+
 ### Preguntas
 
 #### ¿Cómo agrego los productos que vendo?
@@ -785,18 +797,28 @@ producto y solo te pregunta lo que dice el empaque. También puedes escanear el 
 nombre.
 Ir a: /app/productos
 
-#### Agregué un producto y se fue a «Los revisa Fissa»
-Otras formas: producto en revisión; no reconoce mi producto; cinta coban; producto no está en el catálogo
-Pasa cuando el catálogo no tiene ese tipo de producto (elegiste «Otra cosa»). Fissa lo clasifica con su clave del
-SAT y te avisa; mientras, puedes preparar borradores. Si es una variante de algo común (por ejemplo una cinta o venda
-autoadherente), escríbelo con su nombre genérico y elige el tipo más parecido.
+#### No encuentro mi producto en la lista
+Otras formas: producto en revisión; no reconoce mi producto; cinta coban; producto no está en el catálogo; los revisa Fissa
+Elige «Otra cosa: buscarlo en el catálogo del SAT» y escribe el nombre genérico en «Buscar» (por ejemplo «venda
+elástica» en lugar de la marca). Toca la descripción que corresponde a lo que vendes y queda listo; Fissa aplica el
+IVA que marca la ley para esa clave. Si antes un producto se quedó en «Los revisa Fissa», ahora aparece en «Por
+contestar» para que elijas su clave.
+Ir a: /app/productos
+
+#### ¿Cómo registro una medicina?
+Otras formas: medicamento; pomada; antibiótico; principio activo; sertralina; mupirocina; registro sanitario
+Escribe el nombre como viene en la caja. Fissa reconoce el principio activo y te pide elegirlo en el catálogo del
+SAT (por ejemplo «Mupirocina»). Después pregunta si el empaque trae número de registro sanitario: con registro va
+al 0%; sin registro, al 16%. Los suplementos y vitaminas van al 16% aunque parezcan medicina.
 Ir a: /app/productos
 
 #### ¿Mis productos llevan IVA?
 Otras formas: iva de productos; medicina iva 0; producto 16; tasa cero
-Depende de qué es. Las medicinas de patente y los alimentos sin preparar pueden ir al 0%; lo demás va al 16% (u 8%
-en la frontera con aviso). El 0% solo se permite si el SAT registra el producto como medicina o alimento. Fissa lo
-decide con su catálogo, no con lo que puso tu proveedor.
+Depende de qué es. Las medicinas de patente con registro sanitario, los alimentos de despensa (no comida preparada)
+y las toallas sanitarias, tampones y copas menstruales van al 0%; lo demás va al 16% (u 8% en la frontera con
+aviso): suplementos, jugos y otras bebidas, cosméticos, protector solar, material de curación, equipo y libros. Fissa
+lo decide con su catálogo y la clave del producto, no con lo que puso tu proveedor. Si tienes dudas sobre un caso,
+consúltalo con tu contador.
 
 #### ¿Diferencia entre Mis productos y Mis gastos?
 Otras formas: dónde subo mis compras; productos o gastos; subir xml de compra

@@ -690,3 +690,39 @@ Sección nueva en Finanzas (`/app/gastos`) para subir los gastos del consultorio
 - Contesta sin modelo de IA: busca en `docs/conocimiento-fissa.md` y saca de la base lo facturado del mes y lo
   que te deben, con permisos (recepción no ve importes). Solo orienta y navega: no emite, cancela ni cambia datos.
 - Pruebas: `tests/issa.test.ts` y `tests/e2e/issa.cjs` (62 comprobaciones con los casos de 04-Pruebas.md).
+
+## Catálogo completo de productos (edición 2026.12-v2)
+
+- **Sin «Los revisa Fissa» para productos.** El catálogo cubre los productos de las 17 profesiones y lo que no está
+  se elige en el catálogo del SAT; ningún producto se queda esperando una revisión.
+- **Edición 2026.12-v2** (vigente desde 2026-01-01, superconjunto de la v1): 51 conceptos, 48 perfiles,
+  22 productos, 94 plantillas y 141 opciones. Doce familias nuevas (C043–C054):
+  - C043 «Otro producto con tasa general (16%)»: destino de cualquier clave sin tasa 0% en el art. 2-A de la LIVA.
+  - C044 higiene bucal, C045 material médico desechable, C046 equipo para medir y monitorear, C047 ortopedia y
+    soportes, C048 insumos de terapia física, C049 material terapéutico y didáctico, C050 accesorios ópticos,
+    C051 accesorios para aparatos auditivos, C052 higiene y cuidado personal: todas al 16%.
+  - C053 toallas sanitarias, tampones y copas menstruales: 0% (LIVA art. 2-A, fr. I, inciso j).
+  - C054 bebidas distintas de la leche (jugos, aguas, bebidas vegetales): 16% (art. 2-A, fr. I, inciso b, numeral 1).
+  - Familias ampliadas: medicinas (C007) por principio activo, cremas (C008), vendas y cintas (C010),
+    suplementos (C015, incluye proteína en polvo), alimentos de despensa (C016) y ayudas para caminar (C041).
+- **Medicinas por principio activo:** si el nombre coincide con una sustancia del segmento 51 del SAT (sertralina,
+  mupirocina, ibuprofeno…), se pide elegirla ahí; luego, el registro sanitario.
+- **La clave decide el concepto** (`conceptoDeClave` en `src/lib/compras/identificar.ts`): primero la familia ligada
+  a la clave; si no hay, segmento 51 → medicina (salvo suplementos 511919 → C015 y veterinarios → C043), segmento 50
+  → alimento (salvo bebidas 5020 → C054, alcohol, tabaco y chicle → C043) y lo demás → C043.
+- **Confirmaciones sin expediente:** «no» a registro sanitario, alimento de despensa, lentes graduados o gestión
+  menstrual lleva a C043 con la misma clave (16%): nunca se aplica un 0% sin el dato que lo sostiene.
+- **Búsqueda en palabras** (`sugerirClaves` en `src/lib/sat/claves.ts`): plural y singular, prefijos, palabras
+  juntas («cortaúñas»), nombres comunes de México (glucómetro, baumanómetro, coban, kinesio…) y prioridad a los
+  segmentos de salud; lo veterinario baja salvo que se pida.
+- **Pantalla:** la pregunta «¿Cómo lo llama el catálogo del SAT?» muestra sugerencias en lista y un buscador
+  (acción `buscarClavesSat`, solo lectura). Funciona en Mis productos, en el detalle del producto y en Facturar.
+- **Lo que quedó en revisión** con la v1 vuelve a «Por contestar» al abrir Mis productos (`retomarRevisiones`) y su
+  expediente se cierra con aviso al profesional.
+- **Excel:** `Fissa_catalogo_v1.xlsx` se regeneró con los mismos datos que el JSON (lo comprueba
+  `tests/catalogo.test.ts`), con fórmulas, tablas y validaciones extendidas a las filas nuevas.
+- **Pendiente de revisar con contador:** libros al 16% (el 0% del art. 2-A es para el editor; la reventa es
+  discutible) y el criterio de «comida preparada».
+- **Pruebas:** `tests/identificar.test.ts` (31, con un recorrido de 36 productos de todas las profesiones sin
+  ninguna revisión), `tests/compras-db.test.ts`, la matriz con un caso por cada concepto nuevo y
+  `tests/e2e/catalogo-automatizado.cjs` (24).

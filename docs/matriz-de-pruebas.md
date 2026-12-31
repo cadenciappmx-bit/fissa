@@ -1,12 +1,12 @@
 # Matriz de pruebas (bloque 10)
 
-Un caso por cada concepto y cada regla del catálogo fiscal (edición 2026.12-v1), más los errores que más pasan. Cada caso de esta página es una prueba automática: si el catálogo o el código cambian y el resultado deja de ser el esperado, la prueba falla. Esta página se genera de las mismas tablas que usan las pruebas (`tests/casos/`), así que no puede quedar distinta.
+Un caso por cada concepto y cada regla del catálogo fiscal (edición 2026.12-v2), más los errores que más pasan. Cada caso de esta página es una prueba automática: si el catálogo o el código cambian y el resultado deja de ser el esperado, la prueba falla. Esta página se genera de las mismas tablas que usan las pruebas (`tests/casos/`), así que no puede quedar distinta.
 
 Cada concepto se prueba de punta a punta: decisión del catálogo → cálculo de la factura → comprobante → revisión del simulador de timbrado → XML del CFDI 4.0, validado contra el esquema oficial del SAT (`cfdv40.xsd`). Se prueba con un paciente persona física y con una empresa (con retenciones).
 
 Es una herramienta de revisión: no sustituye a un contador.
 
-## Conceptos (39)
+## Conceptos (51)
 
 | Concepto | Quién factura | Caso | Resultado esperado |
 | --- | --- | --- | --- |
@@ -14,8 +14,8 @@ Es una herramienta de revisión: no sustituye a un contador.
 | C003 Quiropodia (uñas y callosidades) | Podólogo | Quiropodia como atención ordinaria | Se factura: clave 85121703, unidad E48, IVA 16% |
 | C004 Tratamiento de uña encarnada | Podólogo | Uña encarnada como atención ordinaria | Se factura: clave 85121703, unidad E48, IVA 16% |
 | C005 Curación de pie diabético | Podólogo | Curación de pie diabético como atención ordinaria | Se factura: clave 85121703, unidad E48, IVA 16% |
-| C007 Medicina de patente vendida aparte (ej. antimicótico) | Podólogo | Clotrimazol en crema vendido aparte | Se factura: clave 51101805, unidad XTU, IVA 0% |
-| C008 Crema hidratante o cosmética para pies | Podólogo | Crema hidratante para pies | Se factura: clave 53131614, unidad XTU, IVA 16% |
+| C007 Medicina de patente vendida aparte | Podólogo | Clotrimazol en crema vendido aparte | Se factura: clave 51101805, unidad XTU, IVA 0% |
+| C008 Crema o loción cosmética (pies, cuerpo o piel) | Podólogo | Crema hidratante para pies | Se factura: clave 53131614, unidad XTU, IVA 16% |
 | C009 Plantillas u órtesis | Podólogo | Plantillas a la medida, por par | Se factura: clave 46182208, unidad PR, IVA 16% |
 | C010 Material de curación vendido aparte (gasas, vendas) | Podólogo | Paquete de gasas vendido aparte | Se factura: clave 42311512, unidad XPK, IVA 16% |
 | C011 Consulta de nutrición | Nutriólogo | Consulta de nutrición | Se factura: clave 85151600, unidad E48, IVA 16% |
@@ -23,7 +23,7 @@ Es una herramienta de revisión: no sustituye a un contador.
 | C013 Medición de composición corporal | Nutriólogo | Medición cobrada aparte, con resolución documentada por administración | Se factura: clave 85151600, unidad E48, IVA 16% |
 | C014 Consulta de nutrición en línea | Nutriólogo | Consulta en línea a paciente en México | Se factura: clave 85151600, unidad E48, IVA 16% |
 | C015 Suplemento alimenticio | Nutriólogo | Suplemento vitamínico: no es medicina ni alimento, va al 16% | Se factura: clave 51191905, unidad XBX, IVA 16% |
-| C016 Alimentos no preparados (fruta, verdura, despensa) | Nutriólogo | Plátano por kilo: alimento sin preparar al 0% | Se factura: clave 50307025, unidad KGM, IVA 0% |
+| C016 Alimentos de despensa (fruta, verdura, semillas, cereales) | Nutriólogo | Plátano por kilo: alimento sin preparar al 0% | Se factura: clave 50307025, unidad KGM, IVA 0% |
 | C017 Consulta o terapia psicológica | Psicólogo | Consulta psicológica | Se factura: clave 85121608, unidad E48, IVA 16% |
 | C018 Psicoterapia | Psicólogo | Psicoterapia | Se factura: clave 85121701, unidad E48, IVA 16% |
 | C019 Consulta psiquiátrica | Médico con cédula | Consulta psiquiátrica de médico con cédula que la da y la factura | Se factura: clave 85121607, unidad E48, IVA Exento |
@@ -49,6 +49,18 @@ Es una herramienta de revisión: no sustituye a un contador.
 | C040 Ultrasonido o rayos X | Médico con cédula | Ultrasonido con diagnóstico, con resolución documentada por administración | Se factura: clave 85121807, unidad E48, IVA Exento |
 | C041 Aparatos de rehabilitación u órtesis | Fisioterapeuta | Andadera para rehabilitación | Se factura: clave 42211506, unidad H87, IVA 16% |
 | C042 Aparato auditivo | Profesional sin título médico | Aparato auditivo | Se factura: clave 42211705, unidad H87, IVA 16% |
+| C043 Otro producto con tasa general (16%) | Nutriólogo | Libro de recetas: sin tasa 0% en el art. 2-A, va al 16% con la clave elegida | Se factura: clave 60105608, unidad H87, IVA 16% |
+| C044 Higiene bucal (cepillos, pasta e hilo dental) | Cirujano dentista con cédula | Cepillo dental | Se factura: clave 53131503, unidad H87, IVA 16% |
+| C045 Material médico desechable (jeringas, guantes, cubrebocas) | Enfermería | Guantes de exploración por caja | Se factura: clave 42132203, unidad XBX, IVA 16% |
+| C046 Equipo para medir y monitorear (glucómetro, baumanómetro, termómetro) | Médico con cédula | Glucómetro | Se factura: clave 41116201, unidad H87, IVA 16% |
+| C047 Ortopedia y soportes (fajas, medias de compresión, muñequeras) | Fisioterapeuta | Férula de muñeca | Se factura: clave 46182204, unidad H87, IVA 16% |
+| C048 Insumos de terapia física (electrodos, gel, compresas) | Fisioterapeuta | Gel para ultrasonido | Se factura: clave 42201708, unidad H87, IVA 16% |
+| C049 Material terapéutico y didáctico | Psicólogo | Material didáctico de terapia | Se factura: clave 60141102, unidad H87, IVA 16% |
+| C050 Accesorios ópticos (estuches, soluciones, lentes de sol) | Optometrista | Solución para lentes de contacto | Se factura: clave 42142914, unidad H87, IVA 16% |
+| C051 Accesorios para aparatos auditivos (pilas, moldes) | Profesional sin título médico | Pilas para aparato auditivo | Se factura: clave 26111714, unidad XPK, IVA 16% |
+| C052 Higiene y cuidado personal (jabón, protector solar, pañales) | Médico con cédula | Protector solar | Se factura: clave 53131609, unidad H87, IVA 16% |
+| C053 Toallas sanitarias, tampones y copas menstruales | Médico con cédula | Toallas sanitarias: tasa 0% (LIVA art. 2-A, fr. I, inciso j) | Se factura: clave 53131615, unidad XPK, IVA 0% |
+| C054 Bebidas (jugos, aguas, bebidas vegetales) | Nutriólogo | Jugo: bebida distinta de la leche, va al 16% | Se factura: clave 50202304, unidad H87, IVA 16% |
 
 ## Lo que no se debe poder facturar así (14)
 
@@ -56,7 +68,7 @@ Es una herramienta de revisión: no sustituye a un contador.
 | --- | --- | --- |
 | C002 Consulta podológica | Podólogo | Sin confirmar si es atención ordinaria: se pregunta una vez |
 | C002 Consulta podológica | Podólogo | Pide exentarla: no basta su respuesta, se abre revisión |
-| C007 Medicina de patente vendida aparte (ej. antimicótico) | Podólogo | Medicina sin identificar el producto |
+| C007 Medicina de patente vendida aparte | Podólogo | Medicina sin identificar el producto |
 | C012 Plan de alimentación o programa de control de peso | Nutriólogo | Plan de alimentación sin decir qué describe mejor lo que cobra |
 | C013 Medición de composición corporal | Nutriólogo | Medición incluida en la consulta: no se cobra aparte |
 | C013 Medición de composición corporal | Nutriólogo | Medición aparte sin resolución documentada |

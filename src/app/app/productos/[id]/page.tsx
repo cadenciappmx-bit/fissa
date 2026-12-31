@@ -6,6 +6,7 @@ import { requerirProfesional } from "@/lib/auth";
 import { indiceVigenteONulo } from "@/lib/catalogo/servidor";
 import { evidencias, explicarArticulo } from "@/lib/compras/explicar";
 import type { Pregunta } from "@/lib/compras/identificar";
+import { RESPUESTA_RETOMADA, retomarRevisiones } from "@/lib/compras/servicio";
 import { db } from "@/lib/db";
 import {
   ConfirmarEmpaque,
@@ -23,7 +24,7 @@ const ESTADO: Record<
   IDENTIFICADO: { texto: "Listo para facturar", tono: "verde" },
   PREGUNTA: { texto: "Falta un dato", tono: "ambar" },
   BORRADOR: { texto: "Solo borradores", tono: "ambar" },
-  REVISION: { texto: "Lo revisa Fissa", tono: "gris" },
+  REVISION: { texto: "Falta un dato", tono: "ambar" },
   USO_INTERNO: { texto: "Uso en consulta", tono: "gris" },
   DESCARTADO: { texto: "No lo vendes", tono: "gris" },
 };
@@ -33,6 +34,8 @@ export default async function Producto({
 }: PageProps<"/app/productos/[id]">) {
   const { id } = await params;
   const { profesional } = await requerirProfesional("catalogo");
+  const indice = await indiceVigenteONulo();
+  if (indice) await retomarRevisiones(db, profesional.id, indice);
   const a = await db.articulo.findFirst({
     where: { id, profesionalId: profesional.id },
     include: {
@@ -42,7 +45,6 @@ export default async function Producto({
     },
   });
   if (!a) notFound();
-  const indice = await indiceVigenteONulo();
   const pregunta = a.pregunta as Pregunta | null;
   const familia = a.conceptoId
     ? (indice?.concepto(a.conceptoId)?.nombre ?? null)
@@ -85,13 +87,7 @@ export default async function Producto({
           <ConfirmarEmpaque articuloId={a.id} />
         </Tarjeta>
       )}
-      {a.estado === "REVISION" && expediente && (
-        <Aviso titulo="Expediente en revisión">
-          {expediente.motivo} Responsable: {expediente.responsable ?? "Fissa"}.
-          Te avisamos al resolverlo; mientras, puedes preparar borradores.
-        </Aviso>
-      )}
-      {expediente?.estado === "RESUELTA" && (
+      {expediente?.estado === "RESUELTA" && expediente.respuesta !== RESPUESTA_RETOMADA && (
         <Aviso titulo="Fissa lo resolvió">{expediente.respuesta}</Aviso>
       )}
 

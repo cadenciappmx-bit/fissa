@@ -1,5 +1,5 @@
 /* eslint-disable @typescript-eslint/no-require-imports */
-// Catálogo automatizado: compras XML → lote → preguntas → listo para facturar → expediente → reutilización.
+// Catálogo automatizado: compras XML → lote → preguntas → listo para facturar → sin expedientes → reutilización.
 // Requiere el servidor en BASE_URL con la base recién sembrada (npm run db:sembrar) y VERIFICACION_CFDI=simulador.
 const { chromium } = require('playwright');
 const { execSync } = require('node:child_process');
@@ -132,7 +132,7 @@ const ok = (c, m) => { console.log((c ? '✓ ' : '✗ ') + m); if (!c) fallas++;
   ok(sql(`SELECT count(*) FROM "CompraXml"`) === '2', 'reimportar la misma factura no la duplica');
   await p.screenshot({ path: out + '12-reimportar.png', fullPage: true });
 
-  // ── 10. Tercera compra: lo ya resuelto no pregunta nada; unas micas van a expediente ──
+  // ── 10. Tercera compra: lo ya resuelto no pregunta nada; unas micas van con su clave, sin expediente ──
   const tmp = require('node:os').tmpdir() + '/compra-micas-ficticia.xml';
   const xml = require('node:fs').readFileSync('data/ejemplos/compras/compra-farmacia-ficticia.xml', 'utf8')
     .replace('D300C000-0000-4000-8000-000000000001', 'D300C000-0000-4000-8000-000000000003')
@@ -143,23 +143,28 @@ const ok = (c, m) => { console.log((c ? '✓ ' : '✗ ') + m); if (!c) fallas++;
   await p.getByRole('button', { name: 'Traer de mis compras' }).click();
   await p.getByRole('status').first().waitFor();
   ok(await p.getByText(/1 ya lo tenías resuelto/).isVisible(), 'la segunda compra de un artículo resuelto no pregunta nada');
-  ok(await p.getByText(/1 lo revisa Fissa/).isVisible(), 'las micas van a revisión de Fissa');
+  ok(sql(`SELECT count(*) FROM "SolicitudRevision" WHERE estado = 'ABIERTA'`) === '0', 'las micas no abren expediente');
+  ok(sql(`SELECT "conceptoId" || ' ' || "claveSat" FROM "Articulo" WHERE nombre ILIKE 'micas%'`) === 'C043 42142902', 'las micas van con su clave a la tasa general');
   await p.waitForTimeout(600);
   await p.screenshot({ path: out + '13-tercera-compra.png', fullPage: true });
 
-  await a.goto(B + '/admin/revisiones');
-  await a.locator('input[name=claveSat]').first().fill('42142902');
-  await a.locator('select[name=conceptoId]').first().selectOption('C035');
-  await a.locator('select[name=unidadVenta]').first().selectOption('PR');
-  await a.locator('input[name=respuesta]').first().fill('Micas graduadas: van con su clave de lentes para anteojos.');
-  await a.screenshot({ path: out + '14-expediente.png', fullPage: true });
-  await a.getByRole('button', { name: 'Resolver' }).first().click();
-  await a.getByText('No hay expedientes abiertos.').waitFor();
-  await a.screenshot({ path: out + '14b-expediente-cerrado.png', fullPage: true });
-  ok(sql(`SELECT estado FROM "Articulo" WHERE nombre ILIKE 'micas%'`) === 'IDENTIFICADO', 'el expediente resuelto deja el artículo listo');
+  // ── 11. Lo que quedó «en revisión» con la edición anterior vuelve a tener su pregunta ──
+  const pro = sql(`SELECT "profesionalId" FROM "Usuario" WHERE email = 'demo@fissa.local'`);
+  const art = sql(`INSERT INTO "Articulo" (id, "profesionalId", nombre, estado, "conceptoId", respuestas, motivo, actualizado) VALUES ('art-revision-e2e', '${pro}', 'Mupirocina', 'REVISION', 'C007', '{"nombre":"Mupirocina","respuesta:C007":"ninguna"}', 'Lo revisa Fissa', now())`) && 'art-revision-e2e';
+  sql(`INSERT INTO "SolicitudRevision" (id, "profesionalId", "articuloId", "conceptoId", tipo, descripcion, motivo, responsable) VALUES ('sol-revision-e2e', '${pro}', '${art}', 'C007', 'ARTICULO', 'Mupirocina', 'Ninguna respuesta lo describe', 'Revisión fiscal de Fissa')`);
   await p.goto(B + '/app/productos');
-  ok(await p.getByText(/Fissa resolvió tus revisiones/).isVisible(), 'al profesional se le avisa la decisión');
-  await p.screenshot({ path: out + '15-aviso-resuelto.png', fullPage: true });
+  ok(!(await p.getByText(/Los revisa Fissa/).count()), 'ya no hay sección «Los revisa Fissa»');
+  ok(await p.getByText(/Fissa resolvió tus revisiones/).isVisible(), 'al profesional se le avisa que ya puede contestarlo');
+  ok(sql(`SELECT estado FROM "SolicitudRevision" WHERE id = 'sol-revision-e2e'`) === 'RESUELTA', 'el expediente anterior se cierra');
+  await p.goto(B + '/app/productos/' + art);
+  ok(await p.getByText(/Cómo lo llama el catálogo del SAT/).isVisible(), 'el artículo pide elegir su clave');
+  await p.getByRole('button', { name: /Mupirocina/ }).first().click();
+  await p.getByText(/registro sanitario/).first().waitFor();
+  ok(sql(`SELECT "conceptoId" || ' ' || "claveSat" FROM "Articulo" WHERE id = '${art}'`) === 'C007 51101597', 'elegir la clave lo lleva a medicina con su clave');
+  await p.screenshot({ path: out + '14-revision-retomada.png', fullPage: true });
+  await a.goto(B + '/admin/revisiones');
+  await a.getByText('No hay expedientes abiertos.').waitFor();
+  await a.screenshot({ path: out + '15-sin-expedientes.png', fullPage: true });
 
   await b.close();
   console.log(fallas ? `\n${fallas} fallas` : '\nTodo bien');

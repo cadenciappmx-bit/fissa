@@ -98,6 +98,18 @@ export const CASOS_CONCEPTOS: CasoConcepto[] = [
   },
   { conceptoId: "C041", caso: "Andadera para rehabilitación", emisor: "fisioterapeuta", articulo: { claveSat: "42211506", unidad: "H87", descripcion: "Andadera plegable" }, esperado: { emite: true, clave: "42211506", unidad: "H87", iva: "TASA_16" } },
   { conceptoId: "C042", caso: "Aparato auditivo", emisor: "otro", articulo: { claveSat: "42211705", unidad: "H87", descripcion: "Auxiliar auditivo retroauricular" }, esperado: { emite: true, clave: "42211705", unidad: "H87", iva: "TASA_16" } },
+  { conceptoId: "C043", caso: "Libro de recetas: sin tasa 0% en el art. 2-A, va al 16% con la clave elegida", emisor: "nutriologo", articulo: { claveSat: "60105608", unidad: "H87", descripcion: "Recetario saludable" }, esperado: { emite: true, clave: "60105608", unidad: "H87", iva: "TASA_16" } },
+  { conceptoId: "C044", caso: "Cepillo dental", emisor: "dentista", articulo: { claveSat: "53131503", unidad: "H87", descripcion: "Cepillo dental suave" }, esperado: { emite: true, clave: "53131503", unidad: "H87", iva: "TASA_16" } },
+  { conceptoId: "C045", caso: "Guantes de exploración por caja", emisor: "enfermera", articulo: { claveSat: "42132203", unidad: "XBX", descripcion: "Guantes de nitrilo caja con 100" }, esperado: { emite: true, clave: "42132203", unidad: "XBX", iva: "TASA_16" } },
+  { conceptoId: "C046", caso: "Glucómetro", emisor: "medico", articulo: { claveSat: "41116201", unidad: "H87", descripcion: "Glucómetro con 10 tiras" }, esperado: { emite: true, clave: "41116201", unidad: "H87", iva: "TASA_16" } },
+  { conceptoId: "C047", caso: "Férula de muñeca", emisor: "fisioterapeuta", articulo: { claveSat: "46182204", unidad: "H87", descripcion: "Férula de muñeca ajustable" }, esperado: { emite: true, clave: "46182204", unidad: "H87", iva: "TASA_16" } },
+  { conceptoId: "C048", caso: "Gel para ultrasonido", emisor: "fisioterapeuta", articulo: { claveSat: "42201708", unidad: "H87", descripcion: "Gel conductor 250 ml" }, esperado: { emite: true, clave: "42201708", unidad: "H87", iva: "TASA_16" } },
+  { conceptoId: "C049", caso: "Material didáctico de terapia", emisor: "psicologo", articulo: { claveSat: "60141102", unidad: "H87", descripcion: "Rompecabezas de madera" }, esperado: { emite: true, clave: "60141102", unidad: "H87", iva: "TASA_16" } },
+  { conceptoId: "C050", caso: "Solución para lentes de contacto", emisor: "optometrista", articulo: { claveSat: "42142914", unidad: "H87", descripcion: "Solución multipropósito 360 ml" }, esperado: { emite: true, clave: "42142914", unidad: "H87", iva: "TASA_16" } },
+  { conceptoId: "C051", caso: "Pilas para aparato auditivo", emisor: "otro", articulo: { claveSat: "26111714", unidad: "XPK", descripcion: "Pilas 312 paquete con 6" }, esperado: { emite: true, clave: "26111714", unidad: "XPK", iva: "TASA_16" } },
+  { conceptoId: "C052", caso: "Protector solar", emisor: "medico", articulo: { claveSat: "53131609", unidad: "H87", descripcion: "Protector solar FPS 50" }, esperado: { emite: true, clave: "53131609", unidad: "H87", iva: "TASA_16" } },
+  { conceptoId: "C053", caso: "Toallas sanitarias: tasa 0% (LIVA art. 2-A, fr. I, inciso j)", emisor: "medico", articulo: { claveSat: "53131615", unidad: "XPK", descripcion: "Toallas sanitarias paquete con 10" }, esperado: { emite: true, clave: "53131615", unidad: "XPK", iva: "TASA_0" } },
+  { conceptoId: "C054", caso: "Jugo: bebida distinta de la leche, va al 16%", emisor: "nutriologo", articulo: { claveSat: "50202304", unidad: "H87", descripcion: "Jugo verde 500 ml" }, esperado: { emite: true, clave: "50202304", unidad: "H87", iva: "TASA_16" } },
 ];
 
 /** Lo que NO se debe poder facturar así: un caso por cada tipo de condición de la hoja. */

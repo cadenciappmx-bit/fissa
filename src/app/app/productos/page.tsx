@@ -4,7 +4,7 @@ import { Aviso, Etiqueta, Tarjeta } from "@/components/ui";
 import { requerirProfesional } from "@/lib/auth";
 import { indiceVigenteONulo } from "@/lib/catalogo/servidor";
 import { UNIDADES_VENTA, type Pregunta } from "@/lib/compras/identificar";
-import { metricas, PREGUNTA_REVENTA } from "@/lib/compras/servicio";
+import { metricas, PREGUNTA_REVENTA, retomarRevisiones } from "@/lib/compras/servicio";
 import { db } from "@/lib/db";
 import { pesos } from "@/lib/dinero";
 import { BuscarOEscanear, ImportarCompras, Lote, PreguntaArticulo, ConfirmarEmpaque, type ArticuloLote } from "./componentes";
@@ -14,6 +14,8 @@ export const metadata: Metadata = { title: "Mis productos" };
 export default async function Productos() {
   const { profesional } = await requerirProfesional("catalogo");
   const indice = await indiceVigenteONulo();
+  // Lo que quedó «en revisión» con una edición anterior vuelve a tener su pregunta
+  if (indice) await retomarRevisiones(db, profesional.id, indice);
   const [articulos, proveedores, conceptos, expedientes, m] = await Promise.all([
     db.articulo.findMany({ where: { profesionalId: profesional.id }, orderBy: [{ actualizado: "desc" }] }),
     db.articuloProveedor.findMany({ where: { profesionalId: profesional.id }, orderBy: { ultimaCompra: "desc" } }),
@@ -32,7 +34,6 @@ export default async function Productos() {
   const enLote = articulos.filter((a) => a.estado === "PREGUNTA" && pregunta(a)?.tipo === "REVENTA");
   const conPregunta = articulos.filter((a) => a.estado === "PREGUNTA" && pregunta(a) && pregunta(a)!.tipo !== "REVENTA");
   const borradores = articulos.filter((a) => a.estado === "BORRADOR");
-  const enRevision = articulos.filter((a) => a.estado === "REVISION");
   const listos = articulos.filter((a) => a.estado === "IDENTIFICADO");
   const fuera = articulos.filter((a) => a.estado === "USO_INTERNO" || a.estado === "DESCARTADO");
   const resueltosHace = new Date();
@@ -122,23 +123,6 @@ export default async function Productos() {
             </Tarjeta>
           ))}
         </section>
-      )}
-
-      {enRevision.length > 0 && (
-        <Tarjeta>
-          <h2 className="titulo-seccion">Los revisa Fissa</h2>
-          <p className="text-sm text-gris">No tienes que investigar nada: te avisamos al resolverlos. Mientras, puedes preparar facturas con lo demás.</p>
-          <ul className="mt-3 divide-y divide-linea">
-            {enRevision.map((a) => (
-              <li key={a.id} className="py-2 text-sm">
-                <Link href={`/app/productos/${a.id}`} className="font-medium hover:underline">
-                  {a.nombre}
-                </Link>
-                <span className="text-gris"> · {expedienteDe.get(a.id)?.motivo ?? a.motivo}</span>
-              </li>
-            ))}
-          </ul>
-        </Tarjeta>
       )}
 
       <Tarjeta className="p-0">
