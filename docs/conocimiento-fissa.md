@@ -715,6 +715,7 @@ Para qué sirve: Tus servicios y productos con su precio, listos para facturar.
 ### Qué hay en la pantalla
 - **Tus servicios y productos:** cada uno con precio, «Favorito» (aparece primero al facturar) y «Lo ofrezco».
 - **Falta algo:** los que necesitan una respuesta tuya, con la pregunta en palabras.
+- **Falta el precio:** ya se sabe su clave y su IVA, pero no tiene precio. Ponlo aquí o escríbelo en cada factura.
 - **No lo ofreces:** los que quitaste de tu lista, o que se quitaron por tu respuesta (por ejemplo, una medición
   que va dentro de la consulta). No aparecen al facturar.
 - **Variantes:** un mismo servicio con otro nombre y precio (por ejemplo, «Consulta de seguimiento»).

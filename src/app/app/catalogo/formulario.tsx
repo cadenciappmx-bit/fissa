@@ -129,6 +129,11 @@ export function FilaConcepto({ c, abierto }: { c: ConceptoCatalogo; abierto: boo
       <div className="flex flex-wrap items-center gap-2 text-sm">
         {!c.activo ? (
           <Etiqueta>No lo ofreces</Etiqueta>
+        ) : c.listo && !c.precio ? (
+          <>
+            <Etiqueta tono="ambar">Falta el precio{c.iva ? ` · IVA ${c.iva}` : ""}</Etiqueta>
+            <span className="text-gris">Ponlo aquí o escríbelo en cada factura.</span>
+          </>
         ) : c.listo ? (
           <Etiqueta tono="verde">Listo para facturar{c.iva ? ` · IVA ${c.iva}` : ""}</Etiqueta>
         ) : (

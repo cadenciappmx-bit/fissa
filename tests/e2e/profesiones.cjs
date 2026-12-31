@@ -119,6 +119,9 @@ const ok = (c, m) => { console.log((c ? '✓ ' : '✗ ') + m); if (!c) fallas++;
         const fila = p.locator('li', { has: p.locator('input[value="Sesión de acupuntura"]') });
         await fila.waitFor();
         await fila.getByRole('button', { name: 'Servicios de acupuntura' }).click();
+        await fila.getByText(/Falta el precio · IVA 16%/).waitFor();
+        await fila.getByLabel('Precio de Sesión de acupuntura').fill('650');
+        await fila.getByRole('button', { name: 'Guardar' }).click();
         await fila.getByText(/Listo para facturar · IVA 16%/).waitFor();
         ok(true, 'OTR: un servicio que no estaba en la lista queda listo al 16% sin pedirlo a Fissa');
       }
