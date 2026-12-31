@@ -12,6 +12,7 @@ import {
   confirmarReventa,
   identificar,
   llaveProveedor,
+  preguntaTipoProducto,
   responder,
   siguientePaso,
   unidadDirecta,
@@ -38,8 +39,8 @@ export const PREGUNTA_REVENTA = {
     { etiqueta: "Sí, igual", valor: "VENTA" },
     { etiqueta: "En otra presentación", valor: "CAMBIO_PRESENTACION" },
     { etiqueta: "Lo transformo", valor: "TRANSFORMACION" },
-    { etiqueta: "Lo uso en consulta", valor: "USO_INTERNO" },
-    { etiqueta: "No lo vendo", valor: "DESCARTADO" },
+    { etiqueta: "Solo lo uso en consulta", valor: "USO_INTERNO" },
+    { etiqueta: "Ignorarlo: no es para vender", valor: "DESCARTADO" },
   ],
 } as const;
 export type DecisionLote = (typeof PREGUNTA_REVENTA.opciones)[number]["valor"];
@@ -491,6 +492,14 @@ export async function nuevoArticulo(db: Db, args: { profesionalId: string; nombr
   if (gtin && !gtin.valido) throw new Error(gtin.error);
   const p = identificar(ctx, { descripcion: args.nombre, gtin: gtin?.valido ? gtin.gtin : null });
   if (p.articuloId) return { articuloId: p.articuloId, propuesta: p, nuevo: false };
+  // Lo escribió el profesional: si el catálogo no lo reconoce, no se le vuelve a pedir el nombre (salvo un
+  // código de barras desconocido, que no dice qué es) y se le pregunta qué tipo de producto es.
+  const respuestas: Record<string, string> = {};
+  if (!gtin?.valido && p.ruta === "PREGUNTA" && p.pregunta?.tipo === "NOMBRE") {
+    respuestas.nombre = args.nombre.trim().slice(0, 200);
+    p.pregunta = preguntaTipoProducto(ctx, respuestas.nombre);
+    p.motivo = "Falta saber qué tipo de producto es.";
+  }
   const { estado, pregunta } = estadoDePropuesta(p);
   const a = await db.articulo.create({
     data: {
@@ -500,6 +509,7 @@ export async function nuevoArticulo(db: Db, args: { profesionalId: string; nombr
       estado,
       motivo: p.motivo,
       pregunta: pregunta ? (pregunta as unknown as Prisma.InputJsonValue) : Prisma.DbNull,
+      respuestas,
       evidencia: [{ tipo: "NOMBRE", fecha: new Date().toISOString(), detalle: `Escrito por el profesional: «${args.nombre.trim()}»` }],
       edicion: args.indice.edicion,
       gtin: gtin?.valido ? gtin.gtin : null,

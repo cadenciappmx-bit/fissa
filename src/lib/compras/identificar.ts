@@ -162,14 +162,31 @@ function preguntaFamilias(ctx: Contexto, ids: string[], texto: string): Pregunta
   };
 }
 
+/**
+ * Ya se sabe cómo se llama pero el catálogo no lo reconoce: en lugar de volver a pedir el nombre, se elige
+ * el tipo de producto más parecido. «Otra cosa» abre un expediente y Fissa lo clasifica.
+ */
+export function preguntaTipoProducto(ctx: Contexto, nombre: string): Pregunta {
+  const flujos = ctx.flujos ?? FLUJOS;
+  return {
+    tipo: "FAMILIA",
+    texto: `¿Qué tipo de producto es «${nombre}»?`,
+    ayuda: "Elige el más parecido. Si no está en la lista, Fissa lo clasifica y te avisa.",
+    opciones: [
+      ...flujos.familias.map((f) => ({ etiqueta: nombreFamilia(ctx, f.concepto_id), valor: `familia:${f.concepto_id}`, conceptoId: f.concepto_id })),
+      { etiqueta: "Otra cosa: que lo clasifique Fissa", valor: "otro" },
+    ],
+  };
+}
+
 export function preguntaNombre(): Pregunta {
   return {
     tipo: "NOMBRE",
     texto: "¿Qué es? Escribe el nombre genérico que trae el empaque.",
     ayuda: "Por ejemplo «venda elástica 10 cm» o «crema hidratante para pies». Si es algo que usas en consulta, márcalo así.",
     opciones: [
-      { etiqueta: "Lo uso en la consulta", valor: "uso-interno" },
-      { etiqueta: "No lo vendo", valor: "descartar" },
+      { etiqueta: "Solo lo uso en consulta", valor: "uso-interno" },
+      { etiqueta: "Ignorarlo: no es para vender", valor: "descartar" },
     ],
   };
 }
@@ -346,14 +363,8 @@ export function siguientePaso(ctx: Contexto, a: Omit<EstadoActual, "pregunta">):
     if (f.length === 1) return { ...base, estado: "PREGUNTA", pregunta: preguntaDeFamilia(ctx, familia(f[0], flujos)!, a.nombre), motivo: "Falta un dato del empaque." };
     if (f.length > 1) return { ...base, estado: "PREGUNTA", pregunta: preguntaFamilias(ctx, f, a.nombre), motivo: "Falta saber qué es." };
     if (a.respuestas.nombre) {
-      // Ya dijo qué es y el catálogo no lo conoce: no se le vuelve a preguntar, se abre un expediente
-      return {
-        ...base,
-        estado: "REVISION",
-        pregunta: null,
-        motivo: "Fissa lo clasifica y te avisa. Mientras, puedes preparar borradores.",
-        revision: { tipo: "CONCEPTO_NUEVO", motivo: `«${a.respuestas.nombre}» no está en el catálogo.` },
-      };
+      // Ya dijo cómo se llama y el catálogo no lo reconoce: no se le vuelve a pedir el nombre, elige el tipo
+      return { ...base, estado: "PREGUNTA", pregunta: preguntaTipoProducto(ctx, a.respuestas.nombre), motivo: "Falta saber qué tipo de producto es." };
     }
     return { ...base, estado: "PREGUNTA", pregunta: preguntaNombre(), motivo: "Falta saber qué es." };
   }
@@ -408,6 +419,16 @@ export function responder(ctx: Contexto, a: EstadoActual, valor: string): Avance
     return siguientePaso(ctx, { ...a, respuestas });
   }
   if (p.tipo === "FAMILIA" || p.tipo === "CONFLICTO") {
+    if (valor === "otro") {
+      const nombre = respuestas.nombre || a.nombre;
+      respuestas.familia = "otro";
+      return {
+        ...salida("REVISION", "Fissa lo clasifica y te avisa. Mientras, puedes preparar borradores."),
+        conceptoId: null,
+        claveSat: null,
+        revision: { tipo: "CONCEPTO_NUEVO", motivo: `«${nombre}» no está en el catálogo.` },
+      };
+    }
     if (valor === "ninguna") return { ...siguientePaso(ctx, { ...a, conceptoId: null, claveSat: null, nombre: "" }), respuestas };
     const id = valor.replace(/^familia:/, "");
     if (!ctx.indice.concepto(id)) throw new Error("Opción no válida.");

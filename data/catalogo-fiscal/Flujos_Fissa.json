@@ -80,7 +80,15 @@
         "gasa",
         "venda",
         "vendaje",
-        "material de curacion"
+        "material de curacion",
+        "cinta",
+        "coban",
+        "autoadherente",
+        "cohesiva",
+        "tela adhesiva",
+        "esparadrapo",
+        "micropore",
+        "aposito"
       ],
       "pregunta": "¿Qué presentación describe el empaque?",
       "respuestas": [

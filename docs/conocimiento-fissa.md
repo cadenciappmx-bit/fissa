@@ -758,7 +758,10 @@ Para qué sirve: Registrar los productos que vendes sin buscar claves del SAT.
 - **Escanear o escribir:** el nombre o el código de barras. Funciona con un lector de códigos conectado, con
   «Escanear con la cámara» (si tu navegador lo permite) o «Fotografiar la etiqueta» para copiar el nombre.
 - **¿Los vendes tal como los compras?:** confirmas un grupo de productos de una vez. En cada renglón puedes cambiar
-  a «Los uso en consulta», otra presentación, transformación o «No lo vendo».
+  a «Solo lo uso en consulta», otra presentación, transformación o «Ignorarlo: no es para vender» (algo de la
+  compra que no es producto, como papelería).
+- **Si escribes un nombre que el catálogo no reconoce:** no te lo vuelve a pedir; eliges qué tipo de producto es
+  (venda, crema, plantilla…). Si no está en la lista, «Otra cosa» lo manda a revisión de Fissa.
 - **Precio de venta (opcional).**
 - **Por contestar:** preguntas concretas del empaque (presentación, principio activo, unidad de venta…).
 - **Los revisa Fissa:** lo que no se puede decidir solo; te avisamos al resolverlo.
@@ -780,6 +783,13 @@ Otras formas: agregar producto; mis productos; vender productos; registrar medic
 Lo más rápido es subir los XML de las facturas de tus proveedores en «Traer de mis compras»: Fissa reconoce cada
 producto y solo te pregunta lo que dice el empaque. También puedes escanear el código de barras o escribir el
 nombre.
+Ir a: /app/productos
+
+#### Agregué un producto y se fue a «Los revisa Fissa»
+Otras formas: producto en revisión; no reconoce mi producto; cinta coban; producto no está en el catálogo
+Pasa cuando el catálogo no tiene ese tipo de producto (elegiste «Otra cosa»). Fissa lo clasifica con su clave del
+SAT y te avisa; mientras, puedes preparar borradores. Si es una variante de algo común (por ejemplo una cinta o venda
+autoadherente), escríbelo con su nombre genérico y elige el tipo más parecido.
 Ir a: /app/productos
 
 #### ¿Mis productos llevan IVA?

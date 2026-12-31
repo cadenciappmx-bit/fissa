@@ -150,10 +150,26 @@ describe("clasificación de productos", () => {
     expect(responder(ctx, { ...estado("Auxiliar auditivo"), pregunta: p.pregunta! }, "42144001").revision?.tipo).toBe("RECLASIFICAR");
   });
 
-  it("nombre que el catálogo no conoce: una pregunta y luego expediente, sin bucle", () => {
+  it("nombre que el catálogo no conoce: no vuelve a pedir el nombre, pregunta el tipo y «otra cosa» abre expediente", () => {
     const p = identificar(ctx, { descripcion: "Kit X-200" });
     const r = responder(ctx, { ...estado("Kit X-200"), pregunta: p.pregunta! }, "Estuche de manicure");
-    expect(r).toMatchObject({ estado: "REVISION", revision: { tipo: "CONCEPTO_NUEVO" } });
+    expect(r).toMatchObject({ estado: "PREGUNTA", pregunta: { tipo: "FAMILIA" } });
+    expect(r.pregunta!.texto).toContain("Estuche de manicure");
+    expect(r.pregunta!.opciones.map((o) => o.valor)).toContain("familia:C010");
+    const fin = responder(ctx, { ...estado("Kit X-200"), respuestas: r.respuestas, pregunta: r.pregunta }, "otro");
+    expect(fin).toMatchObject({ estado: "REVISION", revision: { tipo: "CONCEPTO_NUEVO", motivo: "«Estuche de manicure» no está en el catálogo." } });
+  });
+
+  it("elegir el tipo de producto sigue con la pregunta de esa familia", () => {
+    const tipo = siguientePaso(ctx, { nombre: "Producto raro", conceptoId: null, claveSat: null, fuenteClave: null, unidadVenta: null, respuestas: { nombre: "Producto raro" } });
+    const r = responder(ctx, { ...estado("Producto raro"), respuestas: tipo.respuestas, pregunta: tipo.pregunta }, "familia:C010");
+    expect(r).toMatchObject({ estado: "PREGUNTA", conceptoId: "C010", pregunta: { tipo: "RESPUESTA" } });
+  });
+
+  it("la cinta coban se reconoce como venda", () => {
+    const p = identificar(ctx, { descripcion: "Cinta Coban" });
+    expect(p).toMatchObject({ ruta: "PREGUNTA", conceptoId: "C010", pregunta: { tipo: "RESPUESTA" } });
+    expect(p.pregunta!.opciones.map((o) => o.etiqueta)).toContain("Venda de uso general");
   });
 
   it("alimento preparado no se da por alimento sin preparar", () => {
